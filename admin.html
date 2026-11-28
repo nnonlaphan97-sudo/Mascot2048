@@ -3,286 +3,791 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MY LITTLE GRANDKID — TEAM BATTLE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5efff">
+<title>My Little Grandkid — Team Battle</title>
 <style>
+:root{
+  --ink:#484052;
+  --muted:#93889e;
+  --purple:#a98acb;
+  --line:#eee5f5;
+  --paper:#fff;
+  --bg:#f7f3fb;
+}
 *{box-sizing:border-box}
 body{
   margin:0;
-  font-family:Arial,sans-serif;
-  color:#493e54;
-  background:linear-gradient(145deg,#fff0f6,#edf3ff,#f4edff);
   min-height:100vh;
+  background:
+    radial-gradient(circle at 10% 5%,#fce7f2 0,transparent 32%),
+    radial-gradient(circle at 90% 15%,#e4edff 0,transparent 34%),
+    linear-gradient(145deg,#faf5fb,#edf3ff);
+  color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
 }
-header{text-align:center;padding:28px 14px 18px}
-header h1{margin:0;font-size:25px;letter-spacing:2px}
-header p{font-size:13px;color:#887d94}
-main{max-width:850px;margin:auto;padding:12px}
+button{font:inherit}
+button:focus-visible{outline:3px solid #c5a5e8;outline-offset:3px}
+.app{width:min(100%,760px);margin:auto;padding:20px 14px 40px}
+.topbar{text-align:center;padding:12px 0 20px}
+.brand{
+  font-size:12px;letter-spacing:3px;font-weight:800;
+  color:#9d83b8;
+}
+.topbar h1{font-size:25px;letter-spacing:1px;margin:7px 0 4px}
+.subtitle{font-size:12px;color:var(--muted)}
 .panel{
-  background:#ffffffc9;
-  border:1px solid #fff;
-  border-radius:22px;
-  padding:18px;
-  box-shadow:0 8px 28px #78638a12;
-  margin-bottom:16px;
+  background:#ffffffdc;border:1px solid #fff;
+  border-radius:24px;padding:18px;
+  box-shadow:0 12px 35px #75618b12;
+  margin-bottom:15px;
 }
-h2{font-size:17px;margin:0 0 14px}
-.teams,.members{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:12px;
+.panel-title{font-size:17px;font-weight:800;margin:0 0 5px}
+.panel-hint{font-size:12px;color:var(--muted);line-height:1.6;margin:0 0 16px}
+.screen{display:none}
+.screen.active{display:block}
+.team-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
 }
-.team,.member{
-  border:2px solid transparent;
-  border-radius:16px;
-  background:white;
-  padding:10px;
-  cursor:pointer;
-  text-align:center;
-  color:inherit;
-  min-width:0;
+.team-card{
+  display:block;width:100%;padding:8px;text-align:left;
+  border:2px solid transparent;border-radius:17px;
+  background:#fff;color:var(--ink);cursor:pointer;
+  box-shadow:0 4px 14px #79648b0d;
+  transition:.18s;
 }
-.team.active,.member.active{
-  border-color:#ad82d5;
-  background:#f8f0ff;
+.team-card:active{transform:scale(.98)}
+.team-card:hover{border-color:#d9c5eb}
+.team-card img{
+  display:block;width:100%;aspect-ratio:1.45;
+  object-fit:cover;border-radius:11px;background:#f1eaf6;
 }
-.team img{
-  width:100%;
-  aspect-ratio:1.45;
-  object-fit:cover;
-  border-radius:11px;
+.team-card strong{display:block;font-size:13px;margin:9px 3px 2px}
+.team-card small{font-size:10px;color:var(--muted);margin-left:3px}
+.back-btn,.soft-btn,.primary-btn{
+  border:0;border-radius:13px;padding:11px 15px;
+  font-weight:750;cursor:pointer;
 }
-.member img{
-  width:100%;
-  aspect-ratio:1;
-  object-fit:cover;
-  border-radius:12px;
+.back-btn,.soft-btn{background:#f0e8f6;color:#715b85}
+.primary-btn{background:#a88ac8;color:white;box-shadow:0 4px 0 #8f72b0}
+.primary-btn:active{transform:translateY(2px);box-shadow:0 2px 0 #8f72b0}
+.button-row{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
+.member-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
 }
-.team strong,.member strong{display:block;margin-top:8px;font-size:13px}
-.member small{display:block;color:#998ca3;margin-top:4px}
-.member input{
-  width:100%;margin-top:9px;padding:7px;
-  border:1px solid #e4d9ed;border-radius:8px;
+.student-card{
+  position:relative;display:block;width:100%;padding:7px;
+  background:#fff;border:2px solid #eee7f3;border-radius:16px;
+  text-align:left;color:var(--ink);cursor:pointer;
+  transition:.18s;overflow:hidden;
 }
-button.action{
-  border:0;border-radius:12px;padding:11px 16px;
-  background:#9d77c5;color:white;font-weight:bold;
-  cursor:pointer;
+.student-card.selected{
+  border-color:#a786c8;
+  background:#f8f1ff;
+  box-shadow:0 0 0 3px #eadcf7;
 }
-button.secondary{background:#e9dff2;color:#59466b}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.hidden{display:none}
-.notice{font-size:12px;color:#8d8098;line-height:1.6}
-.selected{
+.student-card img{
+  display:block;width:100%;aspect-ratio:0.76;
+  object-fit:cover;object-position:center top;
+  border-radius:10px;background:#f1edf5;
+}
+.student-card .student-name{
+  display:block;font-size:13px;font-weight:850;
+  text-align:center;margin:9px 2px 2px;
+}
+.student-card .student-en{
+  display:block;font-size:10px;color:var(--muted);
+  text-align:center;margin-bottom:5px;
+}
+.selected-mark{
+  display:none;position:absolute;top:12px;right:12px;
+  width:25px;height:25px;border-radius:50%;
+  background:#9e7bc2;color:white;text-align:center;
+  line-height:25px;font-weight:900;
+}
+.student-card.selected .selected-mark{display:block}
+.start-note{
+  background:#f8f2fc;border-radius:13px;padding:12px;
+  font-size:12px;color:#776588;margin-top:14px;
+}
+.joker-card{
   display:flex;align-items:center;gap:12px;
-  background:#f7f0fc;padding:12px;border-radius:14px;
-  margin-top:12px;
+  background:#fff7fc;border:1px dashed #dcb4d1;
+  border-radius:16px;padding:10px;margin-top:15px;
 }
-.selected img{width:64px;height:64px;object-fit:cover;border-radius:12px}
-.selected strong{display:block}
-.order-list{display:grid;gap:8px}
-.order-item{
+.joker-card img{width:55px;height:55px;object-fit:cover;border-radius:11px}
+.joker-card strong{font-size:13px}
+.joker-card small{display:block;color:var(--muted);font-size:11px}
+.joker-button{
+  margin-left:auto;border:0;border-radius:11px;
+  padding:9px 11px;background:#f1dced;color:#805879;
+  font-weight:800;cursor:pointer;
+}
+.game-head{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:13px;
+}
+.score-box{
+  background:#fff;border-radius:14px;padding:10px;text-align:center;
+  border:1px solid #f1eaf5;
+}
+.score-box small{display:block;color:var(--muted);font-size:10px}
+.score-box strong{font-size:21px;font-weight:900}
+.current-player{
   display:flex;align-items:center;gap:10px;
-  background:white;padding:9px;border-radius:12px;
+  padding:10px;background:#fff;border-radius:15px;margin-bottom:13px;
 }
-.order-item img{width:46px;height:46px;object-fit:cover;border-radius:10px}
-.order-item span{font-size:13px}
-.joker{
-  border:2px dashed #d9a3c9;
-  background:#fff4fb;
+.current-player img{
+  width:48px;height:48px;border-radius:12px;object-fit:cover;
 }
-@media(min-width:650px){
-  .teams{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .members{grid-template-columns:repeat(4,minmax(0,1fr))}
+.current-player strong{display:block;font-size:13px}
+.current-player small{display:block;font-size:10px;color:var(--muted)}
+.board-wrap{
+  background:#cfc4d8;border-radius:18px;padding:9px;
+  box-shadow:0 5px 0 #b8a9c4;
+  touch-action:none;user-select:none;
+}
+.board{
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:8px;aspect-ratio:1;
+}
+.cell{
+  position:relative;overflow:hidden;border-radius:10px;
+  background:#eee7f2;min-width:0;min-height:0;
+}
+.tile{
+  position:absolute;inset:0;border-radius:10px;
+  overflow:hidden;background:#fff;
+}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile::after{
+  content:"";position:absolute;inset:35% 0 0;
+  background:linear-gradient(transparent,#231b2b9c);
+}
+.tile-value{
+  position:absolute;z-index:2;bottom:5px;left:0;right:0;
+  color:#fff;text-align:center;font-weight:950;
+  font-size:clamp(13px,4vw,22px);
+  text-shadow:0 1px 4px #21162c;
+}
+.tile.joker{outline:3px solid #e5a9d3;outline-offset:-3px}
+.game-hint{
+  text-align:center;color:var(--muted);font-size:11px;
+  line-height:1.6;margin:13px 0 0;
+}
+.member-order{
+  display:flex;gap:7px;overflow-x:auto;padding:3px 0 9px;
+}
+.order-chip{
+  flex:0 0 auto;display:flex;align-items:center;gap:6px;
+  background:#fff;border:1px solid var(--line);
+  border-radius:30px;padding:5px 9px;font-size:10px;
+}
+.order-chip img{width:25px;height:25px;border-radius:50%;object-fit:cover}
+.order-chip.active{border-color:#ac88ce;background:#f7efff}
+.game-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.game-actions button{flex:1;min-width:110px}
+.overlay{
+  position:fixed;inset:0;background:#30243d88;
+  display:none;align-items:center;justify-content:center;
+  padding:20px;z-index:20;
+}
+.overlay.show{display:flex}
+.dialog{
+  background:white;border-radius:22px;padding:23px;
+  width:min(100%,340px);text-align:center;
+  box-shadow:0 20px 60px #24162e44;
+}
+.dialog h2{font-size:21px;margin:0 0 8px}
+.dialog p{font-size:13px;color:var(--muted);line-height:1.6}
+.dialog .primary-btn{width:100%;margin-top:9px}
+.hidden{display:none!important}
+@media(min-width:600px){
+  .team-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .member-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .app{padding-top:28px}
 }
 </style>
 </head>
 <body>
-<header>
-  <h1>MY LITTLE GRANDKID</h1>
-  <p>TEAM BATTLE · PREVIEW</p>
-</header>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">BLUE KINDERGARTEN</div>
+    <h1>MY LITTLE GRANDKID</h1>
+    <div class="subtitle">TEAM BATTLE · PLAY TEST</div>
+  </header>
 
-<main>
-  <section class="panel" id="teamSection">
-    <h2>01 — เลือกทีม</h2>
-    <div class="teams" id="teams"></div>
-  </section>
-
-  <section class="panel hidden" id="memberSection">
-    <h2 id="memberHeading">02 — เลือกสมาชิก</h2>
-    <p class="notice">เลือกสมาชิกเพื่อกำหนดตัวเริ่มต้น และกรอกวันเกิดเพื่อทดลองจัดลำดับ</p>
-    <div class="members" id="members"></div>
-    <div class="selected hidden" id="selected"></div>
-    <div class="actions">
-      <button class="action" onclick="showOrder()">ทดลองจัดลำดับ</button>
-      <button class="action secondary" onclick="backToTeams()">กลับไปเลือกทีม</button>
+  <!-- SCREEN 1: TEAM SELECTION -->
+  <section class="screen active" id="teamScreen">
+    <div class="panel">
+      <h2 class="panel-title">เลือกทีมของเรา</h2>
+      <p class="panel-hint">เลือกทีมที่ต้องการ แล้วไปเลือกหลานจากบัตรนักเรียน</p>
+      <div class="team-grid" id="teamGrid"></div>
     </div>
   </section>
 
-  <section class="panel hidden" id="orderSection">
-    <h2>03 — ลำดับการเล่น</h2>
-    <p class="notice">เรียงตามวันเกิดจากวันเกิดก่อนถึงวันเกิดหลัง หากยังไม่ได้กรอกวันเกิด จะอยู่ท้ายรายการ</p>
-    <div class="order-list" id="orderList"></div>
-    <div class="actions">
-      <button class="action secondary" onclick="backToMembers()">กลับไปแก้ไข</button>
+  <!-- SCREEN 2: STUDENT CARD SELECTION -->
+  <section class="screen" id="memberScreen">
+    <div class="panel">
+      <h2 class="panel-title" id="memberTitle">เลือกหลาน</h2>
+      <p class="panel-hint">เลือกบัตรนักเรียนของหลานที่จะใช้เป็นตัวเริ่มต้น</p>
+      <div class="member-grid" id="memberGrid"></div>
+
+      <div class="start-note" id="startNote">
+        ยังไม่ได้เลือกหลาน
+      </div>
+
+      <div class="joker-card">
+        <img src="images/Team/IMG_8126.jpeg" alt="Joker"
+          onerror="this.style.opacity='.2'">
+        <div>
+          <strong>JOKER · ลูกคุณหนู</strong>
+          <small>ใช้ Joker เป็นตัวหมากพิเศษในการทดลอง</small>
+        </div>
+        <button class="joker-button" id="jokerToggle" type="button">ปิด</button>
+      </div>
+
+      <div class="button-row">
+        <button class="back-btn" type="button" onclick="goTeams()">← เลือกทีมใหม่</button>
+        <button class="primary-btn" type="button" onclick="startGame()">เริ่มเล่น</button>
+      </div>
     </div>
   </section>
 
-  <section class="panel">
-    <h2>JOKER</h2>
-    <div class="member joker" style="max-width:180px" onclick="toggleJoker()">
-      <img src="images/Team/IMG_8126.jpeg" alt="Joker" onerror="this.style.opacity='.25'">
-      <strong>ลูกคุณหนู</strong>
-      <small id="jokerStatus">แตะเพื่อเพิ่ม Joker ในการทดลอง</small>
+  <!-- SCREEN 3: 2048 GAME -->
+  <section class="screen" id="gameScreen">
+    <div class="panel">
+      <div class="game-head">
+        <div class="score-box"><small>SCORE</small><strong id="score">0</strong></div>
+        <div class="score-box"><small>BEST</small><strong id="best">0</strong></div>
+      </div>
+
+      <div class="current-player">
+        <img id="currentImage" src="" alt="">
+        <div>
+          <strong id="currentName">หลานคนถัดไป</strong>
+          <small>หลานคนถัดไปตามลำดับวันเกิด</small>
+        </div>
+      </div>
+
+      <div class="member-order" id="memberOrder"></div>
+
+      <div class="board-wrap" id="boardWrap">
+        <div class="board" id="board"></div>
+      </div>
+
+      <p class="game-hint">
+        ปัดขึ้น ลง ซ้าย ขวา เพื่อเลื่อนและรวมหลานที่มีเลขเท่ากัน<br>
+        สามารถใช้ปุ่มลูกศรบนคีย์บอร์ดได้เช่นกัน
+      </p>
+
+      <div class="game-actions">
+        <button class="soft-btn" type="button" onclick="restartGame()">เริ่มใหม่</button>
+        <button class="soft-btn" type="button" onclick="goMembers()">เปลี่ยนหลาน</button>
+        <button class="back-btn" type="button" onclick="goTeams()">เปลี่ยนทีม</button>
+      </div>
     </div>
   </section>
-</main>
+</div>
+
+<div class="overlay" id="gameOver">
+  <div class="dialog">
+    <h2>จบเกมแล้ว!</h2>
+    <p>ไม่มีช่องว่างหรือหลานที่สามารถรวมกันได้แล้ว</p>
+    <p>คะแนนของรอบนี้: <strong id="finalScore">0</strong></p>
+    <button class="primary-btn" onclick="restartGame()">เล่นอีกครั้ง</button>
+    <button class="soft-btn" style="width:100%;margin-top:8px" onclick="goTeams()">กลับไปเลือกทีม</button>
+  </div>
+</div>
 
 <script>
-const teams = [
- {name:"TEAM 01",cover:"IMG_8071.jpeg",members:[
-  ["LYKYOU","IMG_8077.jpeg"],["PAODY","IMG_8102.jpeg"],
-  ["REXXA","IMG_8081.jpeg"],["MOMO","IMG_8079.jpeg"]
- ]},
- {name:"TEAM 02",cover:"IMG_8075.jpeg",members:[
-  ["AVOCEAN","IMG_8104.jpeg"],["PONPON","IMG_8084.jpeg"],
-  ["ANY","IMG_8106.jpeg"],["SMYLE","IMG_8100.jpeg"]
- ]},
- {name:"TEAM 03",cover:"IMG_8070.jpeg",members:[
-  ["TOMAFOX","IMG_8088.jpeg"],["NEONA","IMG_8099.jpeg"],
-  ["MUVMUV","4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg"],
-  ["BABII","IMG_8091.jpeg"]
- ]},
- {name:"TEAM 04",cover:"IMG_8074.jpeg",members:[
-  ["POLCASAN","IMG_8097.jpeg"],["SAMRUAY","IMG_8103.jpeg"],
-  ["RENJIN","IMG_8086.jpeg"],["NONG NOOONG","IMG_8076.jpeg"]
- ]},
- {name:"TEAM 05",cover:"IMG_8069.jpeg",members:[
-  ["KING MAN","IMG_8092.jpeg"],["LUNAR","IMG_8098.jpeg"],
-  ["FLAREY","IMG_8085.jpeg"],["WESLEY","IMG_8095.jpeg"]
- ]},
- {name:"TEAM 06",cover:"IMG_8073.jpeg",members:[
-  ["JUMMO","IMG_8094.jpeg"],["JEWEL","IMG_8082.jpeg"],
-  ["CERI","IMG_8093.jpeg"],["METAA","IMG_8080.jpeg"]
- ]},
- {name:"TEAM 07",cover:"IMG_8068.jpeg",members:[
-  ["DOMIIA","IMG_8105.jpeg"],["GUINZLY","IMG_8078.jpeg"],
-  ["VIMMY","IMG_8083.jpeg"],["MR. SATURNWORLD","IMG_8089.jpeg"]
- ]},
- {name:"TEAM 08",cover:"IMG_8072.jpeg",members:[
-  ["PERMPOON","IMG_8087.jpeg"],["JAIDEE","IMG_8101.jpeg"],
-  ["NILKNHAKE","IMG_8096.jpeg"],["YUZU MUMU","IMG_8090.jpeg"]
- ]}
+/* =====================================================
+   TEAM DATA
+   รูปปกทีมและรูปสมาชิกชุดใหม่อยู่ใน images/Team/
+   รูปบัตรนักเรียนใช้ไฟล์ student จากเกมหลัก
+===================================================== */
+
+const TEAMS = [
+{
+  name:"TEAM 01",
+  cover:"IMG_8071.jpeg",
+  members:[
+    ["lykyou","LYKYOU","ไลค์ยู","IMG_8077.jpeg","IMG_6861.jpeg","12 September 2024"],
+    ["paody","PAODY","เปาดี้","IMG_8102.jpeg","IMG_6897.jpeg","3 February 2025"],
+    ["rexxa","REXXA","เร็กซ่า","IMG_8081.jpeg","IMG_7363.jpeg","6 April 2026"],
+    ["momo","MOMO","โมโม่","IMG_8079.jpeg","IMG_7253.jpeg","30 May 2025"]
+  ]
+},
+{
+  name:"TEAM 02",
+  cover:"IMG_8075.jpeg",
+  members:[
+    ["avocean","AVOCEAN","อะโวเชี่ยน","IMG_8104.jpeg","IMG_6647.jpeg","22 February 2024"],
+    ["ponpon","PONPON","ป้อนป้อน","IMG_8084.jpeg","IMG_7478.jpeg","10 June 2026"],
+    ["any","ANY","เอนี่","IMG_8106.jpeg","S__38846536_0.jpg","14 March 2025"],
+    ["smyle","SMYLE","สไมล์","IMG_8100.jpeg","IMG_7057.jpeg","3 February 2025"]
+  ]
+},
+{
+  name:"TEAM 03",
+  cover:"IMG_8070.jpeg",
+  members:[
+    ["tomafox","TOMAFOX","โทมาฟ้อก","IMG_8088.jpeg","IMG_6589.jpeg","17 August 2023"],
+    ["neona","NEONA","นีออนน่า","IMG_8099.jpeg","IMG_7023.jpeg","3 February 2025"],
+    ["muvmuv","MUVMUV","เมิฟเมิฟ","4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg","IMG_6837.jpeg","24 May 2024"],
+    ["babii","BABII","เบบี๋","IMG_8091.jpeg","IMG_6669.jpeg","28 February 2024"]
+  ]
+},
+{
+  name:"TEAM 04",
+  cover:"IMG_8074.jpeg",
+  members:[
+    ["polcasan","POLCASAN","โพก้าซัง","IMG_8097.jpeg","IMG_6316.jpeg","6 March 2024"],
+    ["samruay","SAMRUAY","สำรวย","IMG_8103.jpeg","IMG_6748.jpeg","27 March 2024"],
+    ["renjin","RENJIN","เร็นจิน","IMG_8086.jpeg","IMG_7555.jpeg","9 September 2026"],
+    ["nongnooong","NONG NOOONG","น้องนุ่ง","IMG_8076.jpeg","7412DC28-9952-438D-A646-7C460E9AC0E6.jpeg","27 September 2024"]
+  ]
+},
+{
+  name:"TEAM 05",
+  cover:"IMG_8069.jpeg",
+  members:[
+    ["kingman","KING MAN","คิงแมน","IMG_8092.jpeg","IMG_6783.jpeg","1 May 2024"],
+    ["lunar","LUNAR","ลูน่า","IMG_8098.jpeg","IMG_6948.jpeg","3 February 2025"],
+    ["flarey","FLAREY","แฟลรี่","IMG_8085.jpeg","38E81542-6659-4EBE-9FA6-59B17744C042.jpeg","18 June 2026"],
+    ["wesley","WESLEY","เวสลีย์","IMG_8095.jpeg","S__38846496_0.jpg","17 February 2025"]
+  ]
+},
+{
+  name:"TEAM 06",
+  cover:"IMG_8073.jpeg",
+  members:[
+    ["jummo","JUMMO","จัมโม่","IMG_8094.jpeg","IMG_7176.jpeg","16 March 2025"],
+    ["jewel","JEWEL","เจเวล","IMG_8082.jpeg","IMG_7445.jpeg","25 May 2026"],
+    ["ceri","CERI","เซรี่","IMG_8093.jpeg","IMG_7296.jpeg","27 June 2025"],
+    ["metaa","METAA","เมต้า","IMG_8080.jpeg","S__38846518_0.jpg","4 March 2025"]
+  ]
+},
+{
+  name:"TEAM 07",
+  cover:"IMG_8068.jpeg",
+  members:[
+    ["domaii","DOMIIA","โดเมียร์","IMG_8105.jpeg","IMG_6988.jpeg","3 February 2025"],
+    ["guinzly","GUINZLY","กวินซ์ลี่","IMG_8078.jpeg","IMG_7224.jpeg","21 May 2025"],
+    ["vimmy","VIMMY","วิมมี่","IMG_8083.jpeg","IMG_7398.jpeg","18 May 2026"],
+    ["mrsaturnworld","MR. SATURNWORLD","มิสเตอร์ แซตเทิร์นเวิลด์","IMG_8089.jpeg","IMG_6395.jpeg","14 August 2023"]
+  ]
+},
+{
+  name:"TEAM 08",
+  cover:"IMG_8072.jpeg",
+  members:[
+    ["permpoon","PERMPOON","เพิ่มพูน","IMG_8087.jpeg","IMG_6462.jpeg","15 August 2023"],
+    ["jaidee","JAIDEE","ใจดี","IMG_8101.jpeg","IMG_6547.jpeg","17 August 2023"],
+    ["nilknhake","NILKNHAKE","นิ้ลเน้ค","IMG_8096.jpeg","IMG_7331.jpeg","28 June 2025"],
+    ["yuzumumu","YUZU MUMU","ยูซุมุมุ","IMG_8090.jpeg","IMG_6502.jpeg","16 August 2023"]
+  ]
+}
 ];
 
-let currentTeam = null;
-let startingMember = null;
-let jokerEnabled = false;
+/* =====================================================
+   IMAGE PATHS
+===================================================== */
 
-const imagePath = file => "images/Team/" + file;
+function teamImage(filename){
+  return "images/Team/" + filename;
+}
+
+function studentImage(member){
+  const folderMap = {
+    metaa:"meta",
+    guinzly:"guinzy",
+    flarey:"flaery"
+  };
+  if(member[0] === "yuzumumu"){
+    return "images/" + member[4];
+  }
+  const folder = folderMap[member[0]] || member[0];
+  return "images/" + folder + "/" + member[4];
+}
+
+/* =====================================================
+   APP STATE
+===================================================== */
+
+let selectedTeamIndex = null;
+let selectedMemberId = null;
+let selectedTeamMembers = [];
+let birthdayOrder = [];
+let rotationIndex = 0;
+let board = [];
+let score = 0;
+let jokerEnabled = false;
+let jokerNext = false;
+let gameStarted = false;
+
+const BEST_KEY = "mlg_team_battle_best";
+let bestScore = Number(localStorage.getItem(BEST_KEY) || 0);
+
+const $ = id => document.getElementById(id);
+
+/* =====================================================
+   SCREEN NAVIGATION
+===================================================== */
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  $(id).classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function goTeams(){
+  showScreen("teamScreen");
+  $("gameOver").classList.remove("show");
+}
+
+function goMembers(){
+  if(selectedTeamIndex===null)return;
+  $("gameOver").classList.remove("show");
+  renderMembers();
+  showScreen("memberScreen");
+}
+
+/* =====================================================
+   TEAM SELECTION
+===================================================== */
 
 function renderTeams(){
-  document.getElementById("teams").innerHTML = teams.map((team,index)=>`
-    <button class="team" onclick="chooseTeam(${index})">
-      <img src="${imagePath(team.cover)}" alt="${team.name}"
-        onerror="this.style.opacity='.2'">
+  $("teamGrid").innerHTML = TEAMS.map((team,index)=>`
+    <button class="team-card" type="button" onclick="chooseTeam(${index})">
+      <img src="${teamImage(team.cover)}" alt="${team.name}"
+        onerror="this.style.opacity='.15'">
       <strong>${team.name}</strong>
-      <small>4 MEMBERS</small>
+      <small>4 GRANDKIDS</small>
     </button>
   `).join("");
 }
 
 function chooseTeam(index){
-  currentTeam = index;
-  startingMember = null;
-  document.getElementById("memberHeading").textContent =
-    "02 — " + teams[index].name;
-  document.getElementById("teamSection").classList.add("hidden");
-  document.getElementById("memberSection").classList.remove("hidden");
-  document.getElementById("orderSection").classList.add("hidden");
+  selectedTeamIndex = index;
+  selectedMemberId = null;
+  selectedTeamMembers = TEAMS[index].members;
+  $("memberTitle").textContent = "เลือกหลาน · " + TEAMS[index].name;
   renderMembers();
+  showScreen("memberScreen");
 }
+
+/* =====================================================
+   STUDENT CARD SELECTION
+===================================================== */
 
 function renderMembers(){
-  const team = teams[currentTeam];
-  document.getElementById("members").innerHTML = team.members.map((member,index)=>`
-    <button class="member ${startingMember===index?'active':''}"
-      onclick="chooseMember(${index})">
-      <img src="${imagePath(member[1])}" alt="${member[0]}"
-        onerror="this.style.opacity='.2'">
-      <strong>${member[0]}</strong>
-      <small>${startingMember===index?'ตัวเริ่มต้น':'แตะเพื่อเลือก'}</small>
-      <input type="date" aria-label="วันเกิด ${member[0]}"
-        value="${getBirthday(member[0])}"
-        onclick="event.stopPropagation()"
-        onchange="saveBirthday('${member[0]}',this.value)">
+  const members = selectedTeamMembers;
+  $("memberGrid").innerHTML = members.map(member=>`
+    <button class="student-card ${selectedMemberId===member[0]?"selected":""}"
+      type="button" onclick="chooseMember('${member[0]}')">
+      <span class="selected-mark">✓</span>
+      <img src="${studentImage(member)}" alt="บัตรนักเรียน ${member[2]}"
+        onerror="this.style.opacity='.15'">
+      <span class="student-name">${member[2]}</span>
+      <span class="student-en">${member[1]}</span>
     </button>
   `).join("");
+
+  if(selectedMemberId){
+    const chosen = members.find(m=>m[0]===selectedMemberId);
+    $("startNote").textContent = "เลือก " + chosen[2] + " เป็นหลานเริ่มต้นแล้ว";
+  }else{
+    $("startNote").textContent = "แตะบัตรนักเรียนเพื่อเลือกหลานเริ่มต้น";
+  }
 }
 
-function chooseMember(index){
-  startingMember = index;
+function chooseMember(id){
+  selectedMemberId = id;
   renderMembers();
-  const member = teams[currentTeam].members[index];
-  const selected = document.getElementById("selected");
-  selected.classList.remove("hidden");
-  selected.innerHTML = `
-    <img src="${imagePath(member[1])}" alt="">
-    <div><strong>ตัวเริ่มต้น: ${member[0]}</strong>
-    <small>เลือกสมาชิกนี้เป็นตัวเริ่มต้นแล้ว</small></div>
-  `;
 }
 
-function getBirthday(name){
-  return localStorage.getItem("mlg_birthday_"+name) || "";
+$("jokerToggle").addEventListener("click",()=>{
+  jokerEnabled = !jokerEnabled;
+  $("jokerToggle").textContent = jokerEnabled ? "เปิด" : "ปิด";
+  $("jokerToggle").style.background = jokerEnabled ? "#e6c8e0" : "#f1dced";
+});
+
+/* =====================================================
+   BIRTHDAY ORDER
+   ใช้วันเกิดที่บันทึกอยู่ในข้อมูลหลาน
+   ไม่แสดงช่องวันเกิดให้ผู้เล่นกรอก
+===================================================== */
+
+function getBirthday(member){
+  return new Date(member[5] + " 00:00:00").getTime();
 }
 
-function saveBirthday(name,date){
-  localStorage.setItem("mlg_birthday_"+name,date);
+function buildBirthdayOrder(){
+  birthdayOrder = [...selectedTeamMembers].sort((a,b)=>{
+    return getBirthday(a)-getBirthday(b);
+  });
+
+  const chosenIndex = birthdayOrder.findIndex(m=>m[0]===selectedMemberId);
+  rotationIndex = chosenIndex >= 0 ? chosenIndex : 0;
+
+  // เริ่มหมุนจากหลานที่ผู้เล่นเลือก แล้วตามด้วยวันเกิดคนถัดไป
+  birthdayOrder = [
+    ...birthdayOrder.slice(rotationIndex),
+    ...birthdayOrder.slice(0,rotationIndex)
+  ];
+  rotationIndex = 0;
 }
 
-function showOrder(){
-  if(startingMember===null){
-    alert("เลือกสมาชิกที่จะเป็นตัวเริ่มต้นก่อนนะ");
+/* =====================================================
+   GAME START / RESTART
+===================================================== */
+
+function startGame(){
+  if(selectedTeamIndex===null || !selectedMemberId){
+    alert("เลือกหลานจากบัตรนักเรียนก่อนนะ");
     return;
   }
-  const members = teams[currentTeam].members.map((member,index)=>({
-    name:member[0], image:member[1], index,
-    birthday:getBirthday(member[0])
-  }));
-  members.sort((a,b)=>{
-    if(a.index===startingMember) return -1;
-    if(b.index===startingMember) return 1;
-    if(!a.birthday) return 1;
-    if(!b.birthday) return -1;
-    return a.birthday.localeCompare(b.birthday);
+  buildBirthdayOrder();
+  restartGame();
+  showScreen("gameScreen");
+}
+
+function restartGame(){
+  $("gameOver").classList.remove("show");
+  board = Array(16).fill(null);
+  score = 0;
+  rotationIndex = 0;
+  jokerNext = false;
+  gameStarted = true;
+
+  spawnTile();
+  spawnTile();
+
+  renderGame();
+  if(!$("gameScreen").classList.contains("active")){
+    showScreen("gameScreen");
+  }
+}
+
+/* =====================================================
+   TILE SPAWNING
+   สมาชิกใหม่จะหมุนตามลำดับวันเกิด
+===================================================== */
+
+function nextMember(){
+  const member = birthdayOrder[rotationIndex % birthdayOrder.length];
+  rotationIndex = (rotationIndex+1) % birthdayOrder.length;
+  return member;
+}
+
+function spawnTile(){
+  const empty = [];
+  board.forEach((cell,index)=>{
+    if(!cell)empty.push(index);
   });
-  document.getElementById("orderList").innerHTML = members.map((m,i)=>`
-    <div class="order-item">
-      <img src="${imagePath(m.image)}" alt="">
-      <span><strong>${i+1}. ${m.name}</strong><br>
-      ${m.index===startingMember?'ตัวเริ่มต้น':m.birthday||'ยังไม่ได้กรอกวันเกิด'}</span>
+  if(!empty.length)return;
+
+  const index = empty[Math.floor(Math.random()*empty.length)];
+  const member = nextMember();
+
+  if(jokerNext){
+    board[index] = {
+      value:2,
+      memberId:member[0],
+      image:"IMG_8126.jpeg",
+      joker:true
+    };
+    jokerNext = false;
+  }else{
+    board[index] = {
+      value:Math.random()<.9 ? 2 : 4,
+      memberId:member[0],
+      image:member[3],
+      joker:false
+    };
+  }
+}
+
+/* =====================================================
+   2048 MOVEMENT
+===================================================== */
+
+function move(direction){
+  if(!gameStarted || $("gameOver").classList.contains("show"))return;
+
+  const before = JSON.stringify(board);
+  const next = Array(16).fill(null);
+  let gained = 0;
+
+  for(let line=0;line<4;line++){
+    let indexes = [];
+
+    for(let pos=0;pos<4;pos++){
+      let index;
+      if(direction==="left") index=line*4+pos;
+      if(direction==="right") index=line*4+(3-pos);
+      if(direction==="up") index=pos*4+line;
+      if(direction==="down") index=(3-pos)*4+line;
+      indexes.push(index);
+    }
+
+    let values = indexes.map(i=>board[i]).filter(Boolean);
+    let merged = [];
+
+    for(let i=0;i<values.length;i++){
+      const current = values[i];
+      const following = values[i+1];
+
+      if(following && current.value===following.value){
+        merged.push({
+          value:current.value*2,
+          memberId:current.memberId,
+          image:current.image,
+          joker:false
+        });
+        gained += current.value*2;
+        i++;
+      }else{
+        merged.push({...current});
+      }
+    }
+
+    indexes.forEach((index,pos)=>{
+      next[index]=merged[pos] || null;
+    });
+  }
+
+  board = next;
+
+  if(JSON.stringify(board)===before)return;
+
+  score += gained;
+  bestScore = Math.max(bestScore,score);
+  localStorage.setItem(BEST_KEY,String(bestScore));
+
+  spawnTile();
+  renderGame();
+
+  if(!canMove()){
+    $("finalScore").textContent=score.toLocaleString("en-US");
+    $("gameOver").classList.add("show");
+  }
+}
+
+function canMove(){
+  if(board.some(cell=>!cell))return true;
+
+  for(let r=0;r<4;r++){
+    for(let c=0;c<4;c++){
+      const i=r*4+c;
+      if(c<3 && board[i].value===board[i+1].value)return true;
+      if(r<3 && board[i].value===board[i+4].value)return true;
+    }
+  }
+  return false;
+}
+
+/* =====================================================
+   RENDER BOARD
+===================================================== */
+
+function renderGame(){
+  $("score").textContent=score.toLocaleString("en-US");
+  $("best").textContent=bestScore.toLocaleString("en-US");
+
+  const next = birthdayOrder[rotationIndex % birthdayOrder.length];
+  $("currentImage").src=teamImage(next[3]);
+  $("currentName").textContent=next[2];
+
+  $("memberOrder").innerHTML=birthdayOrder.map((member,index)=>`
+    <div class="order-chip ${index===rotationIndex?"active":""}">
+      <img src="${teamImage(member[3])}" alt="">
+      <span>${member[1]}</span>
     </div>
   `).join("");
-  document.getElementById("orderSection").classList.remove("hidden");
+
+  $("board").innerHTML=board.map(tile=>{
+    if(!tile)return `<div class="cell"></div>`;
+
+    const image = tile.joker
+      ? teamImage("IMG_8126.jpeg")
+      : teamImage(tile.image);
+
+    return `
+      <div class="cell">
+        <div class="tile ${tile.joker?"joker":""}">
+          <img src="${image}" alt=""
+            onerror="this.style.opacity='.2'">
+          <span class="tile-value">${tile.value}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
 }
 
-function toggleJoker(){
-  jokerEnabled=!jokerEnabled;
-  document.getElementById("jokerStatus").textContent =
-    jokerEnabled?"เพิ่ม Joker ในการทดลองแล้ว":"แตะเพื่อเพิ่ม Joker ในการทดลอง";
+/* =====================================================
+   JOKER
+   เปิด Joker แล้วจะใช้กับตัวหมากที่เกิดใหม่ 1 ตัว
+===================================================== */
+
+function useJoker(){
+  if(!jokerEnabled){
+    alert("เปิด Joker ก่อนใช้งาน");
+    return;
+  }
+  if(jokerNext){
+    alert("Joker ถูกตั้งไว้สำหรับตัวหมากถัดไปแล้ว");
+    return;
+  }
+  jokerNext=true;
+  alert("Joker พร้อมแล้ว ตัวหมากที่เกิดใหม่ถัดไปจะเป็นลูกคุณหนู");
 }
 
-function backToTeams(){
-  document.getElementById("teamSection").classList.remove("hidden");
-  document.getElementById("memberSection").classList.add("hidden");
-  document.getElementById("orderSection").classList.add("hidden");
-}
+/* =====================================================
+   INPUT: KEYBOARD + SWIPE
+===================================================== */
 
-function backToMembers(){
-  document.getElementById("orderSection").classList.add("hidden");
-}
+document.addEventListener("keydown",event=>{
+  if(!$("gameScreen").classList.contains("active"))return;
+
+  const keys={
+    ArrowLeft:"left",
+    ArrowRight:"right",
+    ArrowUp:"up",
+    ArrowDown:"down"
+  };
+  if(keys[event.key]){
+    event.preventDefault();
+    move(keys[event.key]);
+  }
+});
+
+let touchStartX=0;
+let touchStartY=0;
+
+$("boardWrap").addEventListener("touchstart",event=>{
+  const touch=event.changedTouches[0];
+  touchStartX=touch.clientX;
+  touchStartY=touch.clientY;
+},{passive:true});
+
+$("boardWrap").addEventListener("touchend",event=>{
+  const touch=event.changedTouches[0];
+  const dx=touch.clientX-touchStartX;
+  const dy=touch.clientY-touchStartY;
+
+  if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;
+
+  if(Math.abs(dx)>Math.abs(dy)){
+    move(dx>0?"right":"left");
+  }else{
+    move(dy>0?"down":"up");
+  }
+},{passive:true});
+
+/* =====================================================
+   INITIALIZE
+===================================================== */
 
 renderTeams();
 </script>
