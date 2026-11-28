@@ -3,988 +3,288 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
-<title>Grandkid 2048 Admin</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MY LITTLE GRANDKID — TEAM BATTLE</title>
 <style>
-@font-face {
-  font-family: SWU;
-  src: url("images/polcasan/Srinakharinwirot-Regular.ttf");
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  color:#493e54;
+  background:linear-gradient(145deg,#fff0f6,#edf3ff,#f4edff);
+  min-height:100vh;
 }
-
-* {
-  box-sizing: border-box;
+header{text-align:center;padding:28px 14px 18px}
+header h1{margin:0;font-size:25px;letter-spacing:2px}
+header p{font-size:13px;color:#887d94}
+main{max-width:850px;margin:auto;padding:12px}
+.panel{
+  background:#ffffffc9;
+  border:1px solid #fff;
+  border-radius:22px;
+  padding:18px;
+  box-shadow:0 8px 28px #78638a12;
+  margin-bottom:16px;
 }
-
-body {
-  margin: 0;
-  background: #edf3fb;
-  color: #34465e;
-  font-family: SWU, sans-serif;
+h2{font-size:17px;margin:0 0 14px}
+.teams,.members{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
 }
-
-main {
-  max-width: 1000px;
-  margin: auto;
-  padding: 24px 16px 50px;
+.team,.member{
+  border:2px solid transparent;
+  border-radius:16px;
+  background:white;
+  padding:10px;
+  cursor:pointer;
+  text-align:center;
+  color:inherit;
+  min-width:0;
 }
-
-h1, h2, h3, p {
-  margin-top: 0;
+.team.active,.member.active{
+  border-color:#ad82d5;
+  background:#f8f0ff;
 }
-
-h1 {
-  font-size: 28px;
+.team img{
+  width:100%;
+  aspect-ratio:1.45;
+  object-fit:cover;
+  border-radius:11px;
 }
-
-small {
-  color: #8498b2;
+.member img{
+  width:100%;
+  aspect-ratio:1;
+  object-fit:cover;
+  border-radius:12px;
 }
-
-.card {
-  background: white;
-  border-radius: 22px;
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 0 #dce6f2;
+.team strong,.member strong{display:block;margin-top:8px;font-size:13px}
+.member small{display:block;color:#998ca3;margin-top:4px}
+.member input{
+  width:100%;margin-top:9px;padding:7px;
+  border:1px solid #e4d9ed;border-radius:8px;
 }
-
-.login {
-  max-width: 400px;
-  margin: 12vh auto 0;
-  text-align: center;
+button.action{
+  border:0;border-radius:12px;padding:11px 16px;
+  background:#9d77c5;color:white;font-weight:bold;
+  cursor:pointer;
 }
-
-input, button {
-  font: inherit;
-  font-size: 16px;
-  border: 0;
-  border-radius: 14px;
-  padding: 14px;
+button.secondary{background:#e9dff2;color:#59466b}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.hidden{display:none}
+.notice{font-size:12px;color:#8d8098;line-height:1.6}
+.selected{
+  display:flex;align-items:center;gap:12px;
+  background:#f7f0fc;padding:12px;border-radius:14px;
+  margin-top:12px;
 }
-
-input {
-  background: #edf3fb;
-  color: #34465e;
-  width: 100%;
-  outline: none;
+.selected img{width:64px;height:64px;object-fit:cover;border-radius:12px}
+.selected strong{display:block}
+.order-list{display:grid;gap:8px}
+.order-item{
+  display:flex;align-items:center;gap:10px;
+  background:white;padding:9px;border-radius:12px;
 }
-
-button {
-  background: #88add6;
-  color: white;
-  cursor: pointer;
+.order-item img{width:46px;height:46px;object-fit:cover;border-radius:10px}
+.order-item span{font-size:13px}
+.joker{
+  border:2px dashed #d9a3c9;
+  background:#fff4fb;
 }
-
-button:active {
-  transform: scale(.97);
+@media(min-width:650px){
+  .teams{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .members{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-
-.login button {
-  width: 100%;
-  margin-top: 12px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.stat {
-  background: white;
-  border-radius: 20px;
-  padding: 18px;
-  box-shadow: 0 4px 0 #dce6f2;
-}
-
-.number {
-  font-size: 32px;
-  font-weight: bold;
-  color: #638ab9;
-  margin-top: 8px;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.section {
-  margin-top: 28px;
-}
-
-.person {
-  padding: 15px 0;
-  border-bottom: 1px solid #edf1f7;
-}
-
-.person:last-child {
-  border-bottom: none;
-}
-
-.person-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-}
-
-.person-name {
-  font-size: 18px;
-  font-weight: bold;
-  overflow-wrap: anywhere;
-}
-
-.score {
-  color: #638ab9;
-  font-size: 19px;
-  font-weight: bold;
-}
-
-.details {
-  color: #8498b2;
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-.online {
-  color: #469b70;
-}
-
-.offline {
-  color: #9ca9ba;
-}
-
-.bar {
-  height: 10px;
-  background: #edf3fb;
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 8px 0 18px;
-}
-
-.bar-fill {
-  height: 100%;
-  background: #91b7df;
-  border-radius: 10px;
-}
-
-.error {
-  color: #d15b65;
-  margin-top: 12px;
-}
-
-[hidden] {
-  display: none !important;
-}
-select { font: inherit; color: #34465e; background: #edf3fb; border: 0; border-radius: 14px; padding: 12px; width: 100%; }
-.period-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-.period-tabs button { flex: 1; padding: 10px 5px; background: #edf3fb; color: #34465e; }
-.period-tabs button[aria-pressed="true"] { background: #638ab9; color: white; }
-.champion { background: #f4f7fc; border-radius: 16px; padding: 14px; margin-bottom: 10px; }
-.champion:last-child { margin-bottom: 0; }
-#rankingList { margin-top: 12px; }
-.score { white-space: nowrap; }
-@media(max-width: 420px) { .header h1 { font-size: 23px; } .number { font-size: 26px; } .card { padding: 15px; } }
-
-/* TEAM BATTLE ADMIN PREVIEW */
-.team-admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.team-admin-nav button{background:#dce9f8;color:#456486}
-.team-admin-nav button.active{background:#638ab9;color:#fff}
-.team-preview-wrap{margin-top:16px}
-.team-cover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.team-cover-card{background:#f5f8fd;border:2px solid transparent;border-radius:18px;padding:10px;text-align:left;color:#34465e;min-width:0}
-.team-cover-card.selected{border-color:#638ab9;background:#eaf3ff;box-shadow:0 0 0 2px #c7ddf6}
-.team-cover-card img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:12px;background:#e4ebf4}
-.team-cover-card strong{display:block;margin-top:8px;font-size:16px}
-.team-cover-card small{display:block;margin-top:3px}
-.team-members-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.team-member-card{border:2px solid #e6edf6;border-radius:16px;background:#fff;padding:9px;text-align:center;color:#34465e;min-width:0}
-.team-member-card.selected{border-color:#638ab9;background:#edf5ff}
-.team-member-card img{width:100%;aspect-ratio:1/1.18;object-fit:cover;border-radius:10px;background:#edf3fb}
-.team-member-card strong{display:block;font-size:14px;margin:7px 0 2px;overflow-wrap:anywhere}
-.team-member-card small{display:block;font-size:11px}
-.team-birthday{margin-top:7px!important;padding:7px!important;font-size:13px!important}
-.team-battle-note{background:#f4f7fc;border-radius:14px;padding:12px;color:#6f829a;font-size:13px;line-height:1.7;margin:12px 0}
-.team-joker{display:flex;align-items:center;gap:12px;background:#fff8e8;border:1px solid #f4dfaa;border-radius:15px;padding:12px;margin-top:14px}
-.team-joker-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:12px;background:#f5dfaa;color:#8b6a2c;font-size:12px;font-weight:bold;flex:0 0 64px}
-.team-joker label{display:flex;align-items:center;gap:8px;font-size:14px}
-.team-joker input{width:18px;height:18px}
-.team-selection-summary{background:#eaf3ff;border-radius:16px;padding:14px;margin-top:14px;line-height:1.8}
-.team-sample-board{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
-.team-sample-tile{background:#edf3fb;border-radius:12px;padding:6px;text-align:center;min-width:0}
-.team-sample-tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
-.team-sample-tile b{display:block;font-size:12px;margin-top:4px}
-.team-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.team-preview-actions button{flex:1;min-width:120px}
-.team-muted{font-size:12px;color:#8498b2;line-height:1.6}
-@media(max-width:360px){.team-cover-grid{gap:8px}.team-members-grid{gap:7px}.team-member-card{padding:6px}}
-
 </style>
 </head>
-
 <body>
+<header>
+  <h1>MY LITTLE GRANDKID</h1>
+  <p>TEAM BATTLE · PREVIEW</p>
+</header>
 
 <main>
+  <section class="panel" id="teamSection">
+    <h2>01 — เลือกทีม</h2>
+    <div class="teams" id="teams"></div>
+  </section>
 
-<section id="loginPage" class="card login">
-
-  <small>BLUE KINDERGARTEN</small>
-
-  <h1>My Little Grandkid 2048</h1>
-
-  <h2>ระบบหลังบ้าน</h2>
-
-  <form id="loginForm">
-
-    <input
-      id="password"
-      type="password"
-      placeholder="รหัสผ่านเจ้าของเกม"
-      autocomplete="current-password"
-      required
-    >
-
-    <button type="submit" id="loginButton">
-      เข้าสู่ระบบ
-    </button>
-
-  </form>
-
-  <div id="loginError" class="error"></div>
-
-</section>
-
-
-<section id="dashboard" hidden>
-
-  <div class="header">
-
-    <div>
-      <small>ADMIN DASHBOARD</small>
-      <h1>โรงเรียนอนุบาลสีฟ้า</h1>
+  <section class="panel hidden" id="memberSection">
+    <h2 id="memberHeading">02 — เลือกสมาชิก</h2>
+    <p class="notice">เลือกสมาชิกเพื่อกำหนดตัวเริ่มต้น และกรอกวันเกิดเพื่อทดลองจัดลำดับ</p>
+    <div class="members" id="members"></div>
+    <div class="selected hidden" id="selected"></div>
+    <div class="actions">
+      <button class="action" onclick="showOrder()">ทดลองจัดลำดับ</button>
+      <button class="action secondary" onclick="backToTeams()">กลับไปเลือกทีม</button>
     </div>
+  </section>
 
-    <button id="logoutButton">
-      ออกจากระบบ
-    </button>
-
-  </div>
-
-  <p id="updatedAt">
-    กำลังโหลดข้อมูล...
-  </p>
-
-  <div id="dashboardError" class="error"></div>
-
-  <div class="grid">
-
-    <div class="stat">
-      <small>ผู้เข้าชมไม่ซ้ำ (เบราว์เซอร์)</small>
-      <div class="number" id="visitors">0</div>
+  <section class="panel hidden" id="orderSection">
+    <h2>03 — ลำดับการเล่น</h2>
+    <p class="notice">เรียงตามวันเกิดจากวันเกิดก่อนถึงวันเกิดหลัง หากยังไม่ได้กรอกวันเกิด จะอยู่ท้ายรายการ</p>
+    <div class="order-list" id="orderList"></div>
+    <div class="actions">
+      <button class="action secondary" onclick="backToMembers()">กลับไปแก้ไข</button>
     </div>
+  </section>
 
-    <div class="stat">
-      <small>ผู้ลงทะเบียน</small>
-      <div class="number" id="players">0</div>
+  <section class="panel">
+    <h2>JOKER</h2>
+    <div class="member joker" style="max-width:180px" onclick="toggleJoker()">
+      <img src="images/Team/IMG_8126.jpeg" alt="Joker" onerror="this.style.opacity='.25'">
+      <strong>ลูกคุณหนู</strong>
+      <small id="jokerStatus">แตะเพื่อเพิ่ม Joker ในการทดลอง</small>
     </div>
-
-    <div class="stat">
-      <small>กำลังออนไลน์</small>
-      <div class="number online" id="online">0</div>
-    </div>
-
-    <div class="stat">
-      <small>จำนวนรอบที่เล่น</small>
-      <div class="number" id="games">0</div>
-    </div>
-
-  </div>
-
-
-  <div class="section">
-    <div class="stat"><small>จำนวนครั้งที่เข้าชมทั้งหมด</small><div class="number" id="visits">0</div></div>
-  </div>
-  <div class="section">
-    <h2>แชมป์ประจำช่วงเวลา</h2>
-    <div class="card" id="champions"></div>
-  </div>
-  <div class="section">
-    <h2>ตารางจัดอันดับ</h2>
-    <div class="card">
-      <div class="period-tabs" id="periodTabs">
-        <button type="button" data-period="week" aria-pressed="true">สัปดาห์</button>
-        <button type="button" data-period="month" aria-pressed="false">เดือน</button>
-        <button type="button" data-period="all" aria-pressed="false">ตลอดกาล</button>
-      </div>
-      <p class="details" id="periodLabel"></p>
-      <select id="mascotFilter" aria-label="เลือกหลาน"><option value="all">หลานทุกตัว</option></select>
-      <div id="rankingList"></div>
-    </div>
-  </div>
-  <div class="section">
-    <h2>ประวัติแชมป์ย้อนหลัง</h2>
-    <div class="card"><h3>ประจำสัปดาห์</h3><div id="weeklyHistory"></div></div>
-    <div class="card"><h3>ประจำเดือน</h3><div id="monthlyHistory"></div></div>
-  </div>
-  <div class="section">
-
-    <h2>หลานยอดนิยม</h2>
-    <p class="details">จำนวนผู้เล่นที่มีคะแนนสะสมของหลานแต่ละตัว</p>
-
-    <div class="card" id="popularity"></div>
-
-  </div>
-
-
-  <div class="section">
-
-    <h2>รายชื่อผู้เล่นทั้งหมด</h2>
-
-    <input
-      id="search"
-      placeholder="ค้นหาชื่ออุนยาย น้องยาย แกรนนี่"
-    >
-
-    <br><br>
-
-    <div class="card" id="playerList"></div>
-
-  </div>
-
-
-  <div class="section">
-
-    <h2>ผู้เข้าชมล่าสุด</h2>
-
-    <div class="card" id="recent"></div>
-
-  </div>
-
-
-  <div class="section">
-    <h2>Team Battle</h2>
-    <p class="details">ทดลองเลือกทีมและสมาชิก โดยยังไม่กระทบคะแนนหรือข้อมูลผู้เล่นจริง</p>
-    <div class="card">
-      <div class="team-admin-nav">
-        <button type="button" id="teamStepTeams" class="active">1. เลือกทีม</button>
-        <button type="button" id="teamStepMembers">2. เลือกหลาน</button>
-        <button type="button" id="teamStepPreview">3. ทดลองเล่น</button>
-      </div>
-      <div id="teamStageTeams" class="team-preview-wrap">
-        <div class="team-cover-grid" id="teamCoverGrid"></div>
-      </div>
-      <div id="teamStageMembers" class="team-preview-wrap" hidden>
-        <div class="header">
-          <div><h3 id="teamMemberTitle">สมาชิกในทีม</h3><p class="team-muted">กดเลือกสมาชิกที่ต้องการเริ่มเล่น</p></div>
-          <button type="button" id="teamBackTeams">ย้อนกลับ</button>
-        </div>
-        <div class="team-members-grid" id="teamMembersGrid"></div>
-        <div class="team-joker">
-          <div class="team-joker-avatar" aria-hidden="true">JOKER</div>
-          <div style="flex:1">
-            <strong>ลูกคุณหนู · Joker</strong>
-            <div class="team-muted">เลือกให้เป็นตัวสนับสนุนของทีมนี้ได้</div>
-            <label><input type="checkbox" id="teamJokerToggle"> เพิ่มลูกคุณหนูเป็น Joker</label>
-          </div>
-        </div>
-        <div class="team-battle-note">
-          ตั้งวันเกิดของสมาชิกแต่ละคนได้ที่ช่องวันที่ ระบบตัวอย่างจะเรียงสมาชิกตามวันเกิดจากเก่าไปใหม่
-          หากยังไม่กรอกวันเกิด จะคงลำดับสมาชิกตามรายชื่อทีมที่กำหนดไว้ก่อน
-        </div>
-      </div>
-      <div id="teamStagePreview" class="team-preview-wrap" hidden>
-        <div class="header">
-          <div><h3>ตัวอย่างการหมุนสมาชิก</h3><p class="team-muted">จำลองภาพ tile 2, 4, 8, 16 และ 32</p></div>
-          <button type="button" id="teamBackMembers">ย้อนกลับ</button>
-        </div>
-        <div id="teamSelectionSummary" class="team-selection-summary"></div>
-        <div id="teamSampleBoard" class="team-sample-board"></div>
-        <div class="team-battle-note">
-          นี่เป็นหน้าทดลองในระบบแอดมินเท่านั้น ยังไม่เริ่มเกมจริงและยังไม่ส่งคะแนนเข้า Leaderboard
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <p style="text-align:center;color:#8498b2">
-    ออกแบบโดย ปังปุง
-  </p>
-
-</section>
-
+  </section>
 </main>
 
 <script>
+const teams = [
+ {name:"TEAM 01",cover:"IMG_8071.jpeg",members:[
+  ["LYKYOU","IMG_8077.jpeg"],["PAODY","IMG_8102.jpeg"],
+  ["REXXA","IMG_8081.jpeg"],["MOMO","IMG_8079.jpeg"]
+ ]},
+ {name:"TEAM 02",cover:"IMG_8075.jpeg",members:[
+  ["AVOCEAN","IMG_8104.jpeg"],["PONPON","IMG_8084.jpeg"],
+  ["ANY","IMG_8106.jpeg"],["SMYLE","IMG_8100.jpeg"]
+ ]},
+ {name:"TEAM 03",cover:"IMG_8070.jpeg",members:[
+  ["TOMAFOX","IMG_8088.jpeg"],["NEONA","IMG_8099.jpeg"],
+  ["MUVMUV","4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg"],
+  ["BABII","IMG_8091.jpeg"]
+ ]},
+ {name:"TEAM 04",cover:"IMG_8074.jpeg",members:[
+  ["POLCASAN","IMG_8097.jpeg"],["SAMRUAY","IMG_8103.jpeg"],
+  ["RENJIN","IMG_8086.jpeg"],["NONG NOOONG","IMG_8076.jpeg"]
+ ]},
+ {name:"TEAM 05",cover:"IMG_8069.jpeg",members:[
+  ["KING MAN","IMG_8092.jpeg"],["LUNAR","IMG_8098.jpeg"],
+  ["FLAREY","IMG_8085.jpeg"],["WESLEY","IMG_8095.jpeg"]
+ ]},
+ {name:"TEAM 06",cover:"IMG_8073.jpeg",members:[
+  ["JUMMO","IMG_8094.jpeg"],["JEWEL","IMG_8082.jpeg"],
+  ["CERI","IMG_8093.jpeg"],["METAA","IMG_8080.jpeg"]
+ ]},
+ {name:"TEAM 07",cover:"IMG_8068.jpeg",members:[
+  ["DOMIIA","IMG_8105.jpeg"],["GUINZLY","IMG_8078.jpeg"],
+  ["VIMMY","IMG_8083.jpeg"],["MR. SATURNWORLD","IMG_8089.jpeg"]
+ ]},
+ {name:"TEAM 08",cover:"IMG_8072.jpeg",members:[
+  ["PERMPOON","IMG_8087.jpeg"],["JAIDEE","IMG_8101.jpeg"],
+  ["NILKNHAKE","IMG_8096.jpeg"],["YUZU MUMU","IMG_8090.jpeg"]
+ ]}
+];
 
-const names = {
-  polcasan: "โพก้าซัง",
-  nongnooong: "น้องนุ่ง",
-  mrsaturnworld: "มิสเตอร์ แซตเทิร์นเวิลด์",
-  permpoon: "เพิ่มพูน",
-  yuzumumu: "ยูซุมุมุ",
-  jaidee: "ใจดี",
-  tomafox: "โทมะฟ้อกซ์",
-  avocean: "อะโวเชี่ยน",
-  jummo: "จัมโม่",
-  babii: "เบบี๋",
-  lookkhunnoo: "ลูกคุณหนู",
-  samruay: "สำรวย",
-  kingman: "คิงแมน",
-  muvmuv: "เมิฟเมิฟ",
-  lykyou: "ไลค์ยู",
-  paody: "เปาดี้",
-  lunar: "ลูน่า",
-  domaii: "โดเมียร์",
-  domiia: "โดเมียร์",
-  neona: "นีออนน่า",
-  smyle: "สไมล์",
-  wesley: "เวสลีย์",
-  metaa: "เมต้า",
-  any: "เอนี่",
-  guinzly: "กวินซ์ลี่",
-  momo: "โมโม่",
-  ceri: "เซรี่",
-  nilknhake: "นิ้ลเน้ค",
-  rexxa: "เร็กซ่า",
-  vimmy: "วิมมี่",
-  jewel: "เจเวล",
-  ponpon: "ป้อนป้อน",
-  flarey: "แฟลรี่",
-  flaery: "แฟลรี่",
-  renjin: "เร็นจิน"
-};
+let currentTeam = null;
+let startingMember = null;
+let jokerEnabled = false;
 
-let adminPassword = "";
-let refreshTimer = null;
-let playerData = [];
-let rankingData = null;
-let selectedPeriod = "week";
-let loading = false;
-let sessionVersion = 0;
+const imagePath = file => "images/Team/" + file;
 
-const $ = id => document.getElementById(id);
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[c]
-  );
+function renderTeams(){
+  document.getElementById("teams").innerHTML = teams.map((team,index)=>`
+    <button class="team" onclick="chooseTeam(${index})">
+      <img src="${imagePath(team.cover)}" alt="${team.name}"
+        onerror="this.style.opacity='.2'">
+      <strong>${team.name}</strong>
+      <small>4 MEMBERS</small>
+    </button>
+  `).join("");
 }
 
-function number(value) {
-  return Number(value || 0).toLocaleString("th-TH");
+function chooseTeam(index){
+  currentTeam = index;
+  startingMember = null;
+  document.getElementById("memberHeading").textContent =
+    "02 — " + teams[index].name;
+  document.getElementById("teamSection").classList.add("hidden");
+  document.getElementById("memberSection").classList.remove("hidden");
+  document.getElementById("orderSection").classList.add("hidden");
+  renderMembers();
 }
 
-function mascotName(id) {
-  return names[id] || id || "ยังไม่ได้เลือกหลาน";
+function renderMembers(){
+  const team = teams[currentTeam];
+  document.getElementById("members").innerHTML = team.members.map((member,index)=>`
+    <button class="member ${startingMember===index?'active':''}"
+      onclick="chooseMember(${index})">
+      <img src="${imagePath(member[1])}" alt="${member[0]}"
+        onerror="this.style.opacity='.2'">
+      <strong>${member[0]}</strong>
+      <small>${startingMember===index?'ตัวเริ่มต้น':'แตะเพื่อเลือก'}</small>
+      <input type="date" aria-label="วันเกิด ${member[0]}"
+        value="${getBirthday(member[0])}"
+        onclick="event.stopPropagation()"
+        onchange="saveBirthday('${member[0]}',this.value)">
+    </button>
+  `).join("");
 }
 
-function formatDate(value) {
-  if (!value) return "ยังไม่มีข้อมูล";
-
-  return new Date(Number(value)).toLocaleString(
-    "th-TH",
-    {
-      timeZone: "Asia/Bangkok",
-      dateStyle: "short",
-      timeStyle: "short"
-    }
-  );
+function chooseMember(index){
+  startingMember = index;
+  renderMembers();
+  const member = teams[currentTeam].members[index];
+  const selected = document.getElementById("selected");
+  selected.classList.remove("hidden");
+  selected.innerHTML = `
+    <img src="${imagePath(member[1])}" alt="">
+    <div><strong>ตัวเริ่มต้น: ${member[0]}</strong>
+    <small>เลือกสมาชิกนี้เป็นตัวเริ่มต้นแล้ว</small></div>
+  `;
 }
 
-function isOnline(value) {
-  return value &&
-    Date.now() - Number(value) < 360000;
+function getBirthday(name){
+  return localStorage.getItem("mlg_birthday_"+name) || "";
 }
 
-function playerName(p) {
-  return (
-    (p.playerTitle || "") +
-    (p.playerName || "")
-  ).trim() || "ผู้เข้าชมทั่วไป";
+function saveBirthday(name,date){
+  localStorage.setItem("mlg_birthday_"+name,date);
 }
 
-async function loadDashboard() {
-
-  if (!adminPassword || loading || document.hidden) return;
-
-  loading = true;
-
-  const version = sessionVersion;
-
-  try {
-
-    const response = await fetch("/api/admin", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      cache: "no-store",
-      body: JSON.stringify({
-        password: adminPassword
-      })
-    });
-
-    const raw = await response.text();
-    let data;
-    try { data = JSON.parse(raw); } catch { throw new Error("HTTP " + response.status + " | API ไม่ได้ส่ง JSON"); }
-
-    if (version !== sessionVersion) return;
-
-    if (response.status === 401) {
-      logout();
-      $("loginError").textContent =
-        "รหัสผ่านไม่ถูกต้อง";
-      return;
-    }
-
-    if (!response.ok || !data.ok) {
-      throw new Error("HTTP " + response.status + " | " + (data.error || "Unknown error"));
-    }
-
-    $("loginPage").hidden = true;
-    $("dashboard").hidden = false;
-
-    $("dashboardError").textContent = "";
-    $("loginError").textContent = "";
-
-    $("password").value = "";
-
-    $("visitors").textContent =
-      number(data.stats.visitors);
-
-    $("players").textContent =
-      number(data.stats.players);
-
-    $("online").textContent =
-      number(data.stats.online);
-
-    $("games").textContent =
-      number(data.stats.games);
-
-    $("updatedAt").textContent =
-      "อัปเดตล่าสุด " +
-      formatDate(data.updatedAt);
-
-    $("visits").textContent = number(data.stats.visits);
-    rankingData = data;
-    renderCompetition();
-    playerData = data.playerList || [];
-
-    renderPlayers();
-    renderPopularity(data.popularity || []);
-    renderRecent(data.recent || []);
-
-    if (!refreshTimer) {
-      refreshTimer = setInterval(
-        loadDashboard,
-        300000
-      );
-    }
-
-  } catch (error) {
-
-    if (version !== sessionVersion) return;
-
-    const target = $("dashboard").hidden
-      ? $("loginError")
-      : $("dashboardError");
-
-    target.textContent =
-      "เกิดข้อผิดพลาด: " + error.message;
-    console.error("Admin Dashboard:", error);
-
-  } finally {
-
-    loading = false;
-    $("loginButton").disabled = false;
-
+function showOrder(){
+  if(startingMember===null){
+    alert("เลือกสมาชิกที่จะเป็นตัวเริ่มต้นก่อนนะ");
+    return;
   }
-}
-
-function periodText(type, key) {
-  if (type === "all") return "คะแนนสะสมทั้งหมด";
-  if (!key) return "ยังไม่มีข้อมูลช่วงเวลา";
-  const date = new Date((type === "month" ? key + "-01" : key) + "T00:00:00+07:00");
-  if (!Number.isFinite(date.getTime())) return "ยังไม่มีข้อมูลช่วงเวลา";
-  if (type === "month") return date.toLocaleDateString("th-TH", {month:"long",year:"numeric",timeZone:"Asia/Bangkok"});
-  const end = new Date(date.getTime() + 6 * 86400000);
-  const fmt = d => d.toLocaleDateString("th-TH", {day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});
-  return fmt(date) + " – " + fmt(end);
-}
-function scoreRow(p, label) {
-  return `<div class="person"><div class="person-head"><div class="person-name">${escapeHTML(label)} ${escapeHTML(playerName(p))}</div><div class="score">${number(p.score)}</div></div><div class="details">${escapeHTML(mascotName(p.mascotId))}<br>ทำคะแนนเมื่อ ${escapeHTML(formatDate(p.date))}</div></div>`;
-}
-function renderRanking() {
-  if (!rankingData) return;
-  const d = rankingData;
-  const type = selectedPeriod;
-  const key = type === "week" ? d.weekKey : d.monthKey;
-  $("periodLabel").textContent = periodText(type,key);
-  const records = type === "week" ? d.weeklyRanking : type === "month" ? d.monthlyRanking : d.allTimeRanking;
-  const filter = $("mascotFilter").value;
-  const seen = new Set();
-  const items = (records || []).filter(p => {
-    if (filter !== "all" && p.mascotId !== filter) return false;
-    const id = filter === "all" ? p.mascotId : p.playerId;
-    if (seen.has(id)) return false;
-    seen.add(id); return true;
+  const members = teams[currentTeam].members.map((member,index)=>({
+    name:member[0], image:member[1], index,
+    birthday:getBirthday(member[0])
+  }));
+  members.sort((a,b)=>{
+    if(a.index===startingMember) return -1;
+    if(b.index===startingMember) return 1;
+    if(!a.birthday) return 1;
+    if(!b.birthday) return -1;
+    return a.birthday.localeCompare(b.birthday);
   });
-  $("rankingList").innerHTML = items.map((p,i)=>scoreRow(p,(i+1)+".")).join("") || "ยังไม่มีคะแนนในช่วงเวลานี้";
-}
-function renderCompetition() {
-  const d = rankingData;
-  $("champions").innerHTML = [["ประจำสัปดาห์","week",d.weekKey,d.weeklyChampion],["ประจำเดือน","month",d.monthKey,d.monthlyChampion],["ตลอดกาล","all",null,d.allTimeChampion]].map(([label,type,key,p])=>`<div class="champion"><strong>${label}</strong><div class="details">${escapeHTML(periodText(type,key))}</div>${p ? scoreRow(p,"") : '<p class="details">ยังไม่มีคะแนน</p>'}</div>`).join("");
-  for (const [id,type,items] of [["weeklyHistory","week",d.weeklyHistory],["monthlyHistory","month",d.monthlyHistory]]) {
-    $(id).innerHTML = (items || []).map(p=>`<div class="details">${escapeHTML(periodText(type,p.periodKey))}</div>${scoreRow(p,"")}`).join("") || "ยังไม่มีประวัติแชมป์";
-  }
-  renderRanking();
-}
-for (const [id,name] of Object.entries(names).filter(([id])=>!['domiia','flaery'].includes(id)).sort((a,b)=>a[1].localeCompare(b[1],"th"))) {
-  const option = document.createElement("option"); option.value=id; option.textContent=name; $("mascotFilter").append(option);
-}
-$("mascotFilter").addEventListener("change",renderRanking);
-$("periodTabs").addEventListener("click",e=>{
-  const button=e.target.closest("button[data-period]"); if(!button) return;
-  selectedPeriod=button.dataset.period;
-  for(const b of $("periodTabs").querySelectorAll("button")) b.setAttribute("aria-pressed",String(b===button));
-  renderRanking();
-});
-
-function renderPlayers() {
-
-  const query = $("search").value
-    .trim()
-    .toLowerCase();
-
-  const filtered = playerData.filter(p =>
-    playerName(p).toLowerCase().includes(query)
-  );
-
-  $("playerList").innerHTML =
-    filtered.map(p => `
-
-      <div class="person">
-
-        <div class="person-head">
-
-          <div class="person-name">
-            ${escapeHTML(playerName(p))}
-          </div>
-
-          <div class="score">
-            ${number(p.bestScore)}
-          </div>
-
-        </div>
-
-        <div class="details">
-
-          <span class="${
-            isOnline(p.lastSeen)
-              ? "online"
-              : "offline"
-          }">
-
-            ${
-              isOnline(p.lastSeen)
-                ? "กำลังออนไลน์"
-                : "ออฟไลน์"
-            }
-
-          </span>
-
-          <br>
-
-          รูปโปรไฟล์:
-          ${escapeHTML(mascotName(p.avatarMascot))}
-
-          <br>
-
-          จำนวนรอบที่เล่น:
-          ${number(p.gamesPlayed)}
-
-          <br>
-
-          เข้าเล่นล่าสุด:
-          ${formatDate(p.lastSeen)}
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ไม่พบข้อมูลผู้เล่น";
+  document.getElementById("orderList").innerHTML = members.map((m,i)=>`
+    <div class="order-item">
+      <img src="${imagePath(m.image)}" alt="">
+      <span><strong>${i+1}. ${m.name}</strong><br>
+      ${m.index===startingMember?'ตัวเริ่มต้น':m.birthday||'ยังไม่ได้กรอกวันเกิด'}</span>
+    </div>
+  `).join("");
+  document.getElementById("orderSection").classList.remove("hidden");
 }
 
-function renderPopularity(items) {
-
-  const max = Math.max(
-    1,
-    ...items.map(p => Number(p.totalPlayers || 0))
-  );
-
-  $("popularity").innerHTML =
-    items.map((p, i) => `
-
-      <div>
-
-        <div class="person-head">
-
-          <strong>
-            ${i + 1}.
-            ${escapeHTML(mascotName(p.mascotId))}
-          </strong>
-
-          <span>
-            ${number(p.totalPlayers)} คน
-          </span>
-
-        </div>
-
-        <div class="bar">
-
-          <div
-            class="bar-fill"
-            style="width:${
-              Number(p.totalPlayers || 0) / max * 100
-            }%"
-          ></div>
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ยังไม่มีข้อมูล";
+function toggleJoker(){
+  jokerEnabled=!jokerEnabled;
+  document.getElementById("jokerStatus").textContent =
+    jokerEnabled?"เพิ่ม Joker ในการทดลองแล้ว":"แตะเพื่อเพิ่ม Joker ในการทดลอง";
 }
 
-function renderRecent(items) {
-
-  $("recent").innerHTML =
-    items.map(p => `
-
-      <div class="person">
-
-        <div class="person-name">
-          ${escapeHTML(playerName(p))}
-        </div>
-
-        <div class="details">
-
-          <span class="${
-            isOnline(p.last_seen)
-              ? "online"
-              : "offline"
-          }">
-
-            ${
-              isOnline(p.last_seen)
-                ? "กำลังออนไลน์"
-                : "ออฟไลน์"
-            }
-
-          </span>
-
-          <br>
-
-          หลานที่เล่นล่าสุด:
-          ${escapeHTML(mascotName(p.mascot_id))}
-
-          <br>
-
-          จำนวนครั้งที่เข้าชม:
-          ${number(p.visit_count)}
-
-          <br>
-
-          จำนวนรอบที่เล่น:
-          ${number(p.games_played)}
-
-          <br>
-
-          เข้าครั้งแรก:
-          ${formatDate(p.first_seen)}
-
-          <br>
-
-          ล่าสุด:
-          ${formatDate(p.last_seen)}
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ยังไม่มีข้อมูลผู้เข้าชม";
+function backToTeams(){
+  document.getElementById("teamSection").classList.remove("hidden");
+  document.getElementById("memberSection").classList.add("hidden");
+  document.getElementById("orderSection").classList.add("hidden");
 }
 
-function logout() {
-
-  sessionVersion++;
-
-  adminPassword = "";
-  playerData = [];
-  rankingData = null;
-  for (const id of ["champions","rankingList","weeklyHistory","monthlyHistory","periodLabel"]) $(id).textContent = "";
-  for (const id of ["visitors","visits","players","online","games"]) $(id).textContent = "0";
-
-  clearInterval(refreshTimer);
-  refreshTimer = null;
-
-  $("dashboard").hidden = true;
-  $("loginPage").hidden = false;
-
-  $("playerList").innerHTML = "";
-  $("recent").innerHTML = "";
-  $("popularity").innerHTML = "";
-
-  $("password").value = "";
-  $("loginError").textContent = "";
-
+function backToMembers(){
+  document.getElementById("orderSection").classList.add("hidden");
 }
 
-$("loginForm").addEventListener(
-  "submit",
-  event => {
-
-    event.preventDefault();
-
-    if (loading) return;
-
-    adminPassword = $("password").value;
-
-    $("loginButton").disabled = true;
-    $("loginError").textContent = "";
-
-    loadDashboard();
-
-  }
-);
-
-$("logoutButton").addEventListener(
-  "click",
-  logout
-);
-
-$("search").addEventListener(
-  "input",
-  renderPlayers
-);
-
-
-// ---------------- TEAM BATTLE ADMIN PREVIEW ----------------
-const teamBattleData = {"teams": [{"id": 1, "name": "ทีม 1", "cover": "images/Team/IMG_8071.jpeg", "members": ["LYKYOU", "PAODY", "REXXA", "MOMO"]}, {"id": 2, "name": "ทีม 2", "cover": "images/Team/IMG_8075.jpeg", "members": ["AVOCEAN", "PONPON", "ANY", "SMYLE"]}, {"id": 3, "name": "ทีม 3", "cover": "images/Team/IMG_8070.jpeg", "members": ["TOMAFOX", "NEONA", "MUVMUV", "BABII"]}, {"id": 4, "name": "ทีม 4", "cover": "images/Team/IMG_8074.jpeg", "members": ["POLCASAN", "SAMRUAY", "RENJIN", "NONG NOOONG"]}, {"id": 5, "name": "ทีม 5", "cover": "images/Team/IMG_8069.jpeg", "members": ["KING MAN", "LUNAR", "FLAREY", "WESLEY"]}, {"id": 6, "name": "ทีม 6", "cover": "images/Team/IMG_8073.jpeg", "members": ["JUMMO", "JEWEL", "CERI", "METAA"]}, {"id": 7, "name": "ทีม 7", "cover": "images/Team/IMG_8068.jpeg", "members": ["DOMIIA", "GUINZLY", "VIMMY", "MR. SATURNWORLD"]}, {"id": 8, "name": "ทีม 8", "cover": "images/Team/IMG_8072.jpeg", "members": ["PERMPOON", "JAIDEE", "NILKNHAKE", "YUZU MUMU"]}], "members": [{"name": "LYKYOU", "image": "images/Team/IMG_8077.jpeg"}, {"name": "PAODY", "image": "images/Team/IMG_8102.jpeg"}, {"name": "REXXA", "image": "images/Team/IMG_8081.jpeg"}, {"name": "MOMO", "image": "images/Team/IMG_8079.jpeg"}, {"name": "AVOCEAN", "image": "images/Team/IMG_8104.jpeg"}, {"name": "PONPON", "image": "images/Team/IMG_8084.jpeg"}, {"name": "ANY", "image": "images/Team/IMG_8106.jpeg"}, {"name": "SMYLE", "image": "images/Team/IMG_8100.jpeg"}, {"name": "TOMAFOX", "image": "images/Team/IMG_8088.jpeg"}, {"name": "NEONA", "image": "images/Team/IMG_8099.jpeg"}, {"name": "MUVMUV", "image": "images/Team/4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg"}, {"name": "BABII", "image": "images/Team/IMG_8091.jpeg"}, {"name": "POLCASAN", "image": "images/Team/IMG_8097.jpeg"}, {"name": "SAMRUAY", "image": "images/Team/IMG_8103.jpeg"}, {"name": "RENJIN", "image": "images/Team/IMG_8086.jpeg"}, {"name": "NONG NOOONG", "image": "images/Team/IMG_8076.jpeg"}, {"name": "KING MAN", "image": "images/Team/IMG_8092.jpeg"}, {"name": "LUNAR", "image": "images/Team/IMG_8098.jpeg"}, {"name": "FLAREY", "image": "images/Team/IMG_8085.jpeg"}, {"name": "WESLEY", "image": "images/Team/IMG_8095.jpeg"}, {"name": "JUMMO", "image": "images/Team/IMG_8094.jpeg"}, {"name": "JEWEL", "image": "images/Team/IMG_8082.jpeg"}, {"name": "CERI", "image": "images/Team/IMG_8093.jpeg"}, {"name": "METAA", "image": "images/Team/IMG_8080.jpeg"}, {"name": "DOMIIA", "image": "images/Team/IMG_8105.jpeg"}, {"name": "GUINZLY", "image": "images/Team/IMG_8078.jpeg"}, {"name": "VIMMY", "image": "images/Team/IMG_8083.jpeg"}, {"name": "MR. SATURNWORLD", "image": "images/Team/IMG_8089.jpeg"}, {"name": "PERMPOON", "image": "images/Team/IMG_8087.jpeg"}, {"name": "JAIDEE", "image": "images/Team/IMG_8101.jpeg"}, {"name": "NILKNHAKE", "image": "images/Team/IMG_8096.jpeg"}, {"name": "YUZU MUMU", "image": "images/Team/IMG_8090.jpeg"}]};
-let teamSelectedId = null;
-let teamSelectedMember = null;
-let teamBirthdayMap = {};
-let teamJokerEnabled = false;
-try { teamBirthdayMap = JSON.parse(localStorage.getItem("mlg_team_birthdays") || "{}"); } catch {}
-const teamById = id => teamBattleData.teams.find(t => t.id === id);
-function teamSetStage(stage){
-  ["Teams","Members","Preview"].forEach(s => {
-    $("teamStage"+s).hidden = s !== stage;
-    $("teamStep"+s).classList.toggle("active",s===stage);
-  });
-}
-function teamRenderCovers(){
-  $("teamCoverGrid").innerHTML = teamBattleData.teams.map(t => `
-    <button type="button" class="team-cover-card ${teamSelectedId===t.id?"selected":""}" data-team-id="${t.id}">
-      <img src="${t.cover}" alt="${escapeHTML(t.name)}" loading="lazy">
-      <strong>${escapeHTML(t.name)}</strong>
-      <small>สมาชิก 4 คน · Team ${t.id}</small>
-    </button>`).join("");
-  $("teamCoverGrid").querySelectorAll("[data-team-id]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      teamSelectedId=Number(btn.dataset.teamId);
-      teamSelectedMember=null;
-      teamJokerEnabled=false;
-      $("teamJokerToggle").checked=false;
-      teamRenderCovers();
-      teamRenderMembers();
-      teamSetStage("Members");
-    });
-  });
-}
-function teamOrderedMembers(){
-  const t=teamById(teamSelectedId);
-  if(!t) return [];
-  return t.members.map(name=>teamBattleData.members.find(m=>m.name===name)).filter(Boolean)
-    .sort((a,b)=>{
-      const da=teamBirthdayMap[a.name]||"", db=teamBirthdayMap[b.name]||"";
-      if(da && db) return da.localeCompare(db);
-      if(da) return -1;
-      if(db) return 1;
-      return t.members.indexOf(a.name)-t.members.indexOf(b.name);
-    });
-}
-function teamRenderMembers(){
-  const t=teamById(teamSelectedId);
-  if(!t) return;
-  $("teamMemberTitle").textContent=t.name+" · สมาชิก 4 คน";
-  $("teamMembersGrid").innerHTML=teamOrderedMembers().map((m,i)=>`
-    <div class="team-member-card ${teamSelectedMember===m.name?"selected":""}">
-      <img src="${m.image}" alt="${escapeHTML(m.name)}" loading="lazy">
-      <strong>${escapeHTML(m.name)}</strong>
-      <small>ลำดับหมุนเวียน ${i+1}</small>
-      <input class="team-birthday" type="date" aria-label="วันเกิด ${escapeHTML(m.name)}" data-birthday="${escapeHTML(m.name)}" value="${teamBirthdayMap[m.name]||""}">
-      <button type="button" style="width:100%;margin-top:7px;padding:9px" data-member="${escapeHTML(m.name)}">${teamSelectedMember===m.name?"เลือกแล้ว":"เลือกคนนี้"}</button>
-    </div>`).join("");
-  $("teamMembersGrid").querySelectorAll("[data-birthday]").forEach(input=>{
-    input.addEventListener("change",()=>{
-      teamBirthdayMap[input.dataset.birthday]=input.value;
-      localStorage.setItem("mlg_team_birthdays",JSON.stringify(teamBirthdayMap));
-      teamRenderMembers();
-    });
-  });
-  $("teamMembersGrid").querySelectorAll("[data-member]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      teamSelectedMember=btn.dataset.member;
-      teamRenderMembers();
-    });
-  });
-}
-function teamRenderPreview(){
-  const t=teamById(teamSelectedId);
-  const ordered=teamOrderedMembers();
-  const chosen=ordered.find(m=>m.name===teamSelectedMember);
-  if(!t || !chosen) return;
-  const sequence=[chosen,...ordered.filter(m=>m.name!==chosen.name)];
-  $("teamSelectionSummary").innerHTML=`<strong>${escapeHTML(t.name)}</strong><br>สมาชิกเริ่มต้น: <strong>${escapeHTML(chosen.name)}</strong><br>ลำดับหมุนเวียน: ${sequence.map(m=>escapeHTML(m.name)).join(" → ")}<br>Joker: ${teamJokerEnabled?"ลูกคุณหนู":"ไม่ได้เปิดใช้"}`;
-  const values=[2,4,8,16,32];
-  $("teamSampleBoard").innerHTML=values.map((v,i)=>{
-    const m=sequence[i%sequence.length];
-    return `<div class="team-sample-tile"><img src="${m.image}" alt="${escapeHTML(m.name)}"><b>${v}</b><small>${escapeHTML(m.name)}</small></div>`;
-  }).join("");
-}
-$("teamStepTeams").addEventListener("click",()=>teamSetStage("Teams"));
-$("teamStepMembers").addEventListener("click",()=>{
-  if(!teamSelectedId){alert("เลือกทีมก่อนนะ");return;}
-  teamRenderMembers();teamSetStage("Members");
-});
-$("teamStepPreview").addEventListener("click",()=>{
-  if(!teamSelectedId || !teamSelectedMember){alert("เลือกทีมและสมาชิกก่อนนะ");return;}
-  teamJokerEnabled=$("teamJokerToggle").checked;
-  teamRenderPreview();teamSetStage("Preview");
-});
-$("teamBackTeams").addEventListener("click",()=>teamSetStage("Teams"));
-$("teamBackMembers").addEventListener("click",()=>{teamRenderMembers();teamSetStage("Members");});
-$("teamJokerToggle").addEventListener("change",e=>teamJokerEnabled=e.target.checked);
-teamRenderCovers();
-
+renderTeams();
 </script>
-
 </body>
 </html>
-
