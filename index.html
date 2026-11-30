@@ -2627,7 +2627,7 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
     </div>
 
     <div id="tbDetailScreen" class="tb-screen">
-      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')" aria-label="ย้อนกลับ">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE</div><div class="tb-title" id="tbTeamTitle">ทีม</div></div><button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">กลับหน้าเดี่ยว</button></div>
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')" aria-label="ย้อนกลับ">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE</div><div class="tb-title" id="tbTeamTitle">ทีม</div></div></div>
       <div id="tbMvpHero" class="tb-mvp"></div>
       <div class="tb-total"><div class="tb-small">คะแนนสะสมของทีม</div><strong id="tbTeamTotal">0</strong></div>
       <div class="tb-section">เลือกหลานที่ต้องการเล่น</div>
@@ -2653,7 +2653,6 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
     <div id="tbGameScreen" class="tb-screen">
       <div class="tb-game-topline">
         <button class="tb-back" onclick="TeamBattle.backToTeam()" aria-label="กลับหน้าเลือกหลาน">‹</button>
-        <button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">กลับหน้าเดี่ยว</button>
       </div>
       <div class="tb-game-banner tb-team-cover-only" aria-label="รูปปกทีม">
         <img id="tbGameCover" class="tb-game-cover" alt="รูปปกทีม">
@@ -2683,14 +2682,14 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
     </div>
 
     <div id="tbRankingScreen" class="tb-screen">
-      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE LEADERBOARD</div><div class="tb-title">อันดับการแข่งขันทีม</div></div><button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">กลับหน้าเดี่ยว</button></div>
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE LEADERBOARD</div><div class="tb-title">อันดับการแข่งขันทีม</div></div></div>
       <div id="tbTopTeam" class="tb-top-team"></div>
       <div class="tb-ranking-heading"><b>อันดับคะแนนสะสม · 8 ทีม</b><span id="tbRankUpdated">อัปเดตทุก 5 นาที</span></div>
       <div id="tbRankingList"></div>
     </div>
 
     <div id="tbPlayerRankingScreen" class="tb-screen">
-      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.backToGame()">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM PLAYER RANKING</div><div class="tb-title" id="tbPlayerRankingTitle">อันดับผู้เล่นในทีม</div></div><button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">กลับหน้าเดี่ยว</button></div>
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.backToGame()">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM PLAYER RANKING</div><div class="tb-title" id="tbPlayerRankingTitle">อันดับผู้เล่นในทีม</div></div></div>
       <div id="tbPlayerRanking"></div>
       <button class="tb-primary" onclick="TeamBattle.backToGame()">กลับไปเล่นต่อ</button>
     </div>
@@ -2832,6 +2831,7 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
         class="mascot-decoration"><svg viewBox="0 12 120 76" aria-hidden="true"><defs><linearGradient id="lykBow"><stop offset="50%" stop-color="#94CEE8"/><stop offset="50%" stop-color="#F4D775"/></linearGradient></defs><g transform="rotate(-8 60 50)"><path d="M30 59Q25 23 60 23Q95 23 90 59Z" fill="#f9df92" stroke="#d7b66f" stroke-width="1.5"/><path d="M60 24Q42 29 43 56M60 24Q78 29 77 56" stroke="#e7c87d" fill="none"/><ellipse cx="60" cy="60" rx="44" ry="12" fill="#fff0b8" stroke="#d7b66f"/><path d="M30 49Q60 58 90 49V57Q60 67 30 57Z" fill="var(--theme)"/><path d="M81 56L95 48L94 64Z M81 56L69 49L69 65Z" fill="var(--theme)" stroke="#8ba7bd"/><circle cx="81" cy="56" r="4" fill="#fff"/><circle cx="60" cy="23" r="3.5" fill="#e5bd70"/><path d="M36 38Q40 30 47 29" stroke="#fff6d6" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg></div>
 
       <span data-i18n="undo"></span>
+      <small id="undoCount" class="undo-count">เหลือ 5 ครั้ง</small>
 
     </button>
 
@@ -3367,7 +3367,7 @@ const LANG = {
       "ปัดขึ้น ลง ซ้าย หรือขวา เพื่อรวมภาพที่เหมือนกัน",
 
     undoLimit:
-      "ย้อนกลับได้ 1 ครั้งต่อเกม",
+      "ย้อนกลับได้สูงสุด 5 ครั้งต่อเกม",
 
     noParents:
       "ยังไม่ได้ระบุข้อมูลผู้ปกครอง",
@@ -3482,7 +3482,7 @@ const LANG = {
     instructions:
       "Swipe up, down, left or right to merge matching tiles.",
 
-    undoLimit: "One undo per game.",
+    undoLimit: "Up to 5 undos per game.",
 
     noParents:
       "Parent information unavailable",
@@ -5482,6 +5482,8 @@ async function selectMascot(id) {
 
       renderScores();
 
+      renderUndoState();
+
       checkGameOver();
 
     }
@@ -5607,52 +5609,47 @@ function normalizeTiles(stored) {
 
 function normalizeGame(stored) {
 
-  let previous = null;
+  const normalizeUndoSnapshot = snapshot => {
+    if (!snapshot) return null;
+    const tiles = normalizeTiles(snapshot);
+    if (!tiles.length) return null;
+    return {
+      tiles,
+      score: Number(snapshot.score) || 0,
+      won: Boolean(snapshot.won),
+      milestoneShown: Boolean(snapshot.milestoneShown)
+    };
+  };
 
-  if (stored.previous) {
+  let undoHistory = Array.isArray(stored.undoHistory)
+    ? stored.undoHistory.map(normalizeUndoSnapshot).filter(Boolean).slice(-5)
+    : [];
 
-    const previousTiles =
-      normalizeTiles(stored.previous);
-
-    if (previousTiles.length) {
-
-      previous = {
-
-        tiles: previousTiles,
-
-        score:
-          Number(stored.previous.score) || 0,
-
-        won:
-          Boolean(stored.previous.won)
-
-      };
-
-    }
-
+  // Migrate games saved by older versions, which stored only one previous move.
+  if (!undoHistory.length && stored.previous) {
+    const legacySnapshot = normalizeUndoSnapshot(stored.previous);
+    if (legacySnapshot) undoHistory = [legacySnapshot];
   }
 
+  const rawUndoUsed = stored.undoUsed;
+  const undoUsed = typeof rawUndoUsed === "number"
+    ? Math.max(0, Math.min(5, Math.floor(rawUndoUsed)))
+    : (rawUndoUsed ? 1 : 0);
+
   return {
-
     tiles: normalizeTiles(stored),
-
     score: Number(stored.score) || 0,
-
-    undoUsed: Boolean(stored.undoUsed),
-
-    previous,
-
+    undoUsed,
+    undoHistory,
+    previous: undoHistory.length ? undoHistory[undoHistory.length - 1] : null,
     won: Boolean(stored.won),
     milestoneShown: Boolean(stored.milestoneShown || stored.won),
-
     over: Boolean(stored.over),
     celebrationBase: stored.celebrationBase || null,
     personalCelebrated: Boolean(stored.personalCelebrated),
     periodSubmitted: Boolean(stored.periodSubmitted || stored.over),
     celebrationDone: Boolean(stored.celebrationDone || stored.over)
-
   };
-
 }
 
 function newGame() {
@@ -5670,7 +5667,9 @@ function newGame() {
 
     score: 0,
 
-    undoUsed: false,
+    undoUsed: 0,
+
+    undoHistory: [],
 
     previous: null,
 
@@ -5692,6 +5691,8 @@ function newGame() {
 
   renderScores();
 
+  renderUndoState();
+
   saveGame();
 
 }
@@ -5706,7 +5707,11 @@ function saveGame() {
 
     score: game.score,
 
-    undoUsed: game.undoUsed,
+    undoUsed: Number(game.undoUsed) || 0,
+
+    undoHistory: Array.isArray(game.undoHistory)
+      ? clone(game.undoHistory)
+      : [],
 
     previous: game.previous
       ? clone(game.previous)
@@ -6201,15 +6206,17 @@ async function performMove(direction) {
 
   const session = gameSession;
 
-  game.previous = {
-
+  const undoSnapshot = {
     tiles: clone(game.tiles),
-
     score: game.score,
-
-    won: game.won
-
+    won: game.won,
+    milestoneShown: Boolean(game.milestoneShown)
   };
+
+  game.undoHistory ||= [];
+  game.undoHistory.push(undoSnapshot);
+  if (game.undoHistory.length > 5) game.undoHistory.shift();
+  game.previous = undoSnapshot;
 
   const previouslyWon = game.won;
 
@@ -6458,20 +6465,24 @@ function renderScores(gained = 0) {
 
 function renderUndoState() {
 
-  $("undoBtn").disabled =
+  const history = Array.isArray(game?.undoHistory) ? game.undoHistory : [];
+  const used = Number(game?.undoUsed) || 0;
+  const remaining = Math.max(0, 5 - used);
+  $("undoBtn").disabled = !game || !history.length || used >= 5 || busy;
 
-    !game
+  const count = $("undoCount");
+  if (count) {
+    count.textContent = currentLanguage === "en"
+      ? `${remaining} left`
+      : `เหลือ ${remaining} ครั้ง`;
+  }
 
-    || !game.previous
-
-    || game.undoUsed
-
-    || busy;
+  $("undoBtn").title = currentLanguage === "en"
+    ? `Undo ${remaining} more times`
+    : `ย้อนกลับได้อีก ${remaining} ครั้ง`;
 
   $("restartBtn").disabled = busy;
-
   $("rankingBtn").disabled = busy;
-
 }
 
 
@@ -6481,47 +6492,35 @@ function renderUndoState() {
 
 function undoMove() {
 
-  if (
-    busy
-    || !game
-    || game.undoUsed
-    || !game.previous
-  ) return;
+  if (!game) return;
+  game.undoHistory ||= [];
+  const used = Number(game.undoUsed) || 0;
+
+  if (busy || used >= 5 || !game.undoHistory.length) return;
 
   clearQueue();
-
   gameSession++;
 
-  const previous = game.previous;
+  const previous = game.undoHistory.pop();
 
   game.tiles = previous.tiles.map(tile =>
-
-    makeTile(
-      tile.row,
-      tile.col,
-      tile.value
-    )
-
+    makeTile(tile.row, tile.col, tile.value)
   );
 
-  game.score = previous.score;
-
-  game.won = previous.won;
-
-  game.undoUsed = true;
-
-  game.previous = null;
-
+  game.score = Number(previous.score) || 0;
+  game.won = Boolean(previous.won);
+  game.milestoneShown = Boolean(previous.milestoneShown);
+  game.undoUsed = used + 1;
+  game.previous = game.undoHistory.length
+    ? game.undoHistory[game.undoHistory.length - 1]
+    : null;
   game.over = false;
 
   $("gameMessage").classList.add("hidden");
-
   renderBoard();
-
   renderScores();
-
+  renderUndoState();
   saveGame();
-
 }
 
 function restartGame() {
@@ -7906,11 +7905,11 @@ let savedMode='light';try{savedMode=localStorage.getItem('mascot2048_mode')==='d
 .tb-piece{position:absolute;inset:0;display:block;transform:translate(0,0);will-change:transform,opacity}
 .tb-piece img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .tb-piece span{position:absolute;right:3px;bottom:3px;background:#ffffffed;padding:2px 5px;border-radius:5px;font-size:10px;font-weight:900;color:#52677e;z-index:2}
-.tb-piece.tb-piece-slide{transition:transform .17s cubic-bezier(.2,.75,.25,1),opacity .17s ease}
-.tb-piece.tb-piece-spawn{animation:tbPieceSpawn .19s cubic-bezier(.2,.8,.3,1.2) both}
-.tb-piece.tb-piece-merge{animation:tbPieceMerge .2s cubic-bezier(.2,.8,.3,1.2) both}
-@keyframes tbPieceSpawn{from{transform:scale(.55);opacity:.35}to{transform:scale(1);opacity:1}}
-@keyframes tbPieceMerge{0%{transform:scale(.82);opacity:.75}65%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
+
+
+
+to{transform:scale(1);opacity:1}}
+65%{transform:scale(1.08)}100%{transform:scale(1);opacity:1}}
 .tb-actions{padding-top:40px;padding-bottom:5px;margin:10px 0 8px;gap:10px}
 .tb-actions .mascot-decoration{top:-49px;height:65px}
 .tb-actions .mascot-decoration svg{height:65px;max-width:90px}
@@ -7984,9 +7983,9 @@ let savedMode='light';try{savedMode=localStorage.getItem('mascot2048_mode')==='d
 .tb-joker-description b{color:#986b86}
 .tb-joker-description b:last-child{display:block;margin-top:4px}
 .tb-piece{transform:translate3d(0,0,0);backface-visibility:hidden;will-change:transform,opacity}
-.tb-piece.tb-piece-slide{transition:transform .22s cubic-bezier(.22,.72,.18,1),opacity .18s ease}
-.tb-piece.tb-piece-spawn{animation:tbPieceSpawn .22s cubic-bezier(.2,.8,.25,1.15) both}
-.tb-piece.tb-piece-merge{animation:tbPieceMerge .23s cubic-bezier(.2,.8,.25,1.15) both}
+
+
+
 .tb-board{contain:layout paint;will-change:transform}
 .tb-tile{contain:layout paint}
 @media(max-width:370px){.tb-game-banner{height:108px}.tb-game-cover{width:40%;flex-basis:40%}.tb-banner-kicker{font-size:7px}.tb-game-banner-copy{padding-left:9px;padding-right:35px}.tb-actions{padding-top:28px}.tb-actions .mascot-decoration{top:-36px}}
@@ -8121,6 +8120,71 @@ html[data-mode="dark"] #teamPage .tb-daily-mission-row .tb-daily-copy small{colo
 html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color:#46505d;box-shadow:none;background:#252c36}
 @media(max-width:370px){.tb-solo-exit{padding:7px 9px;font-size:10px}.tb-game-banner.tb-team-cover-only{height:108px}}
 
+
+/* V9 hard stop: Team Battle board never blinks or animates. */
+#teamPage #tbGameScreen,
+#teamPage #tbGameScreen.active,
+#teamPage #tbGameScreen .tb-board,
+#teamPage #tbGameScreen .tb-board *,
+#teamPage #tbGameScreen .tb-board *::before,
+#teamPage #tbGameScreen .tb-board *::after{
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+#teamPage #tbGameScreen .tb-board{
+  contain:none!important;
+  will-change:auto!important;
+}
+#teamPage #tbGameScreen .tb-piece,
+#teamPage #tbGameScreen .tb-piece img{
+  position:absolute!important;
+  inset:0!important;
+  transform:none!important;
+  opacity:1!important;
+  animation:none!important;
+  transition:none!important;
+  will-change:auto!important;
+}
+#teamPage #tbGameScreen .tb-piece img{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
+/* Solo undo counter */
+.game-actions .cute-undo .mascot-decoration{height:58px!important;flex-basis:58px!important}
+.game-actions .cute-undo .mascot-decoration svg{height:58px!important}
+.game-actions .cute-undo .undo-count{
+  display:block!important;
+  margin-top:-3px!important;
+  font-size:9px!important;
+  line-height:1!important;
+  font-weight:800!important;
+  opacity:.72!important;
+  text-align:center!important;
+}
+
+
+/* Final board animation kill-switch: also neutralize legacy tile classes. */
+#teamPage #tbBoard,
+#teamPage #tbBoard *,
+#teamPage #tbBoard *::before,
+#teamPage #tbBoard *::after,
+#teamPage #tbBoard .tb-piece-slide,
+#teamPage #tbBoard .tb-piece-spawn,
+#teamPage #tbBoard .tb-piece-merge{
+  animation:none!important;
+  transition-property:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+  will-change:auto!important;
+}
 </style>
 
 <div id="tbAccessGate" class="tb-gate" role="dialog" aria-modal="true" aria-labelledby="tbGateTitle">
@@ -8180,7 +8244,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbName(id){const m=tbMascot(id);if(!m)return id;return currentLanguage==='en'?(m.en||m.name):m.name;}
   function tbPlayerId(){return save?.playerId||'local-player';}
   function tbPlayerName(){return (typeof playerDisplayName==='function'&&playerDisplayName())||'ผู้เล่น';}
-  function tbPlayerAvatarPath(record){const id=record?.avatarMascot||(record?.playerId===tbPlayerId()?save?.avatarMascot:null)||record?.mascotId||tbTeam?.members?.[0]||'polcasan';return imagePath(id,'profile');}
+  function tbPlayerAvatarPath(record){const id=record?.avatarMascot||save?.avatarMascot||'polcasan';return imagePath(id,'profile');}
   function tbImg(id,type){const m=tbMascot(id);const file=m?.images?.[type];if(!file)return '';const folder=({metaa:'meta',guinzly:'guinzy',flarey:'flaery'}[id]||id);return id==='yuzumumu'?'images/'+file:'images/'+folder+'/'+file;}
   function tbPortrait(id){if(id==='lookkhunnoo')return 'images/Team/IMG_8596.jpeg';return TB_CFG.portraits[id]||tbImg(id,'profile');}
   function tbNewImage(id,index){return (TB_CFG.newLevels[id]||[])[index]||tbPortrait(id);}
@@ -8270,7 +8334,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbTileImage(v){const members=tbOrdered(tbTeam);if(tbIsJoker){if(v===2)return imagePath('lookkhunnoo','student');if([4,8,16,32].includes(v))return tbImg(members[[4,8,16,32].indexOf(v)],'student');if(v===64)return 'images/Team/IMG_8607.jpeg';if([128,256,512,1024].includes(v))return tbPortrait(members[[128,256,512,1024].indexOf(v)]);if(v===2048)return 'images/Team/IMG_8608.jpeg';if(v===4096)return 'images/Team/IMG_8609.jpeg';if(v>=8192)return 'images/Team/IMG_8610.jpeg';return '';}
     const others=members.filter(id=>id!==tbSelected);if(v===2)return tbImg(tbSelected,'student');if([4,8,16].includes(v))return tbImg(others[[4,8,16].indexOf(v)],'student');if(v===32)return tbPortrait(tbSelected);if([64,128,256].includes(v))return tbPortrait(others[[64,128,256].indexOf(v)]);if(v===512)return tbNewImage(tbSelected,0);if(v===1024)return tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);if(v>=2048)return tbNewImage(tbSelected,2)||tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);return '';}
   function tbUpdateUndoButton(){const btn=$tb('tbUndoBtn');if(!btn)return;const remaining=Math.max(0,5-tbUndoUsed);btn.disabled=tbUndoHistory.length===0||tbUndoUsed>=5||tbSubmitted;btn.setAttribute('aria-label',`ย้อนกลับ ใช้แล้ว ${tbUndoUsed} จาก 5 ครั้ง`);btn.title=`ย้อนกลับได้อีก ${remaining} ครั้ง`;const count=$tb('tbUndoCount');if(count)count.textContent=remaining?`เหลือ ${remaining} ครั้ง`:'ใช้ครบแล้ว';}
-  function tbDraw(previousBoard=null,spawnIndex=-1){
+  function tbDraw(){
     if(!tbTeam)return;
     tbHighest=Math.max(tbHighest,2,...tbBoard);
     $tb('tbScore').textContent=tbFmt(tbScore);
@@ -8278,36 +8342,87 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     $tb('tbTeamScore').textContent=tbFmt(tbTeamScore(tbTeam.id)+(tbSubmitted?0:tbScore));
 
     const boardEl=$tb('tbBoard');
-    // Keep the 16 cell elements in place. Updating only changed cells prevents
-    // every tile image from being destroyed/reloaded on each merge.
     if(boardEl.children.length!==16){
       boardEl.innerHTML=Array.from({length:16},()=>'<div class="tb-tile" data-value="0"></div>').join('');
     }
+
     Array.from(boardEl.children).forEach((tile,i)=>{
       const value=tbBoard[i]||0;
       if(!value){
         if(tile.dataset.value!=='0'){
           tile.classList.remove('filled');
-          tile.innerHTML='';
+          tile.replaceChildren();
           tile.dataset.value='0';
+          tile.dataset.imageSrc='';
           tile.removeAttribute('aria-label');
         }
         return;
       }
 
       const src=tbTileImage(value);
-      const existingImg=tile.querySelector('.tb-piece img');
-      const sameValue=tile.dataset.value===String(value);
-      const sameImage=!src || (existingImg && existingImg.getAttribute('src')===src);
-      if(sameValue && sameImage && tile.querySelector('.tb-piece')) return;
-
       tile.classList.add('filled');
       tile.dataset.value=String(value);
       tile.setAttribute('aria-label',`ไทล์ ${value}`);
-      tile.innerHTML=`<div class="tb-piece tb-piece-static">${src?`<img src="${src}" alt="${value}" loading="eager" decoding="async" draggable="false" onerror="this.style.display='none'">`:''}<span>${value}</span></div>`;
+
+      let piece=tile.querySelector('.tb-piece');
+      if(!piece){
+        piece=document.createElement('div');
+        piece.className='tb-piece tb-piece-static';
+        const img=document.createElement('img');
+        img.alt=String(value);
+        img.loading='eager';
+        img.decoding='async';
+        img.draggable=false;
+        img.onerror=()=>{img.style.display='none';};
+        if(src){
+          img.src=src;
+          tile.dataset.imageSrc=src;
+          piece.appendChild(img);
+        }
+        const number=document.createElement('span');
+        number.textContent=String(value);
+        piece.appendChild(number);
+        tile.appendChild(piece);
+        return;
+      }
+
+      const number=piece.querySelector('span');
+      if(number)number.textContent=String(value);
+
+      let img=piece.querySelector('img');
+      if(!src){
+        if(img)img.remove();
+        tile.dataset.imageSrc='';
+        return;
+      }
+      if(!img){
+        img=document.createElement('img');
+        img.alt=String(value);
+        img.loading='eager';
+        img.decoding='async';
+        img.draggable=false;
+        img.onerror=()=>{img.style.display='none';};
+        piece.insertBefore(img,number||null);
+      }
+      img.alt=String(value);
+
+      if(tile.dataset.imageSrc!==src){
+        const token=String((Number(tile.dataset.imageToken)||0)+1);
+        tile.dataset.imageToken=token;
+        const preload=new Image();
+        preload.onload=()=>{
+          if(!tile.isConnected || tile.dataset.imageToken!==token || tile.dataset.value!==String(value))return;
+          img.src=src;
+          img.style.display='block';
+          tile.dataset.imageSrc=src;
+        };
+        preload.onerror=()=>{
+          if(tile.isConnected && tile.dataset.imageToken===token)img.style.display='none';
+        };
+        preload.src=src;
+      }
     });
 
-    // No blink, pulse, fade or pop animation on tile spawn/merge/undo.
     tbAnimating=false;
     clearTimeout(tbAnimationTimer);
     tbUpdateUndoButton();
