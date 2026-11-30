@@ -2428,6 +2428,78 @@ html[data-mode="dark"] #teamPage .tb-select-rank-row>strong{color:#e4eaf3!import
 }
 </style>
 
+
+<style id="team-battle-v12">
+/* TOP THREE above the countdown, compact like the solo score cards */
+#teamPage .tb-select-ranking{margin:0 0 9px!important}
+#teamPage .tb-select-ranking-head{margin:0 2px 6px!important}
+#teamPage .tb-select-ranking-list{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+}
+#teamPage .tb-select-rank-card{
+  min-width:0;padding:7px 6px 8px;border:2px solid #fff;border-radius:13px;
+  background:linear-gradient(145deg,#edf5ff,#fff1e9);
+  box-shadow:0 3px 0 #dce7f3;text-align:center;position:relative;
+}
+#teamPage .tb-select-rank-card.rank-1{background:linear-gradient(145deg,#fff1ca,#fff9e8);border-color:#fff8e8}
+#teamPage .tb-select-rank-card.rank-2{background:linear-gradient(145deg,#e9f1fa,#f7f9fc)}
+#teamPage .tb-select-rank-card.rank-3{background:linear-gradient(145deg,#f8e9e5,#fff5f0)}
+#teamPage .tb-select-rank-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px}
+#teamPage .tb-select-rank-top b{width:19px;height:19px;border-radius:7px;display:grid;place-items:center;background:#fff;color:#8b9db2;font-size:11px}
+#teamPage .tb-select-rank-card.rank-1 .tb-select-rank-top b{color:#a77a2e}
+#teamPage .tb-select-rank-top span{font-size:7px;letter-spacing:.5px;font-weight:900;color:#8c9bb0}
+#teamPage .tb-select-rank-card img{width:100%;height:auto;aspect-ratio:1.45;object-fit:cover;border-radius:8px;border:1px solid #ffffff;margin-bottom:5px}
+#teamPage .tb-select-rank-card strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10px;color:#526b86}
+#teamPage .tb-select-rank-card small{display:block;font-size:9px;font-weight:850;color:#8b9bb0;font-variant-numeric:tabular-nums;margin-top:2px}
+#teamPage .tb-countdown{margin-top:0!important;padding:8px 10px!important}
+#teamPage .tb-clock{margin:5px 0!important}
+#teamPage .tb-clock>div{padding:3px 2px!important}
+#teamPage .tb-clock strong{font-size:16px!important}
+
+/* The home Team Battle banner always shows the current leader's game-cover. */
+.tb-home-card .tb-home-leader-cover{
+  position:relative;overflow:hidden;border:2px solid #fff!important;
+  box-shadow:0 2px 7px #536d8b26;
+}
+.tb-home-card .tb-home-leader-cover img{
+  display:block;width:100%;height:100%;object-fit:cover;border-radius:12px;
+}
+.tb-home-card .tb-home-leader-cover>b{
+  position:absolute;right:-3px;top:-3px;width:19px;height:19px;border-radius:50%;
+  display:grid;place-items:center;background:#f4d27e;color:#755b2d;
+  border:2px solid #fff;font-size:10px;font-weight:950;
+}
+
+/* Override legacy transform:none !important which froze every Team Battle tile. */
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece{
+  transform:translate3d(var(--tb-tile-x,0px),var(--tb-tile-y,0px),0)!important;
+  transition:transform 145ms cubic-bezier(.2,.75,.25,1)!important;
+}
+#teamPage #tbGameScreen #tbBoard{
+  position:relative!important;touch-action:none!important;
+  -webkit-user-select:none!important;user-select:none!important;
+  overscroll-behavior:contain!important;
+}
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer{
+  position:absolute!important;inset:9px!important;display:block!important;
+  pointer-events:none!important;
+}
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece{
+  left:0!important;top:0!important;will-change:transform!important;
+}
+@media(prefers-reduced-motion:reduce){
+  #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece{
+    transition:none!important;
+  }
+}
+html[data-mode="dark"] #teamPage .tb-select-rank-card{background:#303744!important;border-color:#46505d!important;box-shadow:none!important}
+html[data-mode="dark"] #teamPage .tb-select-rank-card strong{color:#e5ebf4!important}
+html[data-mode="dark"] #teamPage .tb-select-rank-card small,
+html[data-mode="dark"] #teamPage .tb-select-rank-top span{color:#aab7c8!important}
+html[data-mode="dark"] #teamPage .tb-select-rank-top b{background:#4b5564!important;color:#f1d89d!important}
+</style>
+
 </head>
 
 <body>
@@ -2628,8 +2700,8 @@ html[data-mode="dark"] #teamPage .tb-select-rank-row>strong{color:#e4eaf3!import
 
   <button type="button" class="tb-home-card" onclick="TeamBattle.openGate()" aria-label="เปิด Team Battle">
     <span class="tb-home-row">
-      <span class="tb-home-icon"><svg viewBox="0 0 64 64" width="48" height="48" fill="none" aria-hidden="true"><defs><linearGradient id="tbTeamBadge" x1="8" y1="8" x2="56" y2="58"><stop stop-color="#fff"/><stop offset="1" stop-color="#e8f0ff"/></linearGradient></defs><circle cx="32" cy="32" r="29" fill="url(#tbTeamBadge)" stroke="#fff" stroke-width="2"/><g stroke="#fff" stroke-width="2"><circle cx="21" cy="26" r="11" fill="#f1c5d2"/><circle cx="43" cy="26" r="11" fill="#b8d9ed"/><circle cx="21" cy="44" r="9" fill="#d9c9eb"/><circle cx="43" cy="44" r="9" fill="#d5e4b9"/></g><g fill="#465b72"><circle cx="18" cy="25" r="1.4"/><circle cx="24" cy="25" r="1.4"/><circle cx="40" cy="25" r="1.4"/><circle cx="46" cy="25" r="1.4"/><circle cx="18.5" cy="43" r="1.2"/><circle cx="23.5" cy="43" r="1.2"/><circle cx="40.5" cy="43" r="1.2"/><circle cx="45.5" cy="43" r="1.2"/></g><g stroke="#b57d8e" stroke-width="1.4" stroke-linecap="round"><path d="M19 30q2 2 4 0M41 30q2 2 4 0"/></g><g fill="#e7a1b5"><ellipse cx="15.5" cy="29" rx="2.2" ry="1.4"/><ellipse cx="26.5" cy="29" rx="2.2" ry="1.4"/><ellipse cx="37.5" cy="29" rx="2.2" ry="1.4"/><ellipse cx="48.5" cy="29" rx="2.2" ry="1.4"/></g><path d="M30 8l2 4 4 1-4 2-2 4-2-4-4-2 4-1z" fill="#e7c77b" stroke="#fff"/></svg></span>
-      <span class="tb-grow"><span class="tb-home-kicker">8 TEAMS · ONE CHAMPION</span><span class="tb-home-title">พาทีมหลานขึ้นเป็นที่ 1!</span><span class="tb-home-sub">ทุกคะแนนของคุณ พาทีมเข้าใกล้ตำแหน่งแชมป์</span></span>
+      <span class="tb-home-icon tb-home-leader-cover"><img id="tbHomeLeaderCover" src="images/Team/8D5CB043-6BD2-45D5-85EC-53CA172F09B3.jpeg" alt="รูปปกทีมอันดับ 1"><b aria-hidden="true">1</b></span>
+      <span class="tb-grow"><span class="tb-home-kicker">TEAM BATTLE · อันดับ 1 ตอนนี้</span><span class="tb-home-title">พาทีมหลานขึ้นเป็นที่ 1!</span><span id="tbHomeLeaderName" class="tb-home-sub">อันดับ 1 ตอนนี้ · ทีม 1</span></span>
       <span class="tb-home-cta">ลงสนาม <b aria-hidden="true">›</b></span>
     </span>
   </button>
@@ -2711,18 +2783,18 @@ html[data-mode="dark"] #teamPage .tb-select-rank-row>strong{color:#e4eaf3!import
         <div class="tb-grow"><div class="tb-eyebrow">MY LITTLE GRANDKID 2048</div><div class="tb-title">TEAM BATTLE</div><div class="tb-subtitle">การแข่งขันสะสมคะแนนระหว่าง 8 ทีม</div></div>
         <button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">‹ กลับหน้าเดี่ยว</button>
       </div>
+      <section class="tb-select-ranking" aria-label="สามอันดับคะแนนทีม">
+        <div class="tb-select-ranking-head"><b>TOP 3 · อันดับทีม</b><span>อัปเดตทุก 5 นาที</span></div>
+        <div id="tbSelectRankingList" class="tb-select-ranking-list"></div>
+      </section>
       <div class="tb-countdown">
         <b style="color:#987a43">TEAM COMPETITION</b>
         <div class="tb-clock"><div><strong id="tbDays">00</strong><small>วัน</small></div><div><strong id="tbHours">00</strong><small>ชั่วโมง</small></div><div><strong id="tbMinutes">00</strong><small>นาที</small></div><div><strong id="tbSeconds">00</strong><small>วินาที</small></div></div>
         <div class="tb-small" style="color:#987a43">สิ้นสุดการแข่งขัน</div><div id="tbEndDate" class="tb-small" style="color:#aa9468;margin-top:4px"></div>
       </div>
-      <section class="tb-select-ranking" aria-label="อันดับคะแนนทีม">
-        <div class="tb-select-ranking-head"><b>อันดับคะแนนทีม</b><span>คะแนนสะสมล่าสุด</span></div>
-        <div id="tbSelectRankingList" class="tb-select-ranking-list"></div>
-      </section>
       <div class="tb-section">เลือกทีมของคุณ</div>
       <div id="tbTeamGrid" class="tb-team-grid"></div>
-      <button type="button" class="tb-primary" style="margin-top:16px" onclick="TeamBattle.openRanking()">ดูอันดับคะแนนทั้ง 8 ทีม</button>
+      <button type="button" class="tb-primary" style="margin-top:16px" onclick="TeamBattle.openRanking()">ดูอันดับ 3 ทีมแรก</button>
     </div>
 
     <div id="tbDetailScreen" class="tb-screen">
@@ -2783,7 +2855,7 @@ html[data-mode="dark"] #teamPage .tb-select-rank-row>strong{color:#e4eaf3!import
     <div id="tbRankingScreen" class="tb-screen">
       <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE LEADERBOARD</div><div class="tb-title">อันดับการแข่งขันทีม</div></div></div>
       <div id="tbTopTeam" class="tb-top-team"></div>
-      <div class="tb-ranking-heading"><b>อันดับคะแนนสะสม · 8 ทีม</b><span id="tbRankUpdated">อัปเดตทุก 5 นาที</span></div>
+      <div class="tb-ranking-heading"><b>อันดับคะแนนสะสม · 3 ทีมแรก</b><span id="tbRankUpdated">อัปเดตทุก 5 นาที</span></div>
       <div id="tbRankingList"></div>
     </div>
 
@@ -8339,9 +8411,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbState = {};
   try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
   tbState.teamScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {}; tbState.dailyMissions ||= {}; tbState.jokerDaily ||= {}; tbState.sessions ||= {};
-  let tbEndAt = Number(localStorage.getItem(TB_END_KEY));
-  if (!tbEndAt || !Number.isFinite(tbEndAt)) { tbEndAt = Date.now()+7*86400000; try{localStorage.setItem(TB_END_KEY,String(tbEndAt));}catch(e){} }
+  const TB_COMPETITION_END_AT = Date.parse('2026-12-08T23:59:59+07:00');
+  let tbEndAt = TB_COMPETITION_END_AT;
+  try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Team Battle save unavailable',e);}}
+  const TB_MISSION_RESET_KEY = 'mascot2048_joker_mission_reset_20261201_v1';
+  if (localStorage.getItem(TB_MISSION_RESET_KEY) !== 'done') {
+    tbState.jokerDaily = {};
+    try { localStorage.setItem(TB_MISSION_RESET_KEY, 'done'); } catch(e) {}
+    try { localStorage.setItem(TB_STORAGE_KEY, JSON.stringify(tbState)); } catch(e) {}
+  }
+
 
   function tbSessionKey(joker=tbIsJoker){
     if(!tbTeam)return '';
@@ -8397,9 +8477,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   const TB_NEW1 = {
-    tomafox: 'images/Team/CCB0214B-83D9-4B12-B7B0-8FD447A8C3FA.jpeg',
-    mrsaturnworld: 'images/Team/1470CEED-8376-4FBC-A29E-946273D2FB3A.jpeg',
-    yuzumumu: 'images/Team/95C88678-397F-4E08-83E7-060278A582A9.jpeg'
+    tomafox: 'images/Team/IMG_8088.jpeg',
+    mrsaturnworld: 'images/Team/IMG_8089.jpeg',
+    yuzumumu: 'images/Team/IMG_8090.jpeg'
   };
   function tbNew1(id){return TB_NEW1[id]||TB_CFG.portraits[id]||tbImg(id,'profile');}
   function tbMascot(id){return TB_CFG.mascots[id]||null;}
@@ -8425,9 +8505,21 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function close(){if(tbScreen==='game'){if(tbGameEnded){tbCommitScore();tbClearSession();}else tbCommitPartialScore();}$tb('bottomNav').classList.remove('hidden');tbUnlocked=false;showPage('home');}
   function tbRenderTeams(){$tb('tbTeamGrid').innerHTML=TB_CFG.teams.map(t=>`<button type="button" class="tb-team-card" onclick="TeamBattle.choose('${t.id}')"><img src="${TB_CFG.teamCovers[t.id]}" alt="${tbEsc(t.name)}" onerror="this.style.opacity='.25'"><b>${tbEsc(t.name)}</b><small>คะแนนสะสม ${tbFmt(tbTeamScore(t.id))}</small></button>`).join('');tbRenderSelectRanking();}
   function tbRenderSelectRanking(){
-    const host=$tb('tbSelectRankingList');if(!host)return;
     const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));
-    host.innerHTML=sorted.map((t,i)=>`<div class="tb-select-rank-row"><b class="tb-select-rank-no ${i===0?'first':''}">${i+1}</b><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}" loading="lazy"><span class="tb-select-rank-copy"><b>${tbEsc(t.name)}</b><small>คะแนนสะสม ${tbFmt(tbTeamScore(t.id))}</small></span><strong>${tbFmt(tbTeamScore(t.id))}</strong></div>`).join('');
+    const topThree=sorted.slice(0,3);
+    const host=$tb('tbSelectRankingList');
+    if(host){
+      host.innerHTML=topThree.map((t,i)=>`<div class="tb-select-rank-card rank-${i+1}"><div class="tb-select-rank-top"><b>${i+1}</b><span>${i===0?'LEADER':i===1?'2ND':'3RD'}</span></div><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}" loading="eager"><strong>${tbEsc(t.name)}</strong><small>${tbFmt(tbTeamScore(t.id))} คะแนน</small></div>`).join('');
+    }
+    const leader=sorted[0];
+    const bannerImg=document.getElementById('tbHomeLeaderCover');
+    const bannerName=document.getElementById('tbHomeLeaderName');
+    if(leader&&bannerImg){
+      const src=TB_CFG.gameCovers[leader.id]||TB_CFG.teamCovers[leader.id];
+      if(bannerImg.getAttribute('src')!==src)bannerImg.setAttribute('src',src);
+      bannerImg.alt=`รูปปก ${leader.name} อันดับ 1`;
+    }
+    if(leader&&bannerName)bannerName.textContent=`อันดับ 1 ตอนนี้ · ${leader.name} · ${tbFmt(tbTeamScore(leader.id))} คะแนน`;
   }
   function choose(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||null;tbSelected=null;if(tbTeam)tbShowScreen('detail');}
   function tbMvpIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 14.5 8l5.3.8-3.8 3.7.9 5.3-4.9-2.6-4.9 2.6.9-5.3-3.8-3.7L9.5 8 12 3.2Z" fill="#f6d98c" stroke="#b58b43"/><path d="M8.2 17.1 7 22l5-2.5 5 2.5-1.2-4.9" fill="#a9cce8" stroke="#789fbe"/></svg>'; }
@@ -8482,13 +8574,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       {type:'tileMoves',target:1024,moves:50,title:'ภารกิจจับเวลา',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 50 ตาที่เดินสำเร็จ'}
     ]
   ];
-  function tbMissionDayIndex(){const w=new Intl.DateTimeFormat('en-US',{weekday:'short',timeZone:'Asia/Bangkok'}).format(new Date());return ({Mon:0,Tue:1,Wed:2,Thu:3,Fri:4,Sat:5,Sun:6})[w]??0;}
+  function tbMissionDayIndex(){
+    const campaignStart=Date.parse('2026-12-01T00:00:00+07:00');
+    const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
+    return elapsed<0?0:(elapsed%7);
+  }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
   function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
   function tbJokerUnlocked(teamId){const team=TB_CFG.teams.find(t=>t.id===teamId);if(!team)return false;const d=tbEnsureJokerDaily(teamId);return team.members.every(id=>!!d.completed[id]);}
   function tbMissionSatisfied(m){switch(m.type){case'tile':return tbHighest>=m.target;case'score':return tbScore>=m.target;case'merges':return tbMergeCount>=m.target;case'tileNoUndo':return tbHighest>=m.target&&tbUndoUsed===0;case'tileMoves':return tbHighest>=m.target&&tbMoveCount<=m.moves;case'double256':return tbHadDouble256;case'double512':return tbHadDouble512;case'tileNoUndoMerges':return tbHighest>=m.target&&tbUndoUsed===0&&tbMergeCount>=m.merges;case'tileScore':return tbHighest>=m.target&&tbScore>=m.score;default:return false;}}
   function tbRecordJokerMission(){if(tbIsJoker||!tbTeam||!tbSelected)return false;const d=tbEnsureJokerDaily(tbTeam.id);if(d.completed[tbSelected])return false;const memberOrder=tbOrdered(tbTeam);const slot=memberOrder.indexOf(tbSelected);if(slot<0)return false;const mission=tbCurrentJokerMissions()[slot];if(!tbMissionSatisfied(mission))return false;d.completed[tbSelected]={name:mission.title,completedAt:Date.now(),score:tbScore,highest:tbHighest};tbSave();return true;}
-  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/7 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งทีม`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';}
+  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/7 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งทีม`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';}
 
   function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));
     const members=tbOrdered(tbTeam);$tb('tbMemberGrid').innerHTML=members.map(id=>`<button type="button" class="tb-member" onclick="TeamBattle.pick('${id}')"><img src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.opacity='.22'"><b>${tbEsc(tbName(id))}</b></button>`).join('');
@@ -8541,7 +8637,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
     const gap=parseFloat(getComputedStyle(boardEl).gap)||7;
     const width=layer.clientWidth||boardEl.clientWidth-24;
-    const height=layer.clientHeight||width;
+    const height=layer.clientHeight||Math.max(1,boardEl.clientHeight-24);
     const cellW=(width-gap*3)/4;
     const cellH=(height-gap*3)/4;
     const alive=new Set(tbTileIds.filter(Boolean).map(String));
@@ -8586,7 +8682,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const row=Math.floor(index/4),col=index%4;
       piece.style.width=`${cellW}px`;
       piece.style.height=`${cellH}px`;
-      piece.style.transform=`translate3d(${col*(cellW+gap)}px,${row*(cellH+gap)}px,0)`;
+      piece.style.setProperty('--tb-tile-x',`${col*(cellW+gap)}px`);piece.style.setProperty('--tb-tile-y',`${row*(cellH+gap)}px`);
       if(animate)piece.style.transition='transform 145ms cubic-bezier(.2,.75,.25,1)';
       else piece.style.transition='none';
     });
@@ -8677,6 +8773,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+delta;
       tbCreditedScore=tbScore;
       tbSave();
+      tbRenderSelectRanking();
     }
     tbPersistSession();
     return delta>0;
@@ -8705,6 +8802,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const missionCompleted=tbRecordJokerMission();
     tbClearSession();
     tbSave();
+    tbRenderSelectRanking();
     if(missionCompleted){
       const d=tbEnsureJokerDaily(tbTeam.id);
       if(tbTeam.members.every(id=>!!d.completed[id]))tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว! ปลดล็อกลูกคุณหนูถึง 23:59 น.');
@@ -8741,21 +8839,39 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }).join('');
   }
   function backToGame(){if(tbPlayerRankingReturn==='mainRanking'){showPage('ranking');if(typeof setRankingMode==='function')setRankingMode('team');return;}if(tbPlayerRankingReturn==='ranking'){tbShowScreen('ranking');return;}tbShowScreen('game');tbDraw();}
-  function tbRenderRanking(){const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const max=Math.max(1,...sorted.map(t=>tbTeamScore(t.id)));const leader=sorted[0];$tb('tbTopTeam').innerHTML=leader?`<div class="tb-top-team-inner"><img src="${TB_CFG.gameCovers[leader.id]}" alt="${tbEsc(leader.name)}"><div class="tb-grow"><div class="tb-top-label">พาทีมหลานขึ้นเป็นที่ 1!</div><div class="tb-top-name">${tbEsc(leader.name)}</div><div class="tb-top-score">${tbFmt(tbTeamScore(leader.id))} คะแนน</div></div></div>`:'';$tb('tbRankingList').innerHTML=sorted.map((t,i)=>`<button type="button" class="tb-ranking ${i===0?'first':''}" onclick="TeamBattle.openTeamPlayers('${t.id}')"><b style="width:25px;color:#527eac">${i+1}</b><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}"><div class="info"><b>${tbEsc(t.name)}</b><div class="score">${tbFmt(tbTeamScore(t.id))} คะแนน</div><div class="tb-bar"><div style="width:${tbTeamScore(t.id)/max*100}%"></div></div></div><span aria-hidden="true" style="font-size:22px;color:#91a2b7">›</span></button>`).join('');$tb('tbRankUpdated').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH');}
+  function tbRenderRanking(){const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const topThree=sorted.slice(0,3);const max=Math.max(1,...topThree.map(t=>tbTeamScore(t.id)));const leader=sorted[0];$tb('tbTopTeam').innerHTML=leader?`<div class="tb-top-team-inner"><img src="${TB_CFG.gameCovers[leader.id]}" alt="${tbEsc(leader.name)}"><div class="tb-grow"><div class="tb-top-label">พาทีมหลานขึ้นเป็นที่ 1!</div><div class="tb-top-name">${tbEsc(leader.name)}</div><div class="tb-top-score">${tbFmt(tbTeamScore(leader.id))} คะแนน</div></div></div>`:'';$tb('tbRankingList').innerHTML=topThree.map((t,i)=>`<button type="button" class="tb-ranking ${i===0?'first':''}" onclick="TeamBattle.openTeamPlayers('${t.id}')"><b style="width:25px;color:#527eac">${i+1}</b><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}"><div class="info"><b>${tbEsc(t.name)}</b><div class="score">${tbFmt(tbTeamScore(t.id))} คะแนน</div><div class="tb-bar"><div style="width:${tbTeamScore(t.id)/max*100}%"></div></div></div><span aria-hidden="true" style="font-size:22px;color:#91a2b7">›</span></button>`).join('');$tb('tbRankUpdated').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH');}
   function openRanking(){tbShowScreen('ranking');}
   let tbPlayerRankingReturn='game';
   function openTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='ranking';if(tbTeam)tbShowScreen('playerRanking');}
   function openMainTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='mainRanking';if(tbTeam){tbUnlocked=true;showPage('team');tbShowScreen('playerRanking');}}
   function openMainRankingGate(){openGate();tbGateReturnToMainRanking=true;}
-  function renderMainRanking(targetId){const host=document.getElementById(targetId);if(!host)return;if(!tbUnlocked){host.innerHTML='<div class="tb-main-locked"><b>อันดับทีมถูกล็อกไว้</b><span>กรอกรหัส Team Battle เพื่อดูคะแนนการแข่งขัน</span><button type="button" onclick="TeamBattle.openMainRankingGate()">กรอกรหัสเพื่อดูอันดับทีม</button></div>';return;}const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const max=Math.max(1,...sorted.map(t=>tbTeamScore(t.id)));const leader=sorted[0];host.innerHTML=`<div class="tb-main-leader"><div class="tb-main-leader-copy"><small>TEAM BATTLE · อันดับทีม</small><b>พาทีมหลานขึ้นเป็นที่ 1!</b><span>${tbEsc(leader.name)} · ${tbFmt(tbTeamScore(leader.id))} คะแนน</span></div><img src="${TB_CFG.teamCovers[leader.id]}" alt="${tbEsc(leader.name)}"></div>`+sorted.map((t,i)=>`<button type="button" class="tb-main-team-row ${i===0?'first':''}" onclick="TeamBattle.openMainTeamPlayers('${t.id}')"><b class="tb-main-rank">${i+1}</b><img src="${TB_CFG.teamCovers[t.id]}" alt="${tbEsc(t.name)}"><span class="tb-main-team-info"><b>${tbEsc(t.name)}</b><strong>${tbFmt(tbTeamScore(t.id))} คะแนน</strong><i><em style="width:${tbTeamScore(t.id)/max*100}%"></em></i></span><span class="tb-main-chevron">›</span></button>`).join('');}
+  function renderMainRanking(targetId){const host=document.getElementById(targetId);if(!host)return;if(!tbUnlocked){host.innerHTML='<div class="tb-main-locked"><b>อันดับทีมถูกล็อกไว้</b><span>กรอกรหัส Team Battle เพื่อดูคะแนนการแข่งขัน</span><button type="button" onclick="TeamBattle.openMainRankingGate()">กรอกรหัสเพื่อดูอันดับทีม</button></div>';return;}const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const topThree=sorted.slice(0,3);const max=Math.max(1,...topThree.map(t=>tbTeamScore(t.id)));const leader=sorted[0];host.innerHTML=`<div class="tb-main-leader"><div class="tb-main-leader-copy"><small>TEAM BATTLE · อันดับทีม</small><b>พาทีมหลานขึ้นเป็นที่ 1!</b><span>${tbEsc(leader.name)} · ${tbFmt(tbTeamScore(leader.id))} คะแนน</span></div><img src="${TB_CFG.teamCovers[leader.id]}" alt="${tbEsc(leader.name)}"></div>`+topThree.map((t,i)=>`<button type="button" class="tb-main-team-row ${i===0?'first':''}" onclick="TeamBattle.openMainTeamPlayers('${t.id}')"><b class="tb-main-rank">${i+1}</b><img src="${TB_CFG.teamCovers[t.id]}" alt="${tbEsc(t.name)}"><span class="tb-main-team-info"><b>${tbEsc(t.name)}</b><strong>${tbFmt(tbTeamScore(t.id))} คะแนน</strong><i><em style="width:${tbTeamScore(t.id)/max*100}%"></em></i></span><span class="tb-main-chevron">›</span></button>`).join('');}
   function tbUpdateClock(){const ms=Math.max(0,tbEndAt-Date.now()),d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);$tb('tbDays').textContent=String(d).padStart(2,'0');$tb('tbHours').textContent=String(h).padStart(2,'0');$tb('tbMinutes').textContent=String(m).padStart(2,'0');$tb('tbSeconds').textContent=String(s).padStart(2,'0');$tb('tbEndDate').textContent=new Date(tbEndAt).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});}
   function animateButton(id){return; /* Team Battle controls intentionally do not blink or animate on press. */}
-  function tbOnTouchStart(e){const t=e.changedTouches[0];tbStartX=t.clientX;tbStartY=t.clientY;}
-  function tbOnTouchEnd(e){if(tbAnimating)return;const t=e.changedTouches[0],dx=t.clientX-tbStartX,dy=t.clientY-tbStartY;if(Math.max(Math.abs(dx),Math.abs(dy))<22)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));}
-  $tb('tbBoard').addEventListener('touchstart',tbOnTouchStart,{passive:true});$tb('tbBoard').addEventListener('touchend',tbOnTouchEnd,{passive:true});
+  let tbPointerStart=null;
+  function tbOnPointerDown(e){
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    if(tbScreen!=='game'||tbAnimating||tbGameEnded)return;
+    tbPointerStart={id:e.pointerId,x:e.clientX,y:e.clientY};
+    try{$tb('tbBoard').setPointerCapture(e.pointerId);}catch(_){}
+  }
+  function tbOnPointerUp(e){
+    if(!tbPointerStart||tbPointerStart.id!==e.pointerId)return;
+    const dx=e.clientX-tbPointerStart.x,dy=e.clientY-tbPointerStart.y;
+    tbPointerStart=null;
+    if(tbAnimating||Math.max(Math.abs(dx),Math.abs(dy))<20)return;
+    if(e.cancelable)e.preventDefault();
+    move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+  }
+  function tbOnPointerCancel(){tbPointerStart=null;}
+  const tbBoardInput=$tb('tbBoard');
+  tbBoardInput.addEventListener('pointerdown',tbOnPointerDown,{passive:true});
+  tbBoardInput.addEventListener('pointerup',tbOnPointerUp,{passive:false});
+  tbBoardInput.addEventListener('pointercancel',tbOnPointerCancel,{passive:true});
   window.addEventListener('keydown',e=>{if(tbScreen!=='game'||!$tb('teamPage').classList.contains('active')||tbAnimating||e.target?.matches('input,textarea,select'))return;const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(map[e.key]){e.preventDefault();move(map[e.key]);}});
+  tbRenderSelectRanking();
   setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},300000);
-  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
+  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
   window.TeamBattle={openGate,openMainRankingGate,closeGate,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking};
 })();
 </script>
