@@ -2085,6 +2085,124 @@ html[data-mode="dark"] #personalModal .record-card{background:#30303a;color:#f1e
 @keyframes personalBurst{0%{transform:scale(.15);opacity:0}35%{transform:scale(1);opacity:1}80%{opacity:.85}100%{transform:scale(1.18);opacity:0}}
 @media(prefers-reduced-motion:reduce){#personalModal .record-eyebrow svg g{animation:none}}
 
+
+/* =====================================================
+   TEAM BATTLE — isolated styles; does not alter solo game
+===================================================== */
+.tb-home-card{display:block;width:100%;margin:18px 0 10px;padding:15px 16px;border:2px solid #fff;border-radius:21px;background:linear-gradient(115deg,#e4f1ff,#f7eaf5,#fff1d7);box-shadow:0 4px 0 #dce7f3;text-align:left;color:#527eac}
+.tb-home-card .tb-home-row{display:flex;align-items:center;gap:12px}
+.tb-home-card .tb-home-icon{width:48px;height:48px;display:grid;place-items:center;flex:0 0 48px;border-radius:15px;background:#ffffffc9;color:#648bb5}
+.tb-home-card .tb-home-title{font-size:18px;font-weight:900;letter-spacing:.5px}
+.tb-home-card .tb-home-sub{font-size:11px;color:#7188a4;margin-top:3px}
+.tb-home-card .tb-home-arrow{margin-left:auto;font-size:24px;color:#91a9c5}
+.tb-home-how{background:#fff;border:1px solid #e5edf6;border-radius:16px;padding:12px 14px;margin:0 0 18px;color:#71839a;font-size:12px;line-height:1.8}
+.tb-home-how b{color:#527eac}
+.tb-gate{position:fixed;inset:0;z-index:100050;background:#23384fb8;display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(5px)}
+.tb-gate.open{display:flex}
+.tb-gate-card{width:min(100%,360px);background:#fff;border:3px solid #fff;border-radius:24px;padding:22px;box-shadow:0 12px 35px #20364c55;text-align:center;color:#425c78}
+.tb-gate-mark{width:62px;height:62px;border-radius:20px;margin:0 auto 12px;background:linear-gradient(135deg,#dceeff,#f7e6f0);display:grid;place-items:center;color:#648bb5}
+.tb-gate-title{font-size:20px;font-weight:900;color:#527eac}
+.tb-gate-copy{font-size:12px;color:#91a2b7;margin:6px 0 16px}
+.tb-gate-input{width:100%;height:48px;border:2px solid #dce8f5;border-radius:13px;text-align:center;letter-spacing:9px;font-size:22px;font-weight:800;color:#527eac;background:#f8fbff;outline:none}
+.tb-gate-input:focus{border-color:#91bce9}
+.tb-gate-error{min-height:20px;color:#c66b79;font-size:11px;margin:7px 0}
+.tb-gate-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.tb-gate-actions button{border-radius:12px;padding:12px;font-weight:800}
+.tb-gate-cancel{background:#eef3f8;color:#71839a}
+.tb-gate-submit{background:#82b1e4;color:white;box-shadow:0 3px 0 #719dcb}
+#teamPage{padding-top:5px}
+.tb-shell{max-width:560px;margin:0 auto;color:#354b65}
+.tb-screen{display:none;animation:tbIn .16s ease}
+.tb-screen.active{display:block}
+@keyframes tbIn{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+.tb-top{display:flex;align-items:center;gap:11px;margin:5px 0 17px}
+.tb-grow{flex:1;min-width:0}
+.tb-eyebrow{font-size:10px;letter-spacing:1.4px;color:#91afd0;font-weight:800}
+.tb-title{font-size:25px;line-height:1.2;font-weight:900;color:#527eac;overflow-wrap:anywhere}
+.tb-subtitle{font-size:11px;color:#91a2b7;margin-top:3px}
+.tb-back{width:40px;height:40px;flex:0 0 40px;border-radius:13px;background:#fff;color:#527eac;font-size:25px;box-shadow:0 3px 0 #dce7f3}
+.tb-primary{width:100%;padding:13px 15px;border-radius:14px;background:#82b1e4;color:#fff;font-weight:850;box-shadow:0 4px 0 #719dcb}
+.tb-muted{color:#91a2b7}
+.tb-small{font-size:11px}
+.tb-section{font-size:18px;font-weight:850;margin:20px 0 11px;color:#527eac}
+.tb-countdown{padding:16px;background:linear-gradient(140deg,#fff8e5,#ffe9bb);border:3px solid #fff;border-radius:21px;text-align:center;box-shadow:0 5px 0 #e6d7af;margin-bottom:20px}
+.tb-clock{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:12px 0}
+.tb-clock>div{background:#ffffffc9;border-radius:12px;padding:8px 2px}
+.tb-clock strong{display:block;font-size:24px;color:#987a43;font-variant-numeric:tabular-nums}
+.tb-clock small{font-size:10px;color:#aa9468}
+.tb-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tb-team-card{background:#fff;border:2px solid #fff;border-radius:18px;padding:7px;text-align:left;box-shadow:0 4px 0 #dce7f3;min-width:0}
+.tb-team-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px}
+.tb-team-card b{display:block;padding:9px 4px 2px;color:#527eac}
+.tb-team-card small{display:block;padding:0 4px 6px;color:#91a2b7;font-size:11px}
+.tb-mvp{display:flex;align-items:center;gap:13px;padding:15px;border:3px solid #fff;border-radius:21px;background:linear-gradient(125deg,#fff0cf,#f7e6ef,#e1efff);box-shadow:0 5px 0 #dce7f3;min-height:112px;margin-bottom:13px}
+.tb-crown{width:61px;height:61px;flex:0 0 61px;border-radius:19px;background:#ffffffc9;display:grid;place-items:center;color:#b38b42}
+.tb-mvp-name{font-size:19px;font-weight:900;color:#527eac;overflow-wrap:anywhere}
+.tb-mvp-score{font-size:24px;font-weight:900;color:#a17d38}
+.tb-total{padding:13px 15px;border-radius:16px;background:#fff4d8;color:#987a43;margin:0 0 13px}
+.tb-total strong{font-size:27px;display:block;font-variant-numeric:tabular-nums}
+.tb-members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tb-member{background:#fff;border:2px solid #fff;border-radius:14px;padding:5px;text-align:center;box-shadow:0 3px 0 #dce7f3;min-width:0}
+.tb-member:active{transform:translateY(2px)}
+.tb-member img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px}
+.tb-member b{display:block;font-size:11px;margin-top:6px;overflow-wrap:anywhere;color:#527eac}
+.tb-mission{background:#fff0f6;border:1px solid #f4dfeb;padding:14px;border-radius:17px;margin-top:19px}
+.tb-mission-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:12px 0}
+.tb-mission-item{padding:8px 2px;text-align:center;background:#fff;border-radius:10px;font-size:10px;color:#8a9ab0}
+.tb-mission-item.done{background:#e6f2e4;color:#668b65}
+.tb-progress{height:8px;background:#ead6e1;border-radius:20px;overflow:hidden}
+.tb-progress>div{height:100%;background:#d98db6;transition:width .2s}
+.tb-joker{display:flex;align-items:center;gap:11px;background:#fff;padding:9px;border-radius:13px;margin-top:12px}
+.tb-joker img{width:65px;height:65px;object-fit:cover;border-radius:11px}
+.tb-joker-button{margin-top:11px;background:#d98db6;box-shadow:0 4px 0 #bd83a4}
+.tb-game-head{display:flex;align-items:center;gap:10px;padding:10px;margin:3px 0 14px;background:linear-gradient(120deg,#ffffffdf,#ffffffb8);border:2px solid #fff;border-radius:20px;box-shadow:0 4px 0 #dce7f3}
+.tb-game-cover{width:124px;height:82px;flex:0 0 124px;object-fit:cover;border:3px solid #fff;border-radius:14px}
+.tb-game-name{font-size:18px;font-weight:900;line-height:1.25;color:#405773;overflow-wrap:anywhere}
+.tb-charm{width:61px;flex:0 0 61px}
+.tb-charm svg{width:100%;height:auto;overflow:visible}
+.tb-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}
+.tb-stat{padding:11px 3px;border-radius:13px;text-align:center;min-width:0}
+.tb-stat:nth-child(1){background:color-mix(in srgb,var(--tb-c1) 25%,white);color:#405773}
+.tb-stat:nth-child(2){background:color-mix(in srgb,var(--tb-c2) 26%,white);color:#66543d}
+.tb-stat:nth-child(3){background:linear-gradient(120deg,color-mix(in srgb,var(--tb-c3) 27%,white),color-mix(in srgb,var(--tb-c4) 27%,white));color:#5b5570}
+.tb-stat small{display:block;font-size:10px;font-weight:750;line-height:1.4}
+.tb-stat strong{display:block;font-size:21px;font-weight:900;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.tb-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:9px;margin-top:16px;background:linear-gradient(135deg,color-mix(in srgb,var(--tb-c1) 66%,white),color-mix(in srgb,var(--tb-c2) 66%,white),color-mix(in srgb,var(--tb-c3) 66%,white),color-mix(in srgb,var(--tb-c4) 66%,white));border:3px solid #fff;border-radius:20px;touch-action:none;user-select:none}
+.tb-tile{aspect-ratio:1;position:relative;background:#ffffff60;border-radius:10px;overflow:hidden}
+.tb-tile.filled{background:#fff;border:2px solid #ffffffd9}
+.tb-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tb-tile span{position:absolute;right:3px;bottom:3px;background:#ffffffed;padding:2px 5px;border-radius:5px;font-size:10px;font-weight:900;color:#52677e}
+.tb-actions{padding-top:57px;padding-bottom:8px;margin:20px 0 10px}
+.tb-actions .cute-btn{min-width:0}
+.tb-instructions{margin:8px 0 16px;padding:12px 14px;background:#ffffffc9;border:1px solid #e2ebf5;border-radius:15px;text-align:center;color:#8396ad;font-size:12px;line-height:1.8}
+.tb-gameover{display:none;margin-top:13px;padding:15px;background:#fff;border:2px solid #fff;border-radius:16px;text-align:center;box-shadow:0 3px 0 #dce7f3}
+.tb-ranking{display:flex;align-items:center;gap:11px;padding:11px;background:#fff;border-radius:15px;margin-bottom:10px;box-shadow:0 3px 0 #dce7f3}
+.tb-ranking.first{background:#fff6df}
+.tb-ranking img{width:58px;height:58px;border-radius:11px;object-fit:cover}
+.tb-ranking .info{flex:1;min-width:0}
+.tb-ranking .score{font-size:18px;font-weight:900;color:#527eac;font-variant-numeric:tabular-nums}
+.tb-bar{height:7px;background:#e8eff7;border-radius:20px;margin-top:6px;overflow:hidden}
+.tb-bar>div{height:100%;background:#91bce9}
+.tb-player-note{display:flex;align-items:center;gap:12px;padding:14px;margin:8px 0 15px;background:linear-gradient(120deg,#fff7e7,#f5eaf6,#e9f3ff);border:2px solid white;border-radius:18px;color:#6d6380}
+.tb-player-note svg{width:42px;height:42px;flex:0 0 42px}
+.tb-player-row{display:flex;align-items:center;gap:11px;padding:11px;margin-bottom:9px;border-radius:16px;background:#fff;border:2px solid #fff;box-shadow:0 3px 0 #dce7f3}
+.tb-player-row.first{background:linear-gradient(110deg,#fff7df,#fff,#f8edf6);border-color:#fff1c9}
+.tb-player-rank{width:27px;text-align:center;font-size:18px;font-weight:900;color:#91a2b7}
+.tb-player-avatar{width:49px;height:49px;border-radius:13px;object-fit:cover;background:#edf3f9}
+.tb-player-info{flex:1;min-width:0}
+.tb-player-info b{display:block;font-size:13px;color:#526b86;overflow-wrap:anywhere}
+.tb-player-info small{display:block;font-size:10px;color:#9aabc0;margin-top:3px}
+.tb-mvp-tag{display:inline-block;margin-top:4px;padding:3px 7px;border-radius:99px;background:#fff0c9;color:#9a7a39;font-size:9px;font-weight:900}
+.tb-player-score{font-size:18px;font-weight:900;color:#648bb5;font-variant-numeric:tabular-nums}
+.tb-empty{padding:25px 12px;background:#fff;border-radius:16px;text-align:center;color:#91a2b7;font-size:12px;line-height:1.8}
+.tb-toast{position:fixed;z-index:100060;left:50%;bottom:85px;transform:translateX(-50%);max-width:90%;padding:11px 15px;border-radius:12px;background:#354b65;color:#fff;font-size:12px;text-align:center;display:none;box-shadow:0 5px 18px #20364c33}
+html[data-mode="dark"] #teamPage .tb-mvp,html[data-mode="dark"] #teamPage .tb-game-head,html[data-mode="dark"] #teamPage .tb-team-card,html[data-mode="dark"] #teamPage .tb-member,html[data-mode="dark"] #teamPage .tb-ranking,html[data-mode="dark"] #teamPage .tb-player-row,html[data-mode="dark"] #teamPage .tb-instructions,html[data-mode="dark"] #teamPage .tb-mvp-list{background:#303641;color:#e4eaf3;border-color:#46505d;box-shadow:none}
+html[data-mode="dark"] #teamPage .tb-title,html[data-mode="dark"] #teamPage .tb-member b{color:#dce8f6}
+@media(max-width:370px){.tb-members{gap:5px}.tb-member b{font-size:10px}.tb-stat strong{font-size:18px}.tb-game-cover{width:108px;height:74px;flex-basis:108px}.tb-charm{width:48px;flex-basis:48px}}
+#tbUndoBtn.character-play .mascot-decoration svg{animation:schoolHat .44s ease}
+#tbRestartBtn.character-play .mascot-decoration svg{animation:schoolBus .44s ease}
+#tbRankingBtn.character-play .mascot-decoration svg{animation:schoolCup .44s ease}
+
 </style>
 <style>
 #finishedReportModal{padding:12px;z-index:110;background:#17283b88}#finishedReportModal .report-sheet{width:min(100%,480px);max-width:480px;max-height:94dvh;padding:12px;border:0;border-radius:18px;background:#f5f7fa;overscroll-behavior:contain}#reportPreview canvas{display:block;width:100%;height:auto;box-shadow:0 3px 14px #20334b20}#reportLoading{text-align:center;padding:25px 8px}#finishedReportModal .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#finishedReportModal button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 8px;background:#e5edf5;color:#344b69;touch-action:manipulation}#finishedReportModal #shareScoreBtn{grid-column:1/-1;background:var(--theme);color:#17283b}#finishedReportModal button:disabled{opacity:.5}html[data-mode="dark"] #finishedReportModal .report-sheet{background:#303641!important}
@@ -2308,6 +2426,16 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
   </div>
 
 </div></section>
+
+  <button type="button" class="tb-home-card" onclick="TeamBattle.openGate()" aria-label="เปิด Team Battle">
+    <span class="tb-home-row">
+      <span class="tb-home-icon"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="15" r="6"/><circle cx="32" cy="17" r="5"/><path d="M5 38v-3a12 12 0 0 1 24 0v3M28 29a9 9 0 0 1 15 7v2"/><path d="M19 8V5m-3 1 3-3 3 3"/></svg></span>
+      <span class="tb-grow"><span class="tb-home-title">TEAM BATTLE</span><span class="tb-home-sub">รวมพลังของคุณเพื่อพาทีมหลานรักขึ้นที่ 1 </span></span>
+      <span class="tb-home-arrow" aria-hidden="true">›</span>
+    </span>
+  </button>
+ 
+
   <h2 class="section-title"
     data-i18n="chooseMascot">
   </h2>
@@ -2373,6 +2501,90 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
 
   </footer>
 
+</section>
+
+
+
+<!-- TEAM BATTLE: gated mode integrated into the main app -->
+<section id="teamPage" class="page">
+  <div class="tb-shell">
+    <div id="tbSelectScreen" class="tb-screen active">
+      <div class="tb-top">
+        <div class="tb-grow"><div class="tb-eyebrow">MY LITTLE GRANDKID 2048</div><div class="tb-title">TEAM BATTLE</div><div class="tb-subtitle">การแข่งขันสะสมคะแนนระหว่าง 8 ทีม</div></div>
+        <button class="tb-back" onclick="TeamBattle.close()" aria-label="กลับหน้าหลัก">×</button>
+      </div>
+      <div class="tb-countdown">
+        <b style="color:#987a43">WEEKLY TEAM COMPETITION</b>
+        <div class="tb-clock"><div><strong id="tbDays">00</strong><small>วัน</small></div><div><strong id="tbHours">00</strong><small>ชั่วโมง</small></div><div><strong id="tbMinutes">00</strong><small>นาที</small></div><div><strong id="tbSeconds">00</strong><small>วินาที</small></div></div>
+        <div class="tb-small" style="color:#987a43">สิ้นสุดการแข่งขัน</div><div id="tbEndDate" class="tb-small" style="color:#aa9468;margin-top:4px"></div>
+      </div>
+      <div class="tb-section">เลือกทีมของคุณ</div>
+      <div id="tbTeamGrid" class="tb-team-grid"></div>
+      <button type="button" class="tb-primary" style="margin-top:16px" onclick="TeamBattle.openRanking()">ดูอันดับคะแนนทั้ง 8 ทีม</button>
+    </div>
+
+    <div id="tbDetailScreen" class="tb-screen">
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')" aria-label="ย้อนกลับ">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM BATTLE</div><div class="tb-title" id="tbTeamTitle">ทีม</div></div></div>
+      <div id="tbMvpHero" class="tb-mvp"></div>
+      <div class="tb-total"><div class="tb-small">คะแนนสะสมของทีม</div><strong id="tbTeamTotal">0</strong><div id="tbTeamRank" class="tb-small"></div></div>
+      <div class="tb-section">เลือกหลานที่ต้องการเล่น</div>
+      <div id="tbMemberGrid" class="tb-members"></div>
+      <div class="tb-mission">
+        <b style="color:#986b86">ภารกิจปลดล็อกลูกคุณหนู</b>
+        <div class="tb-small tb-muted" style="margin-top:5px">สมาชิกทั้ง 4 คนในทีมต้องสร้างช่อง 2048 ให้สำเร็จ</div>
+        <div id="tbMissionGrid" class="tb-mission-grid"></div>
+        <div class="tb-progress"><div id="tbMissionBar" style="width:0%"></div></div>
+        <div id="tbMissionText" class="tb-small" style="text-align:center;margin-top:7px;color:#986b86"></div>
+        <div class="tb-joker"><img src="images/Team/IMG_8596.jpeg" alt="ลูกคุณหนู" onerror="this.style.opacity='.25'"><div class="tb-grow"><b style="font-size:18px;color:#986b86">ลูกคุณหนู</b><div id="tbJokerStatus" class="tb-small tb-muted"></div></div></div>
+        <button id="tbJokerButton" class="tb-primary tb-joker-button" onclick="TeamBattle.start(true)" disabled>เล่นลูกคุณหนู</button>
+      </div>
+    </div>
+
+    <div id="tbGameScreen" class="tb-screen">
+      <div class="tb-game-head">
+        <button class="tb-back" onclick="TeamBattle.backToTeam()" aria-label="กลับหน้าเลือกหลาน">‹</button>
+        <img id="tbGameCover" class="tb-game-cover" alt="รูปปกทีม">
+        <div class="tb-grow"><div class="tb-eyebrow" id="tbGameTeam"></div><div class="tb-game-name" id="tbGameMascot"></div></div>
+        <div class="tb-charm" aria-hidden="true"><svg viewBox="0 0 76 58"><path d="M9 40Q21 9 38 29T67 17" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/><circle cx="13" cy="37" r="7" fill="var(--tb-c1)" stroke="#fff" stroke-width="2"/><circle cx="30" cy="24" r="7" fill="var(--tb-c2)" stroke="#fff" stroke-width="2"/><circle cx="48" cy="31" r="7" fill="var(--tb-c3)" stroke="#fff" stroke-width="2"/><circle cx="66" cy="17" r="7" fill="var(--tb-c4)" stroke="#fff" stroke-width="2"/><path d="M38 5l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f3cf79"/></svg></div>
+      </div>
+      <div class="tb-stats">
+        <div class="tb-stat"><small>คะแนนของคุณ</small><strong id="tbScore">0</strong></div>
+        <div class="tb-stat"><small>คะแนนสูงสุดของคุณ</small><strong id="tbBest">0</strong></div>
+        <div class="tb-stat"><small>คะแนนทีม</small><strong id="tbTeamScore">0</strong></div>
+      </div>
+      <div id="tbBoard" class="tb-board" aria-label="กระดานเกม 2048"></div>
+      <div class="game-actions tb-actions">
+        <button id="tbUndoBtn" class="cute-btn cute-undo" onclick="TeamBattle.animateButton('tbUndoBtn');TeamBattle.undoMove()">
+          <div class="mascot-decoration" aria-hidden="true"><svg viewBox="0 12 120 76"><defs><linearGradient id="tbHatBow"><stop offset="50%" stop-color="#94CEE8"/><stop offset="50%" stop-color="#F4D775"/></linearGradient></defs><g transform="rotate(-8 60 50)"><path d="M30 59Q25 23 60 23Q95 23 90 59Z" fill="#f9df92" stroke="#d7b66f" stroke-width="1.5"/><path d="M60 24Q42 29 43 56M60 24Q78 29 77 56" stroke="#e7c87d" fill="none"/><ellipse cx="60" cy="60" rx="44" ry="12" fill="#fff0b8" stroke="#d7b66f"/><path d="M30 49Q60 58 90 49V57Q60 67 30 57Z" fill="var(--tb-c1)"/><path d="M81 56L95 48L94 64Z M81 56L69 49L69 65Z" fill="var(--tb-c1)" stroke="#8ba7bd"/><circle cx="81" cy="56" r="4" fill="#fff"/><circle cx="60" cy="23" r="3.5" fill="#e5bd70"/><path d="M36 38Q40 30 47 29" stroke="#fff6d6" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg></div>
+          <span>ย้อนกลับ</span>
+        </button>
+        <button id="tbRestartBtn" class="cute-btn cute-restart" onclick="TeamBattle.animateButton('tbRestartBtn');TeamBattle.restart()">
+          <div class="mascot-decoration" aria-hidden="true"><svg viewBox="0 12 120 76"><rect x="19" y="29" width="82" height="43" rx="13" fill="#f8d88c" stroke="#d9b66b" stroke-width="1.5"/><rect x="25" y="34" width="70" height="20" rx="5" fill="#ffebae"/><rect x="28" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M31 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="45" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M48 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="62" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M65 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M79 36H85Q94 36 94 52H79Z" fill="#d9efff" stroke="#c8b58c"/><path d="M20 57H100" stroke="#e7b95e" stroke-width="3"/><g fill="#71869c"><circle cx="36" cy="72" r="9"/><circle cx="84" cy="72" r="9"/></g><g fill="#e5eff9"><circle cx="36" cy="72" r="4"/><circle cx="84" cy="72" r="4"/></g><text x="60" y="65" font-size="6" font-weight="bold" fill="#a4874e" text-anchor="middle">SCHOOL BUS</text></svg></div>
+          <span>เริ่มใหม่</span>
+        </button>
+        <button id="tbRankingBtn" class="cute-btn cute-ranking" onclick="TeamBattle.animateButton('tbRankingBtn');TeamBattle.openPlayerRanking()">
+          <div class="mascot-decoration" aria-hidden="true"><svg viewBox="0 12 120 76"><path d="M36 32H24Q20 54 43 57M84 32H96Q100 54 77 57" fill="none" stroke="#dfba70" stroke-width="8" stroke-linecap="round"/><path d="M36 32H24Q20 54 43 57M84 32H96Q100 54 77 57" fill="none" stroke="#ffebad" stroke-width="4" stroke-linecap="round"/><rect x="55" y="61" width="10" height="17" rx="4" fill="#dfb76c"/><rect x="42" y="74" width="36" height="9" rx="4" fill="#eac77c"/><path d="M34 24Q60 20 86 24L82 46Q78 66 60 68Q42 66 38 46Z" fill="#ffe6a0" stroke="#dcb66b"/><path d="M42 30L45 43" stroke="#fff8da" stroke-width="4" stroke-linecap="round"/><path d="M60 31L65 41L76 42L68 50L70 61L60 56L50 61L52 50L44 42L55 41Z" fill="#fff9de" stroke="#e7c57a"/><circle cx="56" cy="46" r="1.5" fill="#aa8a55"/><circle cx="64" cy="46" r="1.5" fill="#aa8a55"/><path d="M57 50Q60 54 63 50" fill="none" stroke="#aa8a55" stroke-width="1.5"/><ellipse cx="48" cy="52" rx="4" ry="2.5" fill="#f0b6ac"/><ellipse cx="72" cy="52" rx="4" ry="2.5" fill="#f0b6ac"/><path d="M22 18V28M17 23H27M96 15V25M91 20H101" stroke="#91b8df" stroke-width="2.5" stroke-linecap="round"/></svg></div>
+          <span>อันดับคะแนนในทีม</span>
+        </button>
+      </div>
+      <div class="tb-instructions"><b>วิธีเล่น</b><br>ปัดขึ้น ลง ซ้าย หรือขวา เพื่อเลื่อนช่องทั้งหมด<br>รวมตัวเลขที่เหมือนกัน เช่น 2 + 2 = 4 เพื่อสร้างเลขที่สูงขึ้น<br>คะแนนเกมนี้จะสะสมให้ทีมเมื่อกดลูกศรกลับไปหน้าเลือกหลาน<br>ย้อนกลับได้ 1 ครั้งต่อเกม</div>
+      <div id="tbGameOver" class="tb-gameover"><b style="color:#527eac">หมดช่องให้เลื่อนแล้ว!</b><div class="tb-small tb-muted" style="margin:7px 0 12px">ส่งคะแนนเพื่อสะสมให้ทีมของคุณ</div><button class="tb-primary" onclick="TeamBattle.backToTeam()">บันทึกคะแนนและกลับทีม</button></div>
+    </div>
+
+    <div id="tbRankingScreen" class="tb-screen">
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')">‹</button><div class="tb-grow"><div class="tb-eyebrow">MY LITTLE GRANDKID 2048</div><div class="tb-title">TEAM RANKING</div><div class="tb-subtitle">อันดับคะแนนสะสมทั้ง 8 ทีม · อัปเดตทุก 5 นาที</div></div></div>
+      <div class="tb-countdown"><b style="color:#987a43">LEADERBOARD</b><div class="tb-small" style="color:#987a43;margin-top:5px">อัปเดตอันดับอัตโนมัติทุก 5 นาที</div><div id="tbRankUpdated" class="tb-small" style="color:#aa9468;margin-top:4px"></div></div>
+      <div id="tbRankingList"></div>
+      <button class="tb-primary" onclick="TeamBattle.renderRanking()">รีเฟรชอันดับ</button>
+    </div>
+
+    <div id="tbPlayerRankingScreen" class="tb-screen">
+      <div class="tb-top"><button class="tb-back" onclick="TeamBattle.backToGame()">‹</button><div class="tb-grow"><div class="tb-eyebrow">TEAM PLAYER RANKING</div><div class="tb-title" id="tbPlayerRankingTitle">ทีม</div><div class="tb-subtitle">อันดับคะแนนผู้เล่นในทีมนี้</div></div></div>
+      <div class="tb-player-note"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M24 5l5.2 10.5 11.6 1.7-8.4 8.2 2 11.6L24 31.5l-10.4 5.5 2-11.6-8.4-8.2 11.6-1.7z"/><circle cx="24" cy="23" r="5" fill="currentColor" stroke="none"/></svg><div><b>MVP ของทีม</b><div class="tb-small">จัดอันดับจากคะแนนสูงสุดที่ทำได้ในเกมเดียว ไม่ได้นับจำนวนแฟนคลับ</div></div></div>
+      <div id="tbPlayerRanking"></div>
+      <button class="tb-primary" onclick="TeamBattle.backToGame()">กลับไปเล่นต่อ</button>
+    </div>
+  </div>
 </section>
 
 
@@ -7534,5 +7746,111 @@ function applyDarkMode(mode) {
 function toggleDarkMode(){const mode=document.documentElement.dataset.mode==='dark'?'light':'dark';applyDarkMode(mode);try{localStorage.setItem('mascot2048_mode',mode)}catch(e){}}
 let savedMode='light';try{savedMode=localStorage.getItem('mascot2048_mode')==='dark'?'dark':'light'}catch(e){}applyDarkMode(savedMode);
 </script>
+
+<div id="tbAccessGate" class="tb-gate" role="dialog" aria-modal="true" aria-labelledby="tbGateTitle">
+  <div class="tb-gate-card">
+    <div class="tb-gate-mark"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="21" rx="5"/><path d="M16 21v-7a8 8 0 0 1 16 0v7"/><circle cx="24" cy="30" r="2.5"/><path d="M24 33v4"/></svg></div>
+    <div id="tbGateTitle" class="tb-gate-title">TEAM BATTLE</div>
+    <div class="tb-gate-copy">กรอกรหัสผ่านเพื่อเข้าสู่โหมดการแข่งขัน</div>
+    <input id="tbGateInput" class="tb-gate-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="5" aria-label="รหัสผ่าน 5 หลัก">
+    <div id="tbGateError" class="tb-gate-error" role="alert"></div>
+    <div class="tb-gate-actions"><button type="button" class="tb-gate-cancel" onclick="TeamBattle.closeGate()">ยกเลิก</button><button type="button" class="tb-gate-submit" onclick="TeamBattle.checkCode()">ยืนยัน</button></div>
+  </div>
+</div>
+<div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
+
+
+<script>
+/* =====================================================
+   TEAM BATTLE — isolated state, separate from solo scores
+===================================================== */
+(function(){
+  'use strict';
+  const TEAM_BATTLE_ACCESS_CODE = '89567';
+  const TB_CFG = {"mascots":{"lykyou":{"id":"lykyou","name":"ไลค์ยู","en":"LYKYOU","birthday":"12 September 2024","images":{"2":"IMG_6871.jpeg","4":"IMG_6872.jpeg","8":"IMG_6869.jpeg","16":"IMG_6865.jpeg","32":"IMG_6862.jpeg","64":"IMG_6867.jpeg","128":"IMG_6866.jpeg","256":"IMG_6863.jpeg","512":"IMG_6868.jpeg","1024":"IMG_6864.jpeg","2048":"IMG_6870.jpeg","profile":"IMG_6860.jpeg","student":"IMG_6861.jpeg","cover":"IMG_6873.jpeg"},"color":"#94CEE8"},"paody":{"id":"paody","name":"เปาดี้","en":"PAODY","birthday":"15 September 2024","images":{"2":"IMG_6908.jpeg","4":"IMG_6906.jpeg","8":"IMG_6895.jpeg","16":"IMG_6898.jpeg","32":"IMG_6901.jpeg","64":"IMG_6896.jpeg","128":"IMG_6903.jpeg","256":"IMG_6907.jpeg","512":"IMG_6905.jpeg","1024":"IMG_6904.jpeg","2048":"IMG_6902.jpeg","profile":"IMG_6899.jpeg","student":"IMG_6897.jpeg","cover":"IMG_6900.jpeg"},"color":"#E85B60"},"rexxa":{"id":"rexxa","name":"เร็กซ่า","en":"REXXA","birthday":"6 April 2026","images":{"2":"IMG_7371.jpeg","4":"IMG_7364.jpeg","8":"IMG_7370.jpeg","16":"IMG_7369.jpeg","32":"IMG_7365.jpeg","64":"IMG_7362.jpeg","128":"IMG_7361.jpeg","256":"IMG_7368.jpeg","512":"IMG_7367.jpeg","1024":"IMG_7366.jpeg","2048":"IMG_7360.jpeg","profile":"IMG_7358.jpeg","student":"IMG_7363.jpeg","cover":"IMG_7359.jpeg"},"color":"#69432E"},"momo":{"id":"momo","name":"โมโม่","en":"MOMO","birthday":"30 May 2025","images":{"2":"IMG_7259.jpeg","4":"IMG_7257.jpeg","8":"IMG_7252.jpeg","16":"IMG_7256.jpeg","32":"IMG_7255.jpeg","64":"IMG_7251.jpeg","128":"IMG_7254.jpeg","256":"IMG_7258.jpeg","512":"IMG_7248.jpeg","1024":"IMG_7249.jpeg","2048":"IMG_7250.jpeg","profile":"IMG_7246.jpeg","student":"IMG_7253.jpeg","cover":"IMG_7247.jpeg"},"color":"#443C87"},"avocean":{"id":"avocean","name":"อะโวเชี่ยน","en":"Avocean","birthday":"22 February 2024","images":{"2":"IMG_6624.jpeg","4":"IMG_6623.jpeg","8":"IMG_6619.jpeg","16":"IMG_6618.jpeg","32":"IMG_6622.jpeg","64":"IMG_6646.jpeg","128":"IMG_6648.jpeg","256":"IMG_6649.jpeg","512":"IMG_6621.jpeg","1024":"IMG_6625.jpeg","2048":"IMG_6620.jpeg","profile":"IMG_6616.jpeg","student":"IMG_6647.jpeg","cover":"IMG_6617.jpeg"},"color":"#A8CD8B"},"ponpon":{"id":"ponpon","name":"ป้อนป้อน","en":"PONPON","birthday":"10 June 2026","images":{"2":"IMG_7483.jpeg","4":"IMG_7487.jpeg","8":"IMG_7480.jpeg","16":"IMG_7481.jpeg","32":"IMG_7486.jpeg","64":"IMG_7479.jpeg","128":"IMG_7482.jpeg","256":"IMG_7484.jpeg","512":"IMG_7475.jpeg","1024":"IMG_7477.jpeg","2048":"IMG_7476.jpeg","profile":"IMG_7488.jpeg","student":"IMG_7478.jpeg","cover":"IMG_7485.jpeg"},"color":"#A65D2C"},"any":{"id":"any","name":"เอนี่","en":"ANY","birthday":"14 March 2025","images":{"2":"S__38846528_0.jpg","4":"S__38846527_0.jpg","8":"S__38846537_0.jpg","16":"S__38846538_0.jpg","32":"S__38846539_0.jpg","64":"S__38846532_0.jpg","128":"S__38846530_0.jpg","256":"S__38846534_0.jpg","512":"S__38846533_0.jpg","1024":"S__38846529_0.jpg","2048":"S__38846531_0.jpg","profile":"S__38846525_0.jpg","student":"S__38846536_0.jpg","cover":"S__38846526_0.jpg"},"color":"#F6AD72"},"smyle":{"id":"smyle","name":"สไมล์","en":"SMYLE","birthday":"3 February 2025","images":{"2":"IMG_7062.jpeg","4":"IMG_7058.jpeg","8":"IMG_7052.jpeg","16":"IMG_7054.jpeg","32":"IMG_7061.jpeg","64":"IMG_7059.jpeg","128":"IMG_7056.jpeg","256":"IMG_7053.jpeg","512":"IMG_7060.jpeg","1024":"IMG_7051.jpeg","2048":"IMG_7055.jpeg","profile":"IMG_7049.jpeg","student":"IMG_7057.jpeg","cover":"IMG_7050.jpeg"},"color":"#92C9EF"},"tomafox":{"id":"tomafox","name":"โทมะฟ้อก","en":"Tomafox","birthday":"17 August 2023","images":{"2":"IMG_6581.jpeg","4":"IMG_6585.jpeg","8":"IMG_6586.jpeg","16":"IMG_6584.jpeg","32":"IMG_6582.jpeg","64":"IMG_6591.jpeg","128":"IMG_6583.jpeg","256":"IMG_6590.jpeg","512":"IMG_6588.jpeg","1024":"IMG_6580.jpeg","2048":"IMG_6587.jpeg","profile":"IMG_6578.jpeg","student":"IMG_6589.jpeg","cover":"IMG_6579.jpeg"},"color":"#E84C42"},"neona":{"id":"neona","name":"นีออนน่า","en":"NEONA","birthday":"3 February 2025","images":{"2":"IMG_7025.jpeg","4":"IMG_7027.jpeg","8":"IMG_7017.jpeg","16":"IMG_7020.jpeg","32":"IMG_7022.jpeg","64":"IMG_7024.jpeg","128":"IMG_7026.jpeg","256":"IMG_7021.jpeg","512":"IMG_7018.jpeg","1024":"IMG_7014.jpeg","2048":"IMG_7019.jpeg","profile":"IMG_7015.jpeg","student":"IMG_7023.jpeg","cover":"IMG_7016.jpeg"},"color":"#F18EB8"},"muvmuv":{"id":"muvmuv","name":"เมิฟเมิฟ","en":"Muv Muv","birthday":"24 May 2024","images":{"2":"IMG_6828.jpeg","4":"IMG_6836.jpeg","8":"IMG_6838.jpeg","16":"IMG_6835.jpeg","32":"IMG_6831.jpeg","64":"IMG_6827.jpeg","128":"IMG_6830.jpeg","256":"IMG_6832.jpeg","512":"IMG_6834.jpeg","1024":"C1F24EBD-08AE-41D4-B854-C218F961E752.jpeg","2048":"IMG_6829.jpeg","profile":"IMG_6825.jpeg","student":"IMG_6837.jpeg","cover":"IMG_6826.jpeg"},"color":"#F3B4CB"},"babii":{"id":"babii","name":"เบบี๋","en":"Babii","birthday":"28 February 2024","images":{"2":"IMG_6681.jpeg","4":"IMG_6680.jpeg","8":"IMG_6679.jpeg","16":"IMG_6670.jpeg","32":"IMG_6673.jpeg","64":"IMG_6668.jpeg","128":"IMG_6672.jpeg","256":"IMG_6677.jpeg","512":"IMG_6676.jpeg","1024":"IMG_6678.jpeg","2048":"IMG_6671.jpeg","profile":"IMG_6674.jpeg","student":"IMG_6669.jpeg","cover":"IMG_6675.jpeg"},"color":"#91CB65"},"polcasan":{"id":"polcasan","name":"โพก้าซัง","en":"Polcasan","birthday":"06 March 2024","images":{"2":"IMG_6310.jpeg","4":"IMG_6309.jpeg","8":"IMG_6311.jpeg","16":"IMG_6313.jpeg","32":"IMG_6317.jpeg","64":"IMG_6319.jpeg","128":"IMG_6322.jpeg","256":"IMG_6320.jpeg","512":"IMG_6324.jpeg","1024":"IMG_6321.jpeg","2048":"IMG_6323.jpeg","cover":"IMG_6308.jpeg","profile":"07C074C9-5D0F-40F8-8200-B285C5A7CA1E.jpeg","student":"IMG_6316.jpeg"},"color":"#a9d5f4"},"samruay":{"id":"samruay","name":"สำรวย","en":"Samruay","birthday":"27 March 2024","images":{"2":"IMG_6755.jpeg","4":"IMG_6756.jpeg","8":"IMG_6751.jpeg","16":"IMG_6747.jpeg","32":"IMG_6746.jpeg","64":"IMG_6750.jpeg","128":"IMG_6754.jpeg","256":"IMG_6757.jpeg","512":"IMG_6752.jpeg","1024":"IMG_6753.jpeg","2048":"IMG_6749.jpeg","profile":"IMG_6744.jpeg","student":"IMG_6748.jpeg","cover":"IMG_6745.jpeg"},"color":"#E7BD60"},"renjin":{"id":"renjin","name":"เร็นจิน","en":"RENJIN","birthday":"9 September 2026","images":{"2":"IMG_7552.jpeg","4":"IMG_7560.jpeg","8":"IMG_7551.jpeg","16":"IMG_7558.jpeg","32":"IMG_7554.jpeg","64":"IMG_7561.jpeg","128":"IMG_7562.jpeg","256":"IMG_7557.jpeg","512":"IMG_7556.jpeg","1024":"IMG_7559.jpeg","2048":"IMG_7553.jpeg","profile":"IMG_7550.jpeg","student":"IMG_7555.jpeg","cover":"IMG_7549.jpeg"},"color":"#303D78"},"nongnooong":{"id":"nongnooong","name":"น้องนุ่ง","en":"Nong Nooong","birthday":"27 September 2024","images":{"2":"A2B10DE6-91E6-4F29-A126-76785E1C64FD.jpeg","4":"@r07qxo  - R⤓Download.jpeg","8":"38D3C542-0FED-40B2-A8CE-4C7F7CE191AD.jpeg","16":"0DE6E1C1-4681-4F92-8250-1C9A0647659C.jpeg","32":"2620E19D-7D86-4CC5-AFC6-66C7D415F83A.jpeg","64":"3603CED4-94FB-4DA8-AE0E-D0BA491930FB.jpeg","128":"383539A7-B16E-4EF4-9794-056625AD9CC3.jpeg","256":"C3D3E22D-7934-4E9D-B3C9-4869D7D41A7E.jpeg","512":"0940C9FD-A5C1-48D7-B00D-6EB28465D879.jpeg","1024":"351C0DF5-4614-49B5-959E-3E579F70D9F7.jpeg","2048":"5925AC8C-E29A-4FD3-9AE6-0715C327C023.jpeg","cover":"IMG_6370.jpeg","profile":"8E76EA06-B457-4335-8E43-E1ABA82B7A88.jpeg","student":"7412DC28-9952-438D-A646-7C460E9AC0E6.jpeg"},"color":"#efa96d"},"kingman":{"id":"kingman","name":"คิงแมน","en":"King Man","birthday":"1 May 2024","images":{"2":"IMG_6780.jpeg","4":"IMG_6781.jpeg","8":"IMG_6784.jpeg","16":"IMG_6787.jpeg","32":"IMG_6789.jpeg","64":"IMG_6788.jpeg","128":"IMG_6790.jpeg","256":"IMG_6791.jpeg","512":"IMG_6785.jpeg","1024":"IMG_6786.jpeg","2048":"IMG_6782.jpeg","profile":"IMG_6778.jpeg","student":"IMG_6783.jpeg","cover":"IMG_6779.jpeg"},"color":"#A3BD77"},"lunar":{"id":"lunar","name":"ลูน่า","en":"LUNAR","birthday":"7 December 2024","images":{"2":"IMG_6937.jpeg","4":"IMG_6947.jpeg","8":"IMG_6945.jpeg","16":"IMG_6946.jpeg","32":"IMG_6944.jpeg","64":"IMG_6943.jpeg","128":"IMG_6941.jpeg","256":"IMG_6942.jpeg","512":"IMG_6939.jpeg","1024":"IMG_6940.jpeg","2048":"IMG_6938.jpeg","profile":"IMG_6935.jpeg","student":"IMG_6948.jpeg","cover":"IMG_6936.jpeg"},"color":"#A6C9EF"},"flarey":{"id":"flarey","name":"แฟลรี่","en":"FLAERY","birthday":"18 June 2026","images":{"2":"IMG_7517.jpeg","4":"IMG_7519.jpeg","8":"IMG_7508.jpeg","16":"IMG_7511.jpeg","32":"IMG_7521.jpeg","64":"IMG_7510.jpeg","128":"IMG_7512.jpeg","256":"IMG_7518.jpeg","512":"IMG_7516.jpeg","1024":"IMG_7513.jpeg","2048":"IMG_7522.jpeg","profile":"IMG_7509.jpeg","student":"38E81542-6659-4EBE-9FA6-59B17744C042.jpeg","cover":"IMG_7514.jpeg"},"color":"#24232E"},"wesley":{"id":"wesley","name":"เวสลีย์","en":"WESLEY","birthday":"17 February 2025","images":{"2":"S__38846506_0.jpg","4":"S__38846501_0.jpg","8":"S__38846505_0.jpg","16":"S__38846502_0.jpg","32":"S__38846500_0.jpg","64":"S__38846495_0.jpg","128":"S__38846503.jpg","256":"S__38846507_0.jpg","512":"S__38846497_0.jpg","1024":"S__38846499_0.jpg","2048":"S__38846498_0.jpg","profile":"S__38846493_0.jpg","student":"S__38846496_0.jpg","cover":"S__38846494_0.jpg"},"color":"#648EC1"},"jummo":{"id":"jummo","name":"จัมโม่","en":"JUMMO","birthday":"16 March 2025","images":{"2":"IMG_7181.jpeg","4":"IMG_7177.jpeg","8":"IMG_7170.jpeg","16":"IMG_7175.jpeg","32":"IMG_7179.jpeg","64":"IMG_7182.jpeg","128":"IMG_7174.jpeg","256":"IMG_7172.jpeg","512":"IMG_7178.jpeg","1024":"IMG_7180.jpeg","2048":"IMG_7171.jpeg","4096":"IMG_7173.jpeg","profile":"IMG_7169.jpeg","student":"IMG_7176.jpeg","cover":"IMG_7168.jpeg"},"color":"#294A91"},"jewel":{"id":"jewel","name":"เจเวล","en":"JEWEL","birthday":"25 May 2026","images":{"2":"IMG_7439.jpeg","4":"IMG_7440.jpeg","8":"IMG_7441.jpeg","16":"IMG_7447.jpeg","32":"IMG_7452.jpeg","64":"IMG_7448.jpeg","128":"IMG_7444.jpeg","256":"IMG_7449.jpeg","512":"IMG_7442.jpeg","1024":"IMG_7450.jpeg","2048":"IMG_7443.jpeg","profile":"IMG_7455.jpeg","student":"IMG_7445.jpeg","cover":"IMG_7451.jpeg"},"color":"#D71930"},"ceri":{"id":"ceri","name":"เซรี่","en":"CERI","birthday":"27 June 2025","images":{"2":"IMG_7287.jpeg","4":"IMG_7293.jpeg","8":"IMG_7291.jpeg","16":"IMG_7290.jpeg","32":"IMG_7292.jpeg","64":"IMG_7295.jpeg","128":"IMG_7294.jpeg","256":"IMG_7288.jpeg","512":"IMG_7289.jpeg","1024":"IMG_7300.jpeg","2048":"IMG_7285.jpeg","profile":"IMG_7282.jpeg","student":"IMG_7296.jpeg","cover":"IMG_7283.jpeg"},"color":"#9251A0"},"metaa":{"id":"metaa","name":"เมต้า","en":"METAA","birthday":"4 March 2025","images":{"2":"S__38846521_0.jpg","4":"S__38846514_0.jpg","8":"S__38846515_0.jpg","16":"S__38846522_0.jpg","32":"S__38846513_0.jpg","64":"S__38846517_0.jpg","128":"S__38846516_0.jpg","256":"S__38846523_0.jpg","512":"S__38846520_0.jpg","1024":"S__38846512_0.jpg","2048":"S__38846511_0.jpg","profile":"S__38846509_0.jpg","student":"S__38846518_0.jpg","cover":"S__38846510_0.jpg"},"color":"#98DFCB"},"domaii":{"id":"domaii","name":"โดเมี่ย","en":"DOMIIA","birthday":"12 January 2025","images":{"2":"IMG_6976.jpeg","4":"IMG_6985.jpeg","8":"IMG_6979.jpeg","16":"IMG_6977.jpeg","32":"IMG_6978.jpeg","64":"IMG_6980.jpeg","128":"IMG_6984.jpeg","256":"IMG_6986.jpeg","512":"IMG_6982.jpeg","1024":"IMG_6983.jpeg","2048":"IMG_6981.jpeg","profile":"IMG_6975.jpeg","cover":"IMG_6987.jpeg","student":"IMG_6988.jpeg"},"color":"#D93640"},"guinzly":{"id":"guinzly","name":"กวินซ์ลี่","en":"GUINZLY","birthday":"21 May 2025","images":{"2":"IMG_7214.jpeg","4":"IMG_7225.jpeg","8":"IMG_7217.jpeg","16":"IMG_7216.jpeg","32":"IMG_7218.jpeg","64":"IMG_7221.jpeg","128":"IMG_7223.jpeg","256":"IMG_7222.jpeg","512":"IMG_7219.jpeg","1024":"IMG_7215.jpeg","2048":"IMG_7220.jpeg","profile":"IMG_7213.jpeg","student":"IMG_7224.jpeg","cover":"IMG_7212.jpeg"},"color":"#A67C58"},"vimmy":{"id":"vimmy","name":"วิมมี่","en":"VIMMY","birthday":"18 May 2026","images":{"2":"IMG_7400.jpeg","4":"IMG_7406.jpeg","8":"IMG_7401.jpeg","16":"IMG_7399.jpeg","32":"IMG_7407.jpeg","64":"IMG_7409.jpeg","128":"IMG_7405.jpeg","256":"IMG_7408.jpeg","512":"IMG_7404.jpeg","1024":"IMG_7403.jpeg","2048":"IMG_7402.jpeg","profile":"IMG_7396.jpeg","student":"IMG_7398.jpeg","cover":"IMG_7397.jpeg"},"color":"#896B55"},"mrsaturnworld":{"id":"mrsaturnworld","name":"มิสเตอร์แซรทรัลเวิร์ด","en":"MR. SATURNWORLD","birthday":"14 August 2023","images":{"2":"IMG_6394.jpeg","4":"IMG_6400.jpeg","8":"IMG_6397.jpeg","16":"IMG_6398.jpeg","32":"IMG_6392.jpeg","64":"IMG_6399.jpeg","128":"IMG_6396.jpeg","256":"IMG_6406.jpeg","512":"IMG_6402.jpeg","1024":"IMG_6403.jpeg","2048":"IMG_6404.jpeg","cover":"IMG_6401.jpeg","profile":"IMG_6405.jpeg","student":"IMG_6395.jpeg"},"color":"#B5E0EE"},"permpoon":{"id":"permpoon","name":"เพิ่มพูน","en":"Permpoon","birthday":"15 August 2023","images":{"2":"IMG_6466.jpeg","4":"IMG_6468.jpeg","8":"IMG_6467.jpeg","16":"IMG_6463.jpeg","32":"IMG_6459.jpeg","64":"IMG_6470.jpeg","128":"IMG_6458.jpeg","256":"IMG_6465.jpeg","512":"IMG_6471.jpeg","1024":"IMG_6461.jpeg","2048":"E71BA51F-42E7-42EF-B334-3F2C0FE41EBF.jpeg","cover":"IMG_6456.jpeg","student":"IMG_6462.jpeg","profile":"63517158-92D0-44A9-8B18-A6231AC2F71B.jpeg"},"color":"#83D5D3"},"jaidee":{"id":"jaidee","name":"ใจดี","en":"Jaidee","birthday":"17 August 2023","images":{"2":"IMG_6550.jpeg","4":"IMG_6549.jpeg","8":"IMG_6546.jpeg","16":"IMG_6541.jpeg","32":"IMG_6540.jpeg","64":"IMG_6539.jpeg","128":"IMG_6542.jpeg","256":"IMG_6552.jpeg","512":"IMG_6544.jpeg","1024":"IMG_6543.jpeg","2048":"IMG_6548.jpeg","profile":"IMG_6551.jpeg","student":"IMG_6547.jpeg","cover":"IMG_6545.jpeg"},"color":"#F8D34F"},"nilknhake":{"id":"nilknhake","name":"นิ้ลเน็ค","en":"NILKNHAKE","birthday":"28 June 2025","images":{"2":"IMG_7325.jpeg","4":"IMG_7332.jpeg","8":"IMG_7333.jpeg","16":"IMG_7334.jpeg","32":"IMG_7335.jpeg","64":"IMG_7336.jpeg","128":"IMG_7337.jpeg","256":"IMG_7338.jpeg","512":"IMG_7326.jpeg","1024":"IMG_7327.jpeg","2048":"IMG_7328.jpeg","profile":"IMG_7330.jpeg","student":"IMG_7331.jpeg","cover":"IMG_7329.jpeg"},"color":"#24294F"},"yuzumumu":{"id":"yuzumumu","name":"ยูซุมุมุ","en":"Yuzu Mumu","birthday":"16 August 2023","images":{"2":"IMG_6504.jpeg","4":"IMG_6501.jpeg","8":"IMG_6507.jpeg","16":"IMG_6500.jpeg","32":"IMG_6494.jpeg","64":"IMG_6496.jpeg","128":"IMG_6497.jpeg","256":"IMG_6498.jpeg","512":"IMG_6505.jpeg","1024":"IMG_6503.jpeg","2048":"IMG_6495.jpeg","profile":"IMG_6506.jpeg","cover":"IMG_6499.jpeg","student":"IMG_6502.jpeg"},"color":"#F49A43"}},"teams":[{"id":"team1","name":"ทีม 1","members":["lykyou","paody","rexxa","momo"]},{"id":"team2","name":"ทีม 2","members":["avocean","ponpon","any","smyle"]},{"id":"team3","name":"ทีม 3","members":["tomafox","neona","muvmuv","babii"]},{"id":"team4","name":"ทีม 4","members":["polcasan","samruay","renjin","nongnooong"]},{"id":"team5","name":"ทีม 5","members":["kingman","lunar","flarey","wesley"]},{"id":"team6","name":"ทีม 6","members":["jummo","jewel","ceri","metaa"]},{"id":"team7","name":"ทีม 7","members":["domaii","guinzly","vimmy","mrsaturnworld"]},{"id":"team8","name":"ทีม 8","members":["permpoon","jaidee","nilknhake","yuzumumu"]}],"teamCovers":{"team1":"images/Team/IMG_8071.jpeg","team2":"images/Team/IMG_8075.jpeg","team3":"images/Team/IMG_8070.jpeg","team4":"images/Team/IMG_8074.jpeg","team5":"images/Team/IMG_8069.jpeg","team6":"images/Team/IMG_8073.jpeg","team7":"images/Team/IMG_8068.jpeg","team8":"images/Team/IMG_8072.jpeg"},"gameCovers":{"team1":"images/Team/8D5CB043-6BD2-45D5-85EC-53CA172F09B3.jpeg","team2":"images/Team/2971E214-F026-4E25-BD81-9B8D681A200E.jpeg","team3":"images/Team/DF562A43-610E-4907-9781-976DBF79E6E1.jpeg","team4":"images/Team/228BDEAB-730A-4975-8968-11CE5FA1FD41.jpeg","team5":"images/Team/795C086A-82A0-459F-ACD3-96F70F3A6B64.jpeg","team6":"images/Team/F7CD62AD-5747-436D-BA08-5193310E80AD.jpeg","team7":"images/Team/3E52FA1B-01AE-4411-9DBE-9719B8532B38.jpeg","team8":"images/Team/D889D782-376E-4354-9395-769675A14F07.jpeg"},"portraits":{"muvmuv":"images/Team/4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg","nongnooong":"images/Team/IMG_8076.jpeg","lykyou":"images/Team/IMG_8077.jpeg","guinzly":"images/Team/IMG_8078.jpeg","momo":"images/Team/IMG_8079.jpeg","metaa":"images/Team/IMG_8080.jpeg","rexxa":"images/Team/IMG_8081.jpeg","jewel":"images/Team/IMG_8082.jpeg","vimmy":"images/Team/IMG_8083.jpeg","ponpon":"images/Team/IMG_8084.jpeg","flarey":"images/Team/IMG_8085.jpeg","renjin":"images/Team/IMG_8086.jpeg","permpoon":"images/Team/IMG_8087.jpeg","tomafox":"images/Team/CCB0214B-83D9-4B12-B7B0-8FD447A8C3FA.jpeg","mrsaturnworld":"images/Team/1470CEED-8376-4FBC-A29E-946273D2FB3A.jpeg","yuzumumu":"images/Team/95C88678-397F-4E08-83E7-060278A582A9.jpeg","babii":"images/Team/IMG_8091.jpeg","kingman":"images/Team/IMG_8092.jpeg","ceri":"images/Team/IMG_8093.jpeg","jummo":"images/Team/IMG_8094.jpeg","wesley":"images/Team/IMG_8095.jpeg","nilknhake":"images/Team/IMG_8096.jpeg","polcasan":"images/Team/IMG_8097.jpeg","lunar":"images/Team/IMG_8098.jpeg","neona":"images/Team/IMG_8099.jpeg","smyle":"images/Team/IMG_8100.jpeg","jaidee":"images/Team/IMG_8101.jpeg","paody":"images/Team/IMG_8102.jpeg","samruay":"images/Team/IMG_8103.jpeg","avocean":"images/Team/IMG_8104.jpeg","domaii":"images/Team/IMG_8105.jpeg","any":"images/Team/IMG_8106.jpeg"},"newLevels":{"polcasan":["images/Team/IMG_8463.jpeg","images/Team/IMG_8461.jpeg","images/Team/IMG_8462.jpeg"],"renjin":["images/Team/IMG_8465.jpeg","images/Team/IMG_8467.jpeg","images/Team/IMG_8466.jpeg"],"flarey":["images/Team/IMG_8468.jpeg","images/Team/IMG_8470.jpeg","images/Team/IMG_8469.jpeg"],"ponpon":["images/Team/IMG_8471.jpeg","images/Team/IMG_8472.jpeg","images/Team/IMG_8473.jpeg"],"vimmy":["images/Team/IMG_8475.jpeg","images/Team/IMG_8476.jpeg","images/Team/IMG_8474.jpeg"],"jewel":["images/Team/IMG_8477.jpeg","images/Team/IMG_8478.jpeg","images/Team/IMG_8479.jpeg"],"rexxa":["images/Team/IMG_8480.jpeg","images/Team/IMG_8481.jpeg","images/Team/8EC90CB4-CCCE-4BD5-9443-36755BBE1630.jpeg"],"lykyou":["images/Team/IMG_8483.jpeg","images/Team/IMG_8484.jpeg","images/Team/IMG_8482.jpeg"],"metaa":["images/Team/IMG_8485.jpeg","images/Team/IMG_8486.jpeg","images/Team/IMG_8487.jpeg"],"jummo":["images/Team/IMG_8489.jpeg","images/Team/IMG_8490.jpeg","images/Team/IMG_8488.jpeg"],"guinzly":["images/Team/IMG_8491.jpeg","images/Team/IMG_8492.jpeg","images/Team/IMG_8493.jpeg"],"nongnooong":["images/Team/IMG_8494.jpeg","images/Team/IMG_8495.jpeg","images/Team/IMG_8496.jpeg"],"ceri":["images/Team/IMG_8498.jpeg","images/Team/IMG_8499.jpeg","images/Team/IMG_8497.jpeg"],"momo":["images/Team/IMG_8501.jpeg","images/Team/IMG_8502.jpeg","images/Team/IMG_8500.jpeg"],"nilknhake":["images/Team/IMG_8503.jpeg","images/Team/IMG_8505.jpeg","images/Team/IMG_8504.jpeg"],"muvmuv":["images/Team/IMG_8506.jpeg","images/Team/IMG_8508.jpeg","images/Team/IMG_8507.jpeg"],"any":["images/Team/IMG_8509.jpeg","images/Team/IMG_8511.jpeg","images/Team/IMG_8510.jpeg"],"lunar":["images/Team/IMG_8512.jpeg","images/Team/IMG_8514.jpeg","images/Team/IMG_8513.jpeg"],"neona":["images/Team/IMG_8515.jpeg","images/Team/IMG_8516.jpeg","images/Team/IMG_8517.jpeg"],"smyle":["images/Team/IMG_8518.jpeg","images/Team/IMG_8520.jpeg","images/Team/IMG_8519.jpeg"],"jaidee":["images/Team/IMG_8521.jpeg","images/Team/IMG_8523.jpeg","images/Team/IMG_8522.jpeg"],"paody":["images/Team/IMG_8525.jpeg","images/Team/IMG_8526.jpeg","images/Team/IMG_8524.jpeg"],"samruay":["images/Team/IMG_8527.jpeg","images/Team/IMG_8528.jpeg","images/Team/622232CE-DA8A-43DA-803E-E67B5936E19A.jpeg"],"avocean":["images/Team/IMG_8529.jpeg","images/Team/IMG_8530.jpeg","images/Team/IMG_8531.jpeg"],"domaii":["images/Team/IMG_8533.jpeg","images/Team/IMG_8534.jpeg","images/Team/IMG_8532.jpeg"],"wesley":["images/Team/IMG_8537.jpeg","images/Team/IMG_8536.jpeg","images/Team/IMG_8535.jpeg"],"permpoon":["images/Team/IMG_8539.jpeg","images/Team/IMG_8540.jpeg","images/Team/IMG_8538.jpeg"],"tomafox":["images/Team/IMG_8542.jpeg","images/Team/IMG_8541.jpeg",""],"mrsaturnworld":["images/Team/IMG_8544.jpeg","","images/Team/IMG_8543.jpeg"],"yuzumumu":["images/Team/IMG_8546.jpeg","","images/Team/IMG_8545.jpeg"],"babii":["images/Team/IMG_8548.jpeg","images/Team/7F86DEB2-DD1E-4702-BA5B-57387242E27E.jpeg","images/Team/IMG_8547.jpeg"],"kingman":["images/Team/IMG_8550.jpeg","images/Team/IMG_8551.jpeg","images/Team/IMG_8549.jpeg"]}};
+  const TB_STORAGE_KEY = 'mascot2048_team_battle_v1';
+  const TB_END_KEY = 'mascot2048_team_battle_end_v1';
+  const $tb = id => document.getElementById(id);
+  const tbFmt = n => Number(n||0).toLocaleString('en-US');
+  const tbEsc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let tbUnlocked = false;
+  let tbScreen = 'select';
+  let tbTeam = null;
+  let tbSelected = null;
+  let tbIsJoker = false;
+  let tbBoard = Array(16).fill(0);
+  let tbScore = 0;
+  let tbHighest = 0;
+  let tbUndoSnapshot = null;
+  let tbUndoUsed = false;
+  let tbGameEnded = false;
+  let tbSubmitted = false;
+  let tbStartX = 0, tbStartY = 0;
+  let tbToastTimer = null;
+  let tbState = {};
+  try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
+  tbState.teamScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {};
+  let tbEndAt = Number(localStorage.getItem(TB_END_KEY));
+  if (!tbEndAt || !Number.isFinite(tbEndAt)) { tbEndAt = Date.now()+7*86400000; try{localStorage.setItem(TB_END_KEY,String(tbEndAt));}catch(e){} }
+  function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Team Battle save unavailable',e);}}
+  function tbMascot(id){return TB_CFG.mascots[id]||null;}
+  function tbName(id){const m=tbMascot(id);if(!m)return id;return currentLanguage==='en'?(m.en||m.name):m.name;}
+  function tbPlayerId(){return save?.playerId||'local-player';}
+  function tbPlayerName(){return (typeof playerDisplayName==='function'&&playerDisplayName())||'ผู้เล่น';}
+  function tbImg(id,type){const m=tbMascot(id);const file=m?.images?.[type];if(!file)return '';const folder=({metaa:'meta',guinzly:'guinzy',flarey:'flaery'}[id]||id);return id==='yuzumumu'?'images/'+file:'images/'+folder+'/'+file;}
+  function tbPortrait(id){if(id==='lookkhunnoo')return 'images/Team/IMG_8596.jpeg';return TB_CFG.portraits[id]||tbImg(id,'profile');}
+  function tbNewImage(id,index){return (TB_CFG.newLevels[id]||[])[index]||tbPortrait(id);}
+  function tbOrdered(team){return team.members.slice().sort((a,b)=>{const da=Date.parse(tbMascot(a)?.birthday||'')||0;const db=Date.parse(tbMascot(b)?.birthday||'')||0;return da-db;});}
+  function tbTeamScore(id){return Number(tbState.teamScores[id]||0);}
+  function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
+  function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
+  function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
+  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select')tbRenderTeams();if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();window.scrollTo(0,0);}
+  function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
+  function openGate(){if(tbUnlocked){tbEnter();return;}const modal=$tb('tbAccessGate');modal.classList.add('open');$tb('tbGateInput').value='';$tb('tbGateError').textContent='';setTimeout(()=>$tb('tbGateInput').focus(),60);}
+  function closeGate(){$tb('tbAccessGate').classList.remove('open');}
+  function checkCode(){const val=$tb('tbGateInput').value.trim();if(val!==TEAM_BATTLE_ACCESS_CODE){$tb('tbGateError').textContent='รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง';$tb('tbGateInput').value='';$tb('tbGateInput').focus();return;}tbUnlocked=true;closeGate();tbEnter();}
+  $tb('tbGateInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkCode();}if(!/[0-9]/.test(e.key)&&!['Backspace','Delete','Tab','Enter','ArrowLeft','ArrowRight'].includes(e.key)&&!(e.ctrlKey||e.metaKey))e.preventDefault();});
+  $tb('tbAccessGate').addEventListener('click',e=>{if(e.target===$tb('tbAccessGate'))closeGate();});
+  function close(){if(tbScreen==='game')tbCommitScore();$tb('bottomNav').classList.remove('hidden');tbUnlocked=false;showPage('home');}
+  function tbRenderTeams(){$tb('tbTeamGrid').innerHTML=TB_CFG.teams.map(t=>`<button type="button" class="tb-team-card" onclick="TeamBattle.choose('${t.id}')"><img src="${TB_CFG.teamCovers[t.id]}" alt="${tbEsc(t.name)}" onerror="this.style.opacity='.25'"><b>${tbEsc(t.name)}</b><small>คะแนนสะสม ${tbFmt(tbTeamScore(t.id))}</small></button>`).join('');}
+  function choose(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||null;tbSelected=null;if(tbTeam)tbShowScreen('detail');}
+  function tbRenderMvp(){const top=tbMvpRows(tbTeam.id)[0];$tb('tbMvpHero').innerHTML=`<div class="tb-crown"><svg viewBox="0 0 48 48" width="38" height="38" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 10 8 9-15 9 15 10-8-6 27H11z"/><path d="M13 35h22"/></svg></div><div class="tb-grow"><div class="tb-small" style="color:#987a43;font-weight:900">TEAM MVP · อันดับ 1</div><div class="tb-mvp-name">${top?tbEsc(top.name):'รอผู้คว้า MVP คนแรก'}</div><div class="tb-mvp-score">${top?tbFmt(top.best):'—'}</div><div class="tb-small" style="color:#987a43">คะแนนสูงสุดจากเกมเดียว</div></div>`;}
+  function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));const rank=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id)).findIndex(t=>t.id===tbTeam.id)+1;$tb('tbTeamRank').textContent=`อันดับ ${rank} จาก 8 ทีม`;
+    const members=tbOrdered(tbTeam);$tb('tbMemberGrid').innerHTML=members.map(id=>`<button type="button" class="tb-member" onclick="TeamBattle.pick('${id}')"><img src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.opacity='.22'"><b>${tbEsc(tbName(id))}</b></button>`).join('');
+    const mission=tbState.missions[tbTeam.id]||{};const done=members.filter(id=>mission[id]).length;$tb('tbMissionGrid').innerHTML=members.map(id=>`<div class="tb-mission-item ${mission[id]?'done':''}"><b>${mission[id]?'2048 ✓':'รอ 2048'}</b><div>${tbEsc(tbName(id))}</div></div>`).join('');$tb('tbMissionBar').style.width=(done/4*100)+'%';$tb('tbMissionText').textContent=`สำเร็จ ${done} / 4 ตัวละคร`;$tb('tbJokerStatus').textContent=done===4?'ปลดล็อกแล้ว':'ยังไม่ปลดล็อก';$tb('tbJokerButton').disabled=done!==4;
+  }
+  function pick(id){tbSelected=id;start(false);}
+  function tbApplyTheme(){if(!tbTeam)return;const colors=tbTeam.members.map(id=>tbMascot(id)?.color||'#9bb9d5');colors.forEach((c,i)=>document.documentElement.style.setProperty('--tb-c'+(i+1),c));}
+  function personalBest(){return Number(tbState.personalBest[tbPersonalBestKey()]||0);}
+  function start(joker){if(!tbTeam)return;if(joker&&!tbTeam.members.every(id=>tbState.missions[tbTeam.id]?.[id]))return tbShowToast('สมาชิกทั้ง 4 คนต้องทำช่อง 2048 ให้ครบก่อน');if(!joker&&!tbSelected)return tbShowToast('กรุณาเลือกหลานก่อน');tbIsJoker=joker;tbScore=0;tbHighest=0;tbBoard=Array(16).fill(0);tbUndoSnapshot=null;tbUndoUsed=false;tbGameEnded=false;tbSubmitted=false;tbApplyTheme();tbAddTile();tbAddTile();$tb('tbGameCover').src=TB_CFG.gameCovers[tbTeam.id];$tb('tbGameTeam').textContent=tbTeam.name;$tb('tbGameMascot').textContent=joker?'ลูกคุณหนู':tbName(tbSelected);$tb('tbGameOver').style.display='none';tbShowScreen('game');}
+  function tbTileImage(v){const members=tbOrdered(tbTeam);if(tbIsJoker){if(v===2)return imagePath('lookkhunnoo','student');if([4,8,16,32].includes(v))return tbImg(members[[4,8,16,32].indexOf(v)],'student');if(v===64)return 'images/Team/IMG_8607.jpeg';if([128,256,512,1024].includes(v))return tbPortrait(members[[128,256,512,1024].indexOf(v)]);if(v===2048)return 'images/Team/IMG_8608.jpeg';if(v===4096)return 'images/Team/IMG_8609.jpeg';if(v>=8192)return 'images/Team/IMG_8610.jpeg';return '';}
+    const others=members.filter(id=>id!==tbSelected);if(v===2)return tbImg(tbSelected,'student');if([4,8,16].includes(v))return tbImg(others[[4,8,16].indexOf(v)],'student');if(v===32)return tbPortrait(tbSelected);if([64,128,256].includes(v))return tbPortrait(others[[64,128,256].indexOf(v)]);if(v===512)return tbNewImage(tbSelected,0);if(v===1024)return tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);if(v>=2048)return tbNewImage(tbSelected,2)||tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);return '';}
+  function tbDraw(){if(!tbTeam)return;tbHighest=Math.max(2,...tbBoard);$tb('tbScore').textContent=tbFmt(tbScore);$tb('tbBest').textContent=tbFmt(Math.max(personalBest(),tbScore));$tb('tbTeamScore').textContent=tbFmt(tbTeamScore(tbTeam.id)+(tbSubmitted?0:tbScore));$tb('tbBoard').innerHTML=tbBoard.map(v=>{const src=v?tbTileImage(v):'';return `<div class="tb-tile ${v?'filled':''}">${src?`<img src="${src}" alt="${v}" onerror="this.style.display='none'">`:''}${v?`<span>${v}</span>`:''}</div>`;}).join('');}
+  function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;tbBoard[empty[Math.floor(Math.random()*empty.length)]]=Math.random()<.9?2:4;}
+  function tbSlide(line){const a=line.filter(Boolean),out=[];let gain=0;for(let i=0;i<a.length;i++){if(a[i]===a[i+1]){out.push(a[i]*2);gain+=a[i]*2;i++;}else out.push(a[i]);}while(out.length<4)out.push(0);return{out,gain};}
+  function tbCanMove(){if(tbBoard.includes(0))return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(c<3&&tbBoard[i]===tbBoard[i+1])return true;if(r<3&&tbBoard[i]===tbBoard[i+4])return true;}return false;}
+  function move(dir){if(tbGameEnded||tbSubmitted)return;const before=tbBoard.slice(),oldScore=tbScore;let next=Array(16).fill(0),gain=0;for(let n=0;n<4;n++){const idx=[];for(let k=0;k<4;k++){if(dir==='left')idx.push(n*4+k);if(dir==='right')idx.push(n*4+3-k);if(dir==='up')idx.push(k*4+n);if(dir==='down')idx.push((3-k)*4+n);}const result=tbSlide(idx.map(i=>tbBoard[i]));gain+=result.gain;result.out.forEach((v,j)=>next[idx[j]]=v);}if(next.every((v,i)=>v===tbBoard[i]))return;tbUndoSnapshot={board:before,score:oldScore};tbBoard=next;tbScore+=gain;tbAddTile();tbDraw();if(!tbCanMove()){tbGameEnded=true;$tb('tbGameOver').style.display='block';}}
+  function undoMove(){if(!tbUndoSnapshot||tbUndoUsed)return tbShowToast('ย้อนกลับได้ 1 ครั้งต่อเกม');tbBoard=tbUndoSnapshot.board;tbScore=tbUndoSnapshot.score;tbUndoSnapshot=null;tbUndoUsed=true;tbDraw();}
+  function restart(){if(!confirm('เริ่มเกมใหม่หรือไม่? คะแนนเกมปัจจุบันจะไม่ถูกส่งเข้าทีม'))return;start(tbIsJoker);}
+  function tbCommitScore(){if(tbSubmitted||tbScore<=0)return false;tbSubmitted=true;tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+tbScore;tbState.mvp[tbTeam.id] ||= {};const pid=tbPlayerId(),old=tbState.mvp[tbTeam.id][pid],name=tbPlayerName();if(!old)tbState.mvp[tbTeam.id][pid]={playerId:pid,name,best:tbScore,games:1,mascotId:tbIsJoker?'lookkhunnoo':tbSelected};else{old.games=(old.games||1)+1;old.name=name;if(tbScore>Number(old.best||0)){old.best=tbScore;old.mascotId=tbIsJoker?'lookkhunnoo':tbSelected;}}const key=tbPersonalBestKey();tbState.personalBest[key]=Math.max(Number(tbState.personalBest[key]||0),tbScore);if(!tbIsJoker&&tbHighest>=2048){tbState.missions[tbTeam.id] ||= {};tbState.missions[tbTeam.id][tbSelected]=true;}tbSave();return true;}
+  function backToTeam(){const saved=tbCommitScore();tbShowScreen('detail');if(saved)tbShowToast('บันทึกคะแนนเข้าทีมเรียบร้อย');}
+  function openPlayerRanking(){if(!tbTeam)return;tbShowScreen('playerRanking');}
+  function tbRenderPlayerRanking(){if(!tbTeam)return;$tb('tbPlayerRankingTitle').textContent=tbTeam.name;const rows=tbMvpRows(tbTeam.id);if(!tbSubmitted&&tbScore>0){const current=rows.find(r=>r.playerId===tbPlayerId());if(current){current.best=Math.max(Number(current.best)||0,tbScore);current.name=tbPlayerName();current.mascotId=tbIsJoker?'lookkhunnoo':tbSelected;}else rows.push({playerId:tbPlayerId(),name:tbPlayerName(),best:tbScore,mascotId:tbIsJoker?'lookkhunnoo':tbSelected,live:true});}rows.sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0));if(!rows.length){$tb('tbPlayerRanking').innerHTML='<div class="tb-empty">ยังไม่มีผู้เล่นส่งคะแนนในทีมนี้<br>เริ่มเล่นเพื่อขึ้นอันดับคนแรกได้เลย</div>';return;}$tb('tbPlayerRanking').innerHTML=rows.map((r,i)=>`<div class="tb-player-row ${i===0?'first':''}"><div class="tb-player-rank">${i+1}</div><img class="tb-player-avatar" src="${tbPortrait(r.mascotId||tbTeam.members[0])}" alt="" onerror="this.style.visibility='hidden'"><div class="tb-player-info"><b>${tbEsc(r.name||'ผู้เล่น')}</b><small>${r.live?'คะแนนจากเกมที่กำลังเล่น':'คะแนนสูงสุดในทีมนี้'}</small>${i===0?'<div class="tb-mvp-tag">MVP ของทีม</div>':''}</div><div class="tb-player-score">${tbFmt(r.best)}</div></div>`).join('');}
+  function backToGame(){tbShowScreen('game');tbDraw();}
+  function tbRenderRanking(){const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const max=Math.max(1,...sorted.map(t=>tbTeamScore(t.id)));$tb('tbRankingList').innerHTML=sorted.map((t,i)=>`<div class="tb-ranking ${i===0?'first':''}"><b style="width:25px;color:#527eac">${i+1}</b><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}"><div class="info"><b>${tbEsc(t.name)}</b><div class="score">${tbFmt(tbTeamScore(t.id))}</div><div class="tb-bar"><div style="width:${tbTeamScore(t.id)/max*100}%"></div></div></div></div>`).join('');$tb('tbRankUpdated').textContent='อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH');}
+  function openRanking(){tbShowScreen('ranking');}
+  function tbUpdateClock(){const ms=Math.max(0,tbEndAt-Date.now()),d=Math.floor(ms/86400000),h=Math.floor(ms%86400000/3600000),m=Math.floor(ms%3600000/60000),s=Math.floor(ms%60000/1000);$tb('tbDays').textContent=String(d).padStart(2,'0');$tb('tbHours').textContent=String(h).padStart(2,'0');$tb('tbMinutes').textContent=String(m).padStart(2,'0');$tb('tbSeconds').textContent=String(s).padStart(2,'0');$tb('tbEndDate').textContent=new Date(tbEndAt).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'});}
+  function animateButton(id){const el=$tb(id);el.classList.remove('character-play');void el.offsetWidth;el.classList.add('character-play');setTimeout(()=>el.classList.remove('character-play'),480);}
+  function tbOnTouchStart(e){const t=e.changedTouches[0];tbStartX=t.clientX;tbStartY=t.clientY;}
+  function tbOnTouchEnd(e){const t=e.changedTouches[0],dx=t.clientX-tbStartX,dy=t.clientY-tbStartY;if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));}
+  $tb('tbBoard').addEventListener('touchstart',tbOnTouchStart,{passive:true});$tb('tbBoard').addEventListener('touchend',tbOnTouchEnd,{passive:true});
+  window.addEventListener('keydown',e=>{if(tbScreen!=='game'||!$tb('teamPage').classList.contains('active'))return;const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(map[e.key]){e.preventDefault();move(map[e.key]);}});
+  setInterval(tbUpdateClock,1000);setInterval(()=>{if(tbScreen==='ranking'&&$tb('teamPage').classList.contains('active'))tbRenderRanking();},300000);
+  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
+  window.TeamBattle={openGate,closeGate,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,backToGame,renderRanking:tbRenderRanking,animateButton,openRanking};
+})();
+</script>
+
 </body>
 </html>
