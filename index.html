@@ -2564,6 +2564,53 @@ html[data-mode="dark"] #teamPage .tb-special-secondary,html[data-mode="dark"] #t
 }
 </style>
 
+
+<style id="room-battle-v14-solo-parity">
+/* Mirror the single-player game's actual movement values. */
+#teamPage #tbGameScreen #tbBoard{touch-action:none!important;-webkit-user-select:none!important;user-select:none!important;overscroll-behavior:contain!important}
+#teamPage #tbGameScreen #tbBoard .tb-piece{
+  transition:transform 110ms cubic-bezier(.2,.65,.3,1)!important;
+  will-change:transform!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;
+  animation:none!important;opacity:1!important;filter:none!important;
+}
+#teamPage #tbGameScreen #tbBoard.tb-no-motion .tb-piece,
+#teamPage #tbGameScreen #tbBoard .tb-piece.tb-no-motion{transition:none!important}
+#teamPage #tbGameScreen #tbBoard .tb-piece img,
+#teamPage #tbGameScreen #tbBoard .tb-piece span{animation:none!important;transition:none!important;opacity:1!important;filter:none!important}
+#teamPage #tbGameScreen #tbBoard .tb-piece{transform:translate3d(var(--tb-tile-x,0px),var(--tb-tile-y,0px),0)!important}
+#teamPage #tbGameScreen #tbGameOver{display:none!important}
+/* Compact awards: keep the podium hierarchy without making the ranking page oversized. */
+#teamPage #tbRankingScreen .tb-top{margin:3px 0 9px!important}
+#teamPage #tbRankingScreen .tb-title{font-size:21px!important}
+#teamPage #tbRankingScreen .tb-podium{gap:7px!important}
+#teamPage #tbRankingScreen .tb-podium-card{padding:7px 9px!important;border-radius:15px!important;gap:3px!important;box-shadow:0 3px 0 #e5eaf0!important}
+#teamPage #tbRankingScreen .tb-podium-card.rank-1{max-width:82%!important;padding:8px 11px 9px!important}
+#teamPage #tbRankingScreen .tb-podium-award{font-size:8px!important;gap:5px!important}
+#teamPage #tbRankingScreen .tb-podium-award svg{width:21px!important;height:21px!important;flex-basis:21px!important}
+#teamPage #tbRankingScreen .tb-podium-card.rank-1 .tb-podium-award svg{width:29px!important;height:29px!important;flex-basis:29px!important}
+#teamPage #tbRankingScreen .tb-podium-cover{height:65px!important;border-radius:9px!important}
+#teamPage #tbRankingScreen .tb-podium-card.rank-1 .tb-podium-cover{height:100px!important;border-radius:11px!important}
+#teamPage #tbRankingScreen .tb-podium-room{font-size:13px!important}
+#teamPage #tbRankingScreen .tb-podium-card.rank-1 .tb-podium-room{font-size:16px!important}
+#teamPage #tbRankingScreen .tb-podium-score{font-size:15px!important}
+#teamPage #tbRankingScreen .tb-podium-card.rank-1 .tb-podium-score{font-size:20px!important}
+#teamPage #tbRankingScreen .tb-podium-reward{font-size:8px!important;padding:3px 8px!important}
+#teamPage #tbRankingScreen .tb-ranking-heading{margin:8px 2px 6px!important;font-size:10px!important}
+#teamPage .tb-report-modal{padding:10px!important}
+#teamPage .tb-report-sheet{width:min(100%,440px)!important;max-height:92dvh!important;padding:10px!important;border-radius:17px!important}
+#teamPage .tb-report-heading{padding:2px 3px 8px!important;font-size:14px!important}
+#teamPage #tbRoomReportPreview canvas{max-height:65dvh;object-fit:contain}
+#teamPage .tb-report-actions{grid-template-columns:1fr 1fr!important;gap:7px!important;margin-top:9px!important}
+#teamPage .tb-report-actions #tbShareRoomReportBtn{grid-column:1/-1!important}
+#teamPage .tb-report-actions button{padding:10px 9px!important;font-size:13px!important}
+#teamPage #tbReportFireworksCanvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#teamPage .tb-report-sheet{z-index:2;position:relative}
+#teamPage .tb-report-congrats{margin:0 0 8px;padding:9px 11px;border-radius:12px;background:linear-gradient(100deg,#fff0c9,#f8e8f1,#e8f2ff);color:#92713c;text-align:center;font-size:12px;font-weight:900}
+#teamPage .tb-report-congrats[hidden]{display:none!important}
+html[data-mode="dark"] #teamPage .tb-report-congrats{background:#4a4132;color:#f4d891}
+@media(prefers-reduced-motion:reduce){#teamPage #tbGameScreen #tbBoard .tb-piece{transition:none!important}}
+</style>
+
 </head>
 
 <body>
@@ -2913,7 +2960,7 @@ html[data-mode="dark"] #teamPage .tb-special-secondary,html[data-mode="dark"] #t
           <span>อันดับคะแนนในห้อง</span>
         </button>
       </div>
-      <div id="tbGameOver" class="tb-gameover"><b style="color:#527eac">หมดช่องให้เลื่อนแล้ว!</b><div class="tb-small tb-muted" style="margin:7px 0 12px">ส่งคะแนนเพื่อสะสมให้ห้องของคุณ</div><button class="tb-primary" onclick="TeamBattle.backToTeam()">รับใบเกรดและกลับห้อง</button></div>
+      <div id="tbGameOver" hidden aria-hidden="true"></div>
     </div>
 
     <div id="tbRankingScreen" class="tb-screen">
@@ -2945,13 +2992,16 @@ html[data-mode="dark"] #teamPage .tb-special-secondary,html[data-mode="dark"] #t
     </div>
   </div>
   <div id="tbRoomReportModal" class="tb-special-modal tb-report-modal" aria-hidden="true">
+    <canvas id="tbReportFireworksCanvas" aria-hidden="true"></canvas>
     <div class="tb-report-sheet">
-      <div class="tb-report-heading"><b>ใบเกรดประจำห้อง</b><button type="button" onclick="TeamBattle.closeRoomReport()" aria-label="ปิด">×</button></div>
+      <div class="tb-report-heading"><b>สรุปผลการแข่งขันห้อง</b><button type="button" onclick="TeamBattle.backToRoomFromReport()" aria-label="ปิด">×</button></div>
+      <div id="tbRoomReportCongrats" class="tb-report-congrats" hidden>ยินดีด้วย! คุณได้รับ MVP ประจำห้อง</div>
       <div id="tbRoomReportLoading">กำลังจัดทำใบเกรด…</div>
       <div id="tbRoomReportPreview"></div>
       <div class="tb-report-actions">
         <button type="button" id="tbShareRoomReportBtn" onclick="TeamBattle.shareRoomReport()" disabled>แชร์ใบเกรด</button>
-        <button type="button" onclick="TeamBattle.closeRoomReport()">ปิด</button>
+        <button type="button" onclick="TeamBattle.playAgainFromReport()">เล่นใหม่</button>
+        <button type="button" onclick="TeamBattle.backToRoomFromReport()">กลับหน้าห้อง</button>
       </div>
       <div id="tbRoomReportStatus" role="status"></div>
     </div>
@@ -8490,7 +8540,14 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbMergeCount = 0;
   let tbHadDouble256 = false;
   let tbHadDouble512 = false;
+  const TB_SLIDE_MS = 110;
+  const TB_MAX_QUEUE = 2;
   let tbAnimating = false;
+  let tbMoveQueue = [];
+  let tbQueueFrame = null;
+  let tbGameSession = 0;
+  let tbMergeGhosts = new Map();
+  let tbFinishHandled = false;
   let tbAnimationTimer = null;
   let tbGameEnded = false;
   let tbSubmitted = false;
@@ -8708,8 +8765,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(!tbTeam)return;
     if(!joker&&!tbSelected)return tbShowToast('กรุณาเลือกหลานก่อน');
     if(joker&&!tbJokerUnlocked(tbTeam.id))return tbShowToast('ลูกคุณหนูยังล็อกอยู่ · ต้องทำภารกิจให้ครบทั้ง 4 หลานวันนี้');
-    tbIsJoker=!!joker;
-    tbAnimating=false;clearTimeout(tbAnimationTimer);
+    tbClearMoveQueue();tbGameSession++;tbMergeGhosts.clear();
+    tbAnimating=false;tbFinishHandled=false;
     let resumed=false;
     if(!forceNew)resumed=tbRestoreSession(!!joker);
     if(!resumed){
@@ -8723,10 +8780,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbApplyTheme();
     $tb('tbGameCover').src=TB_CFG.gameCovers[tbTeam.id]||TB_CFG.teamCovers[tbTeam.id];
     $tb('tbGameCover').alt=tbTeam.name+' · รูปปกห้อง';
-    $tb('tbGameOver').style.display=tbGameEnded?'block':'none';
+    $tb('tbGameOver').style.display='none';
     $tb('tbBoard').innerHTML='';
     tbShowScreen('game');
     tbPersistSession();
+    if(tbGameEnded)setTimeout(tbFinishGame,0);
   }
   function tbTileImage(v){const members=tbOrdered(tbTeam);if(tbIsJoker){if(v===2)return imagePath('lookkhunnoo','student');if([4,8,16,32].includes(v))return tbImg(members[[4,8,16,32].indexOf(v)],'student');if(v===64)return 'images/Team/IMG_8607.jpeg';if([128,256,512,1024].includes(v))return tbPortrait(members[[128,256,512,1024].indexOf(v)]);if(v===2048)return 'images/Team/IMG_8608.jpeg';if(v===4096)return 'images/Team/IMG_8609.jpeg';if(v>=8192)return 'images/Team/IMG_8610.jpeg';return '';}
     const others=members.filter(id=>id!==tbSelected);if(v===2)return tbImg(tbSelected,'student');if([4,8,16].includes(v))return tbImg(others[[4,8,16].indexOf(v)],'student');if(v===32)return tbNew1(tbSelected);if([64,128,256].includes(v))return tbPortrait(others[[64,128,256].indexOf(v)]);if(v===512)return tbNewImage(tbSelected,0);if(v===1024)return tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);if(v>=2048)return tbNewImage(tbSelected,2)||tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);return '';}
@@ -8746,72 +8804,106 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
 
     const gap=parseFloat(getComputedStyle(boardEl).gap)||7;
-    const width=layer.clientWidth||boardEl.clientWidth-24;
-    const height=layer.clientHeight||Math.max(1,boardEl.clientHeight-24);
+    const width=layer.clientWidth||boardEl.clientWidth-18;
+    const height=layer.clientHeight||Math.max(1,boardEl.clientHeight-18);
     const cellW=(width-gap*3)/4;
     const cellH=(height-gap*3)/4;
-    const alive=new Set(tbTileIds.filter(Boolean).map(String));
+    const alive=new Set([...tbTileIds.filter(Boolean).map(String),...tbMergeGhosts.keys()]);
+    Array.from(layer.children).forEach(el=>{if(!alive.has(el.dataset.tileId))el.remove();});
 
-    Array.from(layer.children).forEach(el=>{
-      if(!alive.has(el.dataset.tileId))el.remove();
-    });
+    if(!animate)boardEl.classList.add('tb-no-motion');
+    else boardEl.classList.remove('tb-no-motion');
 
     tbBoard.forEach((value,index)=>{
       if(!value)return;
       const id=String(tbTileIds[index]||`tile-${index}-${value}`);
       let piece=layer.querySelector(`[data-tile-id="${id}"]`);
       const src=tbTileImage(value);
+      const row=Math.floor(index/4),col=index%4;
+      const x=col*(cellW+gap),y=row*(cellH+gap);
       if(!piece){
         piece=document.createElement('div');
-        piece.className='tb-piece';
+        piece.className='tb-piece tb-no-motion';
         piece.dataset.tileId=id;
         const img=document.createElement('img');
         img.alt=String(value);img.loading='eager';img.decoding='async';img.draggable=false;
         img.onerror=()=>{img.style.visibility='hidden';};
         if(src){img.src=src;piece.dataset.imageSrc=src;}
-        const number=document.createElement('span');
-        number.textContent=String(value);
+        const number=document.createElement('span');number.textContent=String(value);
         piece.append(img,number);
-        piece.style.transition='none';
+        piece.style.width=`${cellW}px`;piece.style.height=`${cellH}px`;
+        piece.style.setProperty('--tb-tile-x',`${x}px`);piece.style.setProperty('--tb-tile-y',`${y}px`);
         layer.appendChild(piece);
+        requestAnimationFrame(()=>{if(piece.isConnected)piece.classList.remove('tb-no-motion');});
       }else{
-        const number=piece.querySelector('span');
-        if(number)number.textContent=String(value);
+        const number=piece.querySelector('span');if(number&&!animate)number.textContent=String(value);
         const img=piece.querySelector('img');
-        if(img && src && piece.dataset.imageSrc!==src){
-          // Preload the replacement image first; keep the old image visible until ready.
-          const preload=new Image();
-          preload.onload=()=>{
-            if(!piece.isConnected || piece.dataset.tileId!==id || Number(tbBoard[index])!==value)return;
+        if(img&&src&&piece.dataset.imageSrc!==src){
+          if(piece.dataset.pendingImageSrc===src&&piece.dataset.pendingImageLoaded==='1'&&!animate){
             img.src=src;img.style.visibility='visible';piece.dataset.imageSrc=src;
-          };
-          preload.onerror=()=>{};
-          preload.src=src;
+            delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;
+          }else if(piece.dataset.pendingImageSrc!==src){
+            piece.dataset.pendingImageSrc=src;delete piece.dataset.pendingImageLoaded;
+            const preload=new Image();
+            preload.onload=()=>{
+              const currentIndex=tbTileIds.findIndex(tileId=>String(tileId)===id);
+              if(!piece.isConnected||piece.dataset.tileId!==id||currentIndex<0||Number(tbBoard[currentIndex])!==value)return;
+              piece.dataset.pendingImageLoaded='1';
+              if(!tbAnimating){img.src=src;img.style.visibility='visible';piece.dataset.imageSrc=src;delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}
+            };
+            preload.onerror=()=>{if(piece.dataset.pendingImageSrc===src){delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}};
+            preload.src=src;
+          }
         }
+        piece.style.width=`${cellW}px`;piece.style.height=`${cellH}px`;
+        piece.style.setProperty('--tb-tile-x',`${x}px`);piece.style.setProperty('--tb-tile-y',`${y}px`);
       }
-      const row=Math.floor(index/4),col=index%4;
-      piece.style.width=`${cellW}px`;
-      piece.style.height=`${cellH}px`;
-      piece.style.setProperty('--tb-tile-x',`${col*(cellW+gap)}px`);piece.style.setProperty('--tb-tile-y',`${row*(cellH+gap)}px`);
-      if(animate)piece.style.transition='transform 145ms cubic-bezier(.2,.75,.25,1)';
-      else piece.style.transition='none';
+    });
+
+    // The second tile in a merge is kept until both tiles have slid into the same cell.
+    tbMergeGhosts.forEach((target,id)=>{
+      const piece=layer.querySelector(`[data-tile-id="${id}"]`);if(!piece)return;
+      const row=Math.floor(target/4),col=target%4;
+      piece.style.width=`${cellW}px`;piece.style.height=`${cellH}px`;
+      piece.style.setProperty('--tb-tile-x',`${col*(cellW+gap)}px`);
+      piece.style.setProperty('--tb-tile-y',`${row*(cellH+gap)}px`);
     });
 
     tbAnimating=!!animate;
-    clearTimeout(tbAnimationTimer);
-    if(animate){
-      tbAnimationTimer=setTimeout(()=>{tbAnimating=false;},155);
-    }
+    if(!animate)requestAnimationFrame(()=>boardEl.classList.remove('tb-no-motion'));
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;tbTileIds[index]=`tb-${tbNextTileId++}`;return index;}
   function tbSlide(line){const a=line.filter(Boolean),out=[];let gain=0,merges=0;for(let i=0;i<a.length;i++){if(a[i]===a[i+1]){out.push(a[i]*2);gain+=a[i]*2;merges++;i++;}else out.push(a[i]);}while(out.length<4)out.push(0);return{out,gain,merges};}
   function tbCanMove(){if(tbBoard.includes(0))return true;for(let r=0;r<4;r++)for(let c=0;c<4;c++){const i=r*4+c;if(c<3&&tbBoard[i]===tbBoard[i+1])return true;if(r<3&&tbBoard[i]===tbBoard[i+4])return true;}return false;}
-  function move(dir){
-    if(tbGameEnded||tbSubmitted||tbAnimating)return;
-    const before=tbBoard.slice(),beforeIds=tbTileIds.slice();
-    const oldScore=tbScore;
+  function tbWait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
+  function tbClearMoveQueue(){
+    tbMoveQueue.length=0;
+    if(tbQueueFrame!==null){cancelAnimationFrame(tbQueueFrame);tbQueueFrame=null;}
+  }
+  function tbProcessMoveQueue(){
+    if(tbAnimating||tbQueueFrame!==null)return;
+    if(tbScreen!=='game'||tbGameEnded||tbSubmitted||!$tb('teamPage').classList.contains('active')){tbClearMoveQueue();return;}
+    if(!tbMoveQueue.length)return;
+    const session=tbGameSession;
+    tbQueueFrame=requestAnimationFrame(()=>{
+      tbQueueFrame=null;
+      if(session!==tbGameSession)return;
+      const next=tbMoveQueue.shift();
+      if(next)requestMove(next);
+    });
+  }
+  function requestMove(direction){
+    if(tbScreen!=='game'||tbGameEnded||tbSubmitted||!$tb('teamPage').classList.contains('active'))return;
+    if(tbAnimating){if(tbMoveQueue.length<TB_MAX_QUEUE)tbMoveQueue.push(direction);return;}
+    performMove(direction);
+  }
+  async function performMove(dir){
+    if(tbAnimating||tbGameEnded||tbSubmitted)return;
+    const session=tbGameSession;
+    const before=tbBoard.slice(),beforeIds=tbTileIds.slice(),oldScore=tbScore;
     let next=Array(16).fill(0),nextIds=Array(16).fill(null),gain=0,merges=0;
+    const mergeGhosts=[];
     for(let n=0;n<4;n++){
       const idx=[];
       for(let k=0;k<4;k++){
@@ -8823,18 +8915,23 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const items=idx.map(i=>({value:tbBoard[i],id:tbTileIds[i]})).filter(x=>x.value);
       const out=[];
       for(let j=0;j<items.length;j++){
-        if(items[j+1] && items[j].value===items[j+1].value){
+        if(items[j+1]&&items[j].value===items[j+1].value){
           const value=items[j].value*2;
           out.push({value,id:items[j].id});
-          gain+=value;merges++;j++;
+          gain+=value;merges++;
+          if(items[j+1].id)mergeGhosts.push({id:String(items[j+1].id),target:idx[out.length-1]});
+          j++;
         }else out.push(items[j]);
       }
       while(out.length<4)out.push(null);
-      out.forEach((item,j)=>{
-        if(item){next[idx[j]]=item.value;nextIds[idx[j]]=item.id;}
-      });
+      out.forEach((item,j)=>{if(item){next[idx[j]]=item.value;nextIds[idx[j]]=item.id;}});
     }
-    if(next.every((v,i)=>v===tbBoard[i]))return;
+    if(next.every((v,i)=>v===tbBoard[i])){
+      if(!tbCanMove())await tbFinishGame();
+      tbProcessMoveQueue();
+      return;
+    }
+
     tbUndoHistory.push({
       board:before,tileIds:beforeIds,score:oldScore,moveCount:tbMoveCount,
       mergeCount:tbMergeCount,highest:tbHighest,hadDouble256:tbHadDouble256,hadDouble512:tbHadDouble512
@@ -8843,22 +8940,34 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbMoveCount++;tbMergeCount+=merges;
     tbBoard=next;tbTileIds=nextIds;
     tbScore+=tbIsJoker?Math.round(gain*1.5):gain;
+    tbMergeGhosts=new Map(mergeGhosts.map(x=>[x.id,x.target]));
     tbAddTile();
     tbHighest=Math.max(tbHighest,...tbBoard);
     tbHadDouble256=tbHadDouble256||tbBoard.filter(v=>v===256).length>=2;
     tbHadDouble512=tbHadDouble512||tbBoard.filter(v=>v===512).length>=2;
     tbDraw(true);
     tbPersistSession();
+
+    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    await tbWait(reducedMotion?0:TB_SLIDE_MS);
+    if(session!==tbGameSession)return;
+
+    tbMergeGhosts.clear();
+    tbAnimating=false;
+    tbDraw(false);
+    tbPersistSession();
+
     if(!tbCanMove()){
-      tbGameEnded=true;
-      $tb('tbGameOver').style.display='block';
-      tbPersistSession();
+      await tbFinishGame();
+      return;
     }
+    tbProcessMoveQueue();
   }
   function undoMove(){
     if(tbAnimating)return;
     if(tbUndoUsed>=5)return tbShowToast('ใช้สิทธิ์ย้อนกลับครบ 5 ครั้งแล้ว');
     if(!tbUndoHistory.length)return tbShowToast('ไม่มีตาที่สามารถย้อนกลับได้');
+    tbClearMoveQueue();tbGameSession++;tbMergeGhosts.clear();
     const previous=tbUndoHistory.pop();
     tbBoard=previous.board.slice();
     tbTileIds=(previous.tileIds||Array(16).fill(null)).slice();
@@ -8871,11 +8980,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbUndoUsed++;
     tbGameEnded=false;
     $tb('tbGameOver').style.display='none';
-    tbDraw(true);
+    tbDraw(false);
     tbPersistSession();
     tbShowToast(`ย้อนกลับแล้ว · เหลือสิทธิ์ ${5-tbUndoUsed} ครั้ง`);
   }
-  function restart(){if(!confirm('เริ่มเกมใหม่หรือไม่? คะแนนที่เล่นได้แล้วจะยังสะสมให้ห้อง จากนั้นจะเริ่มกระดานใหม่'))return;tbCommitPartialScore();tbClearSession();start(tbIsJoker,true);}
+  function restart(){if(tbAnimating)return;if(!confirm('เริ่มเกมใหม่หรือไม่? คะแนนที่เล่นได้แล้วจะยังสะสมให้ห้อง จากนั้นจะเริ่มกระดานใหม่'))return;tbClearMoveQueue();tbGameSession++;tbCommitPartialScore();tbClearSession();start(tbIsJoker,true);}
   function tbAddMascotScore(roomId,mascotId,delta){
     if(!roomId||!mascotId||delta<=0)return;
     tbState.teamMascotScores ||= {};
@@ -8962,17 +9071,21 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbLastRoomReport=report;
     return {report,wonMvp,missionCompleted,previousMvp:oldTop?.playerId||null};
   }
+  async function tbFinishGame(){
+    if(tbFinishHandled||tbSubmitted)return;
+    tbFinishHandled=true;tbGameEnded=true;tbClearMoveQueue();
+    const result=tbCommitScore();
+    const report=result?.report||tbBuildRoomReport({
+      playerId:tbPlayerId(),playerName:tbPlayerName(),profileAvatar:save?.avatarMascot||'polcasan',
+      playedMascot:tbIsJoker?'lookkhunnoo':tbSelected,score:tbScore,highest:tbHighest
+    });
+    $tb('tbGameOver').style.display='none';
+    await tbOpenRoomReport(report,{wonMvp:!!result?.wonMvp});
+  }
   function backToTeam(){
-    if(tbGameEnded){
-      const result=tbCommitScore();
-      tbClearSession();
-      tbShowScreen('detail');
-      if(result?.wonMvp)tbShowMvpCelebration(result.report);
-      else if(result?.report)tbOpenRoomReport(result.report);
-    }else{
-      tbCommitPartialScore();
-      tbShowScreen('detail');
-    }
+    if(tbAnimating){tbShowToast('กำลังเลื่อนภาพ รอสักครู่นะคะ');return;}
+    if(tbGameEnded){if(tbRoomReportView){tbShowScreen('game');return;}tbFinishGame();return;}
+    tbCommitPartialScore();tbClearMoveQueue();tbGameSession++;tbShowScreen('detail');
   }
   function openPlayerRanking(){if(!tbTeam)return;tbPlayerRankingReturn='game';tbShowScreen('playerRanking');}
   function tbRenderPlayerRanking(){
@@ -9033,26 +9146,34 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
   function animateButton(id){return; /* Room Battle controls intentionally do not blink or animate on press. */}
   let tbPointerStart=null;
+  function tbHandleSwipe(e,threshold){
+    if(!tbPointerStart||tbPointerStart.id!==e.pointerId||tbPointerStart.fired)return;
+    const dx=e.clientX-tbPointerStart.x,dy=e.clientY-tbPointerStart.y;
+    if(Math.max(Math.abs(dx),Math.abs(dy))<threshold)return;
+    tbPointerStart.fired=true;
+    requestMove(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
+  }
   function tbOnPointerDown(e){
+    if(!e.isPrimary)return;
     if(e.pointerType==='mouse'&&e.button!==0)return;
-    if(tbScreen!=='game'||tbAnimating||tbGameEnded)return;
-    tbPointerStart={id:e.pointerId,x:e.clientX,y:e.clientY};
+    if(tbScreen!=='game'||tbGameEnded||tbSubmitted||$tb('tbRoomReportModal').classList.contains('open')||$tb('tbMvpCelebrate').classList.contains('open'))return;
+    tbPointerStart={id:e.pointerId,x:e.clientX,y:e.clientY,fired:false};
     try{$tb('tbBoard').setPointerCapture(e.pointerId);}catch(_){}
   }
-  function tbOnPointerUp(e){
-    if(!tbPointerStart||tbPointerStart.id!==e.pointerId)return;
-    const dx=e.clientX-tbPointerStart.x,dy=e.clientY-tbPointerStart.y;
-    tbPointerStart=null;
-    if(tbAnimating||Math.max(Math.abs(dx),Math.abs(dy))<20)return;
-    if(e.cancelable)e.preventDefault();
-    move(Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up'));
-  }
+  function tbOnPointerMove(e){tbHandleSwipe(e,23);}
+  function tbOnPointerUp(e){tbHandleSwipe(e,16);if(tbPointerStart?.id===e.pointerId)tbPointerStart=null;}
   function tbOnPointerCancel(){tbPointerStart=null;}
   const tbBoardInput=$tb('tbBoard');
   tbBoardInput.addEventListener('pointerdown',tbOnPointerDown,{passive:true});
-  tbBoardInput.addEventListener('pointerup',tbOnPointerUp,{passive:false});
+  tbBoardInput.addEventListener('pointermove',tbOnPointerMove,{passive:true});
+  tbBoardInput.addEventListener('pointerup',tbOnPointerUp,{passive:true});
   tbBoardInput.addEventListener('pointercancel',tbOnPointerCancel,{passive:true});
-  window.addEventListener('keydown',e=>{if(tbScreen!=='game'||!$tb('teamPage').classList.contains('active')||tbAnimating||e.target?.matches('input,textarea,select'))return;const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(map[e.key]){e.preventDefault();move(map[e.key]);}});
+  tbBoardInput.addEventListener('lostpointercapture',tbOnPointerCancel,{passive:true});
+  window.addEventListener('keydown',e=>{
+    if(tbScreen!=='game'||!$tb('teamPage').classList.contains('active')||$tb('tbRoomReportModal').classList.contains('open')||e.target?.matches('input,textarea,select'))return;
+    const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
+    if(map[e.key]){e.preventDefault();if(e.repeat&&tbAnimating)return;requestMove(map[e.key]);}
+  });
   tbRenderSelectRanking();
   setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},300000);
   window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
@@ -9110,19 +9231,31 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     c.fillStyle='#8192a7';c.textAlign='center';c.font='700 22px Srinakharinwirot, sans-serif';c.fillText(new Date(data.date).toLocaleDateString('th-TH'),300,1350);c.font='700 20px Srinakharinwirot, sans-serif';c.fillText('mascot2048.pages.dev',300,1390);
     return canvas;
   }
-  async function tbOpenRoomReport(data=tbLastRoomReport){
+  async function tbOpenRoomReport(data=tbLastRoomReport,options={}){
     if(!data)return;
     const modal=$tb('tbRoomReportModal'),preview=$tb('tbRoomReportPreview'),loading=$tb('tbRoomReportLoading'),share=$tb('tbShareRoomReportBtn');
+    const congrats=$tb('tbRoomReportCongrats');
     modal.classList.add('open');modal.setAttribute('aria-hidden','false');preview.replaceChildren();loading.hidden=false;share.disabled=true;$tb('tbRoomReportStatus').textContent='';
+    congrats.hidden=!options.wonMvp;
+    if(options.wonMvp)congrats.textContent=`ยินดีด้วย ${data.playerName||'คุณยาย'}! คว้า MVP ประจำ${data.roomName}แล้ว`;
     try{
       const canvas=await tbMakeRoomReportCanvas(data);
+      if(!$tb('tbRoomReportModal').classList.contains('open'))return;
       preview.append(canvas);loading.hidden=true;
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       tbRoomReportView={canvas,blob,data};share.disabled=!blob;
+      if(options.wonMvp)tbRunFireworks('tbReportFireworksCanvas','tbRoomReportModal');
     }catch(e){loading.textContent='ไม่สามารถสร้างใบเกรดได้ กรุณาลองอีกครั้ง';}
   }
   function tbCloseRoomReport(){
-    $tb('tbRoomReportModal').classList.remove('open');$tb('tbRoomReportModal').setAttribute('aria-hidden','true');tbRoomReportView=null;
+    const modal=$tb('tbRoomReportModal');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');
+    cancelAnimationFrame(tbFireworksFrame);tbRoomReportView=null;
+  }
+  function tbPlayAgainFromReport(){
+    const joker=tbIsJoker;tbCloseRoomReport();tbFinishHandled=false;start(joker,true);
+  }
+  function tbBackToRoomFromReport(){
+    tbCloseRoomReport();tbClearMoveQueue();tbGameSession++;tbShowScreen('detail');
   }
   async function tbShareRoomReport(){
     const blob=tbRoomReportView?.blob;if(!blob)return;
@@ -9132,22 +9265,22 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }catch(e){if(e.name==='AbortError')return;}
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=file.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
   }
-  function tbRunFireworks(){
-    const canvas=$tb('tbFireworksCanvas');if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  function tbRunFireworks(canvasId='tbFireworksCanvas',modalId='tbMvpCelebrate'){
+    const canvas=$tb(canvasId);if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
     cancelAnimationFrame(tbFireworksFrame);
     const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,dpr=Math.min(devicePixelRatio||1,2);
     canvas.width=w*dpr;canvas.height=h*dpr;const c=canvas.getContext('2d');if(!c)return;c.scale(dpr,dpr);
     const colors=['#f2c96f','#93c8ed','#e8a3bd','#b4a1e8','#ffffff','#a8d6b2'];
     const particles=[];
     for(const center of [{x:w*.2,y:h*.24},{x:w*.8,y:h*.2},{x:w*.5,y:h*.12},{x:w*.32,y:h*.4},{x:w*.7,y:h*.42}]){
-      for(let i=0;i<34;i++){const a=Math.PI*2*i/34+Math.random()*.08,s=1.2+Math.random()*3.1;particles.push({x:center.x,y:center.y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:55+Math.random()*25,max:80,r:1.5+Math.random()*2.2,color:colors[Math.floor(Math.random()*colors.length)]});}
+      for(let i=0;i<34;i++){const a=Math.PI*2*i/34+Math.random()*.08,speed=1.2+Math.random()*3.1;particles.push({x:center.x,y:center.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,life:55+Math.random()*25,max:80,r:1.5+Math.random()*2.2,color:colors[Math.floor(Math.random()*colors.length)]});}
     }
     let frame=0;
     function draw(){
       c.clearRect(0,0,w,h);
       for(const p of particles){if(p.life<=0)continue;p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.vx*=.992;p.life--;c.globalAlpha=Math.max(0,p.life/p.max);c.fillStyle=p.color;c.beginPath();c.arc(p.x,p.y,p.r,0,Math.PI*2);c.fill();}
       c.globalAlpha=1;frame++;
-      if(frame<82&&$tb('tbMvpCelebrate').classList.contains('open'))tbFireworksFrame=requestAnimationFrame(draw);
+      if(frame<82&&$tb(modalId).classList.contains('open'))tbFireworksFrame=requestAnimationFrame(draw);
       else c.clearRect(0,0,w,h);
     }
     tbFireworksFrame=requestAnimationFrame(draw);
@@ -9157,15 +9290,24 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     $tb('tbMvpCelebrateTitle').textContent=`ยินดีด้วย ${data.playerName}!`;
     $tb('tbMvpCelebrateText').textContent=`คุณคว้า MVP ประจำ${data.roomName}แล้ว`;
     $tb('tbMvpCelebrateScore').textContent=`คะแนนสูงสุด ${tbFmt(data.score)} คะแนน`;
-    modal.classList.add('open');modal.setAttribute('aria-hidden','false');tbRunFireworks();
+    modal.classList.add('open');modal.setAttribute('aria-hidden','false');tbRunFireworks('tbFireworksCanvas','tbMvpCelebrate');
   }
   function tbCloseMvpCelebration(){
     const modal=$tb('tbMvpCelebrate');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');cancelAnimationFrame(tbFireworksFrame);
   }
   function tbOpenRoomReportFromMvp(){tbCloseMvpCelebration();tbOpenRoomReport();}
-  window.TeamBattle={openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking};
+  window.TeamBattle={openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking};
 })();
 </script>
 
+
+<style id="room-battle-v14-final-cascade">
+/* Match solo game's exact slide duration and easing after all legacy style blocks. */
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece{transition:transform 110ms cubic-bezier(.2,.65,.3,1)!important;will-change:transform!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important;transform:translate3d(var(--tb-tile-x,0px),var(--tb-tile-y,0px),0)!important}
+#teamPage #tbGameScreen #tbBoard.tb-no-motion>.tb-piece-layer>.tb-piece,
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece.tb-no-motion{transition:none!important}
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece img,
+#teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece span{transition:none!important;animation:none!important;opacity:1!important;filter:none!important}
+</style>
 </body>
 </html>
