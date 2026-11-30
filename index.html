@@ -9198,37 +9198,92 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     await document.fonts?.ready;
     const mascot=tbMascot(data.playedMascot),accent=mascot?.color||'#91bce5',ink='#263b51';
     const [roomImg,profileImg,mascotImg]=await Promise.all([
-      tbLoadImage(data.roomCover),tbLoadImage(imagePath(data.profileAvatar||'polcasan','profile')),tbLoadImage(tbPortrait(data.playedMascot))
+      tbLoadImage(data.roomCover),
+      tbLoadImage(imagePath(data.profileAvatar||'polcasan','profile')),
+      tbLoadImage(tbPortrait(data.playedMascot))
     ]);
-    const bg=c.createLinearGradient(0,0,1080,1500);bg.addColorStop(0,'#fffdf8');bg.addColorStop(.55,'#f4f8fc');bg.addColorStop(1,'#fff4ed');c.fillStyle=bg;c.fillRect(0,0,1080,1500);
-    c.fillStyle=accent;c.fillRect(0,0,1080,24);c.strokeStyle=accent;c.lineWidth=4;c.strokeRect(30,30,1020,1440);
-    c.textAlign='center';c.textBaseline='middle';
-    c.fillStyle='#7c91a9';c.font='700 25px Srinakharinwirot, sans-serif';c.fillText('MY LITTLE GRANDKID 2048',540,85);
-    c.fillStyle=ink;c.font='900 52px Srinakharinwirot, sans-serif';c.fillText('ใบเกรดการแข่งขันประจำห้อง',540,150);
-    c.fillStyle='#7c91a9';c.font='700 24px Srinakharinwirot, sans-serif';c.fillText('ROOM BATTLE REPORT CARD',540,198);
-    tbRoundRect(c,75,235,930,250,26,'#ffffff','#e3eaf1');tbDrawCover(c,roomImg,88,248,904,224,18);
-    c.fillStyle='#ffffff';c.globalAlpha=.9;tbRoundRect(c,110,405,860,58,16,'#ffffff',null);c.globalAlpha=1;
-    c.fillStyle=ink;c.font='900 32px Srinakharinwirot, sans-serif';c.fillText(data.roomName,540,435);
-    tbRoundRect(c,80,520,440,245,24,'#ffffff','#e4eaf0');tbRoundRect(c,560,520,440,245,24,'#ffffff','#e4eaf0');
-    if(profileImg)tbDrawCover(c,profileImg,123,553,164,164,82);
-    if(mascotImg)tbDrawCover(c,mascotImg,600,553,164,164,22);
-    c.fillStyle=ink;c.font='800 29px Srinakharinwirot, sans-serif';c.textAlign='left';c.fillText('คุณยาย / ผู้เล่น',315,595);c.font='900 31px Srinakharinwirot, sans-serif';c.fillText(data.playerName||'ผู้เล่น',315,648);
-    c.textAlign='left';c.font='800 29px Srinakharinwirot, sans-serif';c.fillText('หลานที่เล่น',790,595);c.font='900 31px Srinakharinwirot, sans-serif';c.fillText(tbName(data.playedMascot),790,648);
-    c.textAlign='center';c.fillStyle='#8a9bb0';c.font='700 23px Srinakharinwirot, sans-serif';c.fillText('คะแนนที่ทำได้',540,825);
-    c.fillStyle=ink;c.font='900 82px Srinakharinwirot, sans-serif';c.fillText(tbFmt(data.score),540,915);
-    c.fillStyle='#8a9bb0';c.font='700 23px Srinakharinwirot, sans-serif';c.fillText('คะแนนสะสมจากเกมนี้',540,968);
-    const boxes=[
-      {x:120,title:'อันดับห้องเรียน',rank:data.roomRank,sub:'จากทั้งหมด 8 ห้อง'},
-      {x:660,title:'อันดับหลานในห้อง',rank:data.mascotRank,sub:'คะแนนสะสมของหลาน'}
-    ];
-    for(const b of boxes){
-      tbRoundRect(c,b.x,1025,300,190,22,'#ffffff',accent);
-      c.fillStyle='#778ba2';c.font='800 22px Srinakharinwirot, sans-serif';c.textAlign='center';c.fillText(b.title,b.x+150,1070);
-      c.fillStyle=accent;c.font='900 65px Srinakharinwirot, sans-serif';c.fillText(b.rank==='—'?'—':'#'+b.rank,b.x+150,1148);
-      c.fillStyle='#9aa8b8';c.font='600 18px Srinakharinwirot, sans-serif';c.fillText(b.sub,b.x+150,1190);
-    }
-    c.save();c.translate(840,1330);c.rotate(-.16);c.strokeStyle='#bd4a50';c.lineWidth=8;c.beginPath();c.arc(0,0,112,0,Math.PI*2);c.stroke();c.lineWidth=3;c.beginPath();c.arc(0,0,98,0,Math.PI*2);c.stroke();c.fillStyle='#bd4a50';c.font='900 17px Srinakharinwirot, sans-serif';c.textAlign='center';c.fillText('CLASSROOM STAMP',0,-53);c.font='900 20px Srinakharinwirot, sans-serif';c.fillText('อันดับคุณยายในห้องเรียนหลาน',0,-12);c.font='900 45px Srinakharinwirot, sans-serif';c.fillText(data.grandmaRank==='—'?'—':'#'+data.grandmaRank,0,43);c.restore();
-    c.fillStyle='#8192a7';c.textAlign='center';c.font='700 22px Srinakharinwirot, sans-serif';c.fillText(new Date(data.date).toLocaleDateString('th-TH'),300,1350);c.font='700 20px Srinakharinwirot, sans-serif';c.fillText('mascot2048.pages.dev',300,1390);
+    const font='Srinakharinwirot, sans-serif';
+    const rr=(x,y,w,h,r,fill,stroke=null,lw=2)=>{
+      c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();
+      if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
+    };
+    const txt=(value,x,y,size,color=ink,weight=700,align='center',max=900)=>{
+      c.save();c.font=`${weight} ${size}px ${font}`;c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;
+      c.fillText(String(value??''),x,y,max);c.restore();
+    };
+    const shadow=(blur=18,alpha=.10)=>{c.shadowColor=`rgba(35,55,78,${alpha})`;c.shadowBlur=blur;c.shadowOffsetY=7;};
+    const noShadow=()=>{c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;};
+    const pill=(x,y,w,h,label,bg,fg='#fff')=>{rr(x,y,w,h,h/2,bg);txt(label,x+w/2,y+h/2,20,fg,800,'center',w-22);};
+    const rankCard=(x,y,w,title,rank,sub,accentColor)=>{
+      shadow(14,.07);rr(x,y,w,190,25,'#ffffff','#e6edf4',2);noShadow();
+      rr(x+20,y+20,8,150,4,accentColor);
+      txt(title,x+w/2+8,y+48,26,'#71849b',800,'center',w-55);
+      txt(rank==='—'?'—':`#${rank}`,x+w/2+8,y+108,68,accentColor,900,'center',w-50);
+      txt(sub,x+w/2+8,y+158,19,'#9aa8b8',600,'center',w-45);
+    };
+
+    // Soft, polished report background and decorative accents.
+    const bg=c.createLinearGradient(0,0,1080,1500);bg.addColorStop(0,'#f5f9ff');bg.addColorStop(.52,'#fffdf9');bg.addColorStop(1,'#f7f2fb');
+    c.fillStyle=bg;c.fillRect(0,0,1080,1500);
+    c.globalAlpha=.22;c.fillStyle=accent;
+    c.beginPath();c.arc(80,115,115,0,Math.PI*2);c.fill();c.beginPath();c.arc(1010,1380,150,0,Math.PI*2);c.fill();c.globalAlpha=1;
+    shadow(24,.10);rr(28,26,1024,1448,38,'#ffffff','#e7edf4',3);noShadow();
+    rr(28,26,1024,15,8,accent);
+
+    // Brand heading.
+    pill(365,62,350,42,'MY LITTLE GRANDKID 2048','#edf3fa','#627891');
+    txt('ใบเกรดการแข่งขันประจำห้อง',540,137,48,ink,900,'center',930);
+    txt('ROOM BATTLE  •  PERSONAL RESULT',540,181,22,'#8b9bb0',700,'center',900);
+
+    // Room cover hero banner.
+    shadow(18,.13);rr(70,220,940,300,30,'#dce5ef');noShadow();
+    if(roomImg)tbDrawCover(c,roomImg,78,228,924,284,25);
+    else {const fallback=c.createLinearGradient(78,228,1002,512);fallback.addColorStop(0,accent);fallback.addColorStop(1,'#7187a7');rr(78,228,924,284,25,fallback);}
+    const overlay=c.createLinearGradient(0,360,0,512);overlay.addColorStop(0,'rgba(15,29,48,0)');overlay.addColorStop(1,'rgba(15,29,48,.72)');
+    c.save();c.beginPath();c.roundRect(78,228,924,284,25);c.clip();c.fillStyle=overlay;c.fillRect(78,340,924,172);c.restore();
+    pill(108,253,188,40,'ROOM PROFILE','rgba(255,255,255,.92)',ink);
+    txt(data.roomName,540,458,48,'#ffffff',900,'center',850);
+    txt('การแข่งขันสะสมคะแนน',540,492,21,'rgba(255,255,255,.88)',700,'center',850);
+
+    // Player and selected grandkid.
+    shadow(13,.07);rr(70,552,455,190,26,'#ffffff','#e7edf4',2);rr(555,552,455,190,26,'#ffffff','#e7edf4',2);noShadow();
+    c.fillStyle=accent;c.globalAlpha=.13;rr(88,570,150,154,22,accent);c.globalAlpha=1;
+    c.fillStyle='#edf2f8';rr(573,570,150,154,22,'#edf2f8');
+    if(profileImg)tbDrawCover(c,profileImg,96,578,134,138,20);
+    if(mascotImg)tbDrawCover(c,mascotImg,581,578,134,138,20);
+    txt('ผู้เล่น / คุณยาย',258,605,22,'#8a9bb0',700,'left',245);
+    txt(data.playerName||'ผู้เล่น',258,651,34,ink,900,'left',245);
+    pill(258,681,150,34,'PLAYER','#edf3fa','#71849b');
+    txt('หลานที่เลือกเล่น',743,605,22,'#8a9bb0',700,'left',245);
+    txt(tbName(data.playedMascot),743,651,34,ink,900,'left',245);
+    pill(743,681,150,34,'YOUR GRANDKID','#edf3fa','#71849b');
+
+    // Prominent score panel.
+    const scoreGrad=c.createLinearGradient(70,770,1010,960);scoreGrad.addColorStop(0,accent);scoreGrad.addColorStop(1,'#e8eef7');
+    shadow(18,.10);rr(70,770,940,205,30,scoreGrad);noShadow();
+    c.globalAlpha=.17;c.fillStyle='#ffffff';c.beginPath();c.arc(930,815,90,0,Math.PI*2);c.fill();c.beginPath();c.arc(135,940,65,0,Math.PI*2);c.fill();c.globalAlpha=1;
+    txt('คะแนนที่ทำได้',540,814,27,'rgba(38,59,81,.82)',800,'center',850);
+    txt(tbFmt(data.score),540,891,88,ink,900,'center',850);
+    pill(410,925,260,36,`ไทล์สูงสุด  ${tbFmt(data.highest||2)}`,'rgba(255,255,255,.84)',ink);
+
+    // Two main rankings.
+    rankCard(70,1010,455,'อันดับห้องเรียน',data.roomRank,'จากทั้งหมด 8 ห้อง',accent);
+    rankCard(555,1010,455,'อันดับหลานในห้อง',data.mascotRank,'คะแนนสะสมของหลาน',accent);
+
+    // Grandma rank stamp and date footer.
+    c.save();c.translate(825,1328);c.rotate(-.12);
+    c.strokeStyle='#b84b55';c.lineWidth=9;c.beginPath();c.arc(0,0,112,0,Math.PI*2);c.stroke();
+    c.lineWidth=3;c.beginPath();c.arc(0,0,98,0,Math.PI*2);c.stroke();
+    c.fillStyle='#b84b55';c.textAlign='center';c.textBaseline='middle';
+    c.font=`900 19px ${font}`;c.fillText('CLASSROOM STAMP',0,-52);
+    c.font=`900 22px ${font}`;c.fillText('อันดับคุณยายในห้องเรียนหลาน',0,-12,175);
+    c.font=`900 48px ${font}`;c.fillText(data.grandmaRank==='—'?'—':`#${data.grandmaRank}`,0,43);
+    c.restore();
+    rr(88,1260,485,130,22,'#f6f8fb','#e8edf3',2);
+    txt('ผลการแข่งขันของคุณ',330,1302,24,'#71849b',800,'center',420);
+    txt(new Date(data.date||Date.now()).toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}),330,1347,29,ink,800,'center',430);
+    txt('MY LITTLE GRANDKID 2048',540,1440,21,'#91a0b2',800,'center',850);
+    txt('mascot2048.pages.dev',540,1464,17,'#aab5c2',600,'center',850);
     return canvas;
   }
   async function tbOpenRoomReport(data=tbLastRoomReport,options={}){
