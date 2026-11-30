@@ -3,962 +3,1689 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Grandkid Team Battle</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Little Grandkid | Team Battle</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#edf5ff;color:#52769b;font-family:Arial,sans-serif}
-main{max-width:520px;margin:auto;padding:18px 14px 90px}
-h1,h2,h3,p{margin:0 0 12px}
-h1{font-size:28px}
-button{border:0;cursor:pointer;font:inherit;color:inherit}
-button:disabled{opacity:.5;cursor:default}
-.hidden{display:none!important}
-.card{background:white;border-radius:20px;padding:16px;margin-bottom:16px;box-shadow:0 4px 0 #dce7f3}
-.banner{background:#fff0c9;text-align:center;border:3px solid white;border-radius:24px;padding:20px;margin-bottom:22px;color:#a17d38}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.members{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.team{padding:16px;border:3px solid white;border-radius:18px;text-align:center;min-height:130px}
-.team strong{display:block;margin:12px 0}
-.photo{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:#dceafb;display:grid;place-items:center}
-.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.member{padding:5px;background:white;border:2px solid transparent;border-radius:14px;min-width:0}
-.member.active{border-color:#82b1e4}
-.member small{display:block;font-size:11px;margin:6px 0}
-.primary{width:100%;padding:14px;border-radius:14px;background:#91bce9;color:white;margin-top:12px}
-.joker{background:#f9e2ed;border:3px solid white;border-radius:22px;padding:16px;margin-top:20px;color:#96647f}
-.joker-head{display:flex;gap:14px;align-items:center}
-.joker-head .photo{width:85px;flex-shrink:0;background:#e5ccd9}
-.hearts{text-align:center;font-size:30px;letter-spacing:10px;margin:18px 0}
-.track{height:9px;border-radius:20px;background:#e6d2de;overflow:hidden}
-.fill{height:100%;background:#da8ab3}
-.reward{background:#fff2cc;padding:14px;border-radius:14px;text-align:center;margin-top:14px}
-.joker-btn{background:#d98db6}
-.scores{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
-.score{background:white;padding:14px 4px;text-align:center;border-radius:14px}
-.score strong{display:block;font-size:24px;margin-top:8px}
-.board{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:9px;background:#a8d4f5;border:3px solid white;border-radius:22px;touch-action:none;user-select:none}
-.tile{position:relative;aspect-ratio:1;border-radius:11px;background:#ffffff66;overflow:hidden;display:grid;place-items:center}
-.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.tile b{position:absolute;bottom:4px;right:4px;background:#ffffffe6;padding:3px 6px;border-radius:6px;font-size:12px}
-.tile span{font-size:11px;text-align:center;padding:3px}
-.actions{display:flex;gap:8px;margin-top:16px}
-.actions button{flex:1;padding:13px 4px;border-radius:14px;background:white}
-.rank{display:flex;align-items:center;gap:10px;background:white;padding:15px;border-radius:15px;margin-bottom:9px}
-.rank strong{margin-left:auto}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:white;padding:14px 5px}
-nav button{flex:1;background:none;font-size:13px;line-height:1.8}
-.back{background:white;border-radius:10px;padding:8px 14px;margin-bottom:14px}
-.muted{font-size:12px;opacity:.7;line-height:1.7}
-.center{text-align:center}
+:root {
+  --bg:#edf5ff;
+  --blue:#82b1e4;
+  --dark:#527eac;
+  --text:#354b65;
+  --muted:#91a2b7;
+  --pink:#dfa0c0;
+  --white:#fff;
+  --line:#dce8f5;
+}
+
+* {box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body {
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,"Noto Sans Thai",sans-serif;
+}
+button,input {font:inherit}
+button {cursor:pointer}
+button:disabled {opacity:.5;cursor:not-allowed}
+img {display:block;max-width:100%;object-fit:cover}
+#app {max-width:560px;margin:auto;min-height:100vh;padding:18px 15px 90px}
+.page {display:none}
+.page.active {display:block}
+.hidden {display:none!important}
+.muted {color:var(--muted)}
+.small {font-size:12px}
+.eyebrow {font-size:10px;letter-spacing:1.5px;color:#91afd0}
+h1,h2,h3,p {margin:0}
+h1 {font-size:27px;color:var(--dark)}
+h2 {font-size:20px}
+button {border:0}
+.icon {display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.icon svg {width:100%;height:100%;display:block}
+.title-row {display:flex;align-items:center;gap:12px;margin:8px 0 20px}
+.title-row .grow {flex:1}
+.back {
+  width:40px;height:40px;border-radius:13px;
+  background:white;color:var(--dark);padding:10px;
+}
+.section-title {font-size:18px;margin:23px 0 12px}
+.card {
+  background:white;border:2px solid white;border-radius:20px;
+  box-shadow:0 4px 0 #dce7f3;
+}
+.primary {
+  background:#91bce9;color:white;font-weight:700;
+  border-radius:14px;padding:13px 18px;width:100%;
+  box-shadow:0 4px 0 #719dcb;
+}
+.secondary {
+  background:#e5eef8;color:#587b9e;border-radius:13px;
+  padding:11px 15px;
+}
+
+/* SVG */
+
+.svg-icon {width:23px;height:23px;display:inline-flex}
+.svg-icon svg {width:100%;height:100%}
+
+/* COUNTDOWN */
+
+.countdown-card {
+  background:linear-gradient(140deg,#fff9e6,#ffe9b8);
+  border:3px solid white;border-radius:25px;
+  padding:20px 15px;text-align:center;
+  box-shadow:0 5px 0 #e6d7af;
+  margin-bottom:22px;
+}
+.countdown-title {color:#9e7d42;font-size:19px;font-weight:800}
+.countdown-sub {color:#a58b58;font-size:12px;margin-top:5px}
+.timer {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:7px;margin:18px 0 12px;
+}
+.timer-cell {
+  background:#ffffffc9;border-radius:13px;padding:12px 3px;
+}
+.timer-number {
+  font-size:27px;font-weight:800;color:#987a43;
+  font-variant-numeric:tabular-nums;
+}
+.timer-label {font-size:10px;color:#aa9468}
+.timer-status {
+  color:#987a43;font-size:12px;font-weight:700;
+}
+.event-dates {
+  font-size:10px;color:#a58b58;margin-top:9px;
+}
+
+/* TEAM SELECTION */
+
+.team-grid {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.team-card {
+  padding:7px;background:white;border:2px solid white;
+  border-radius:19px;overflow:hidden;text-align:left;
+  box-shadow:0 4px 0 #dce7f3;min-width:0;
+}
+.team-card:active {transform:scale(.98)}
+.team-card img {
+  width:100%;aspect-ratio:1/1;border-radius:13px;
+  object-fit:cover;
+}
+.team-card-info {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:5px;padding:10px 4px 5px;
+}
+.team-card-name {font-weight:800;color:#527eac;font-size:16px}
+.team-card-score {font-size:10px;color:#91a2b7}
+.team-member-count {font-size:10px;color:#91a2b7;padding:0 4px 5px}
+.team-closed {filter:grayscale(.7);opacity:.65}
+
+/* TEAM DETAIL */
+
+.team-cover {
+  width:100%;aspect-ratio:16/8;object-fit:cover;
+  border-radius:17px;
+}
+.team-score {
+  background:linear-gradient(130deg,#fff8dd,#ffedbd);
+  border:2px solid white;border-radius:20px;padding:17px;
+  margin-top:13px;
+}
+.team-score-label {color:#a17d38;font-size:12px}
+.team-score-number {font-size:32px;color:#a17d38;font-weight:800}
+.team-score-rank {font-size:11px;color:#a48e59}
+.character-grid {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+}
+.character {
+  background:white;border:2px solid white;border-radius:15px;
+  padding:5px;min-width:0;text-align:center;
+  box-shadow:0 3px 0 #dce7f3;
+}
+.character.selected {border-color:#78a8d9}
+.character img {
+  width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;
+}
+.character-name {
+  font-size:11px;font-weight:700;margin-top:7px;
+  overflow-wrap:anywhere;
+}
+.character-date {font-size:9px;color:#91a2b7;margin-top:3px}
+
+/* GRANDMA MVP */
+
+.mvp-card {
+  background:white;border:2px solid white;border-radius:20px;
+  padding:15px;margin-top:22px;
+}
+.mvp-heading {display:flex;align-items:center;gap:10px;margin-bottom:13px}
+.mvp-heading .grow {flex:1}
+.mvp-heading h2 {color:#527eac}
+.mvp-row {
+  display:flex;align-items:center;gap:10px;
+  padding:10px 9px;border-radius:13px;margin-top:7px;
+  background:#f5f8fc;
+}
+.mvp-row.first {background:#fff4d6}
+.mvp-rank {width:27px;text-align:center;font-weight:800;color:#91a2b7}
+.mvp-name {flex:1;font-size:13px;font-weight:700}
+.mvp-score {font-size:14px;color:#648bb5;font-weight:800}
+.mvp-empty {text-align:center;color:#9aadc2;padding:20px 5px;font-size:13px}
+
+/* MISSION */
+
+.mission-card {
+  background:#fff1f7;border:2px solid white;border-radius:20px;
+  padding:16px;margin-top:20px;
+}
+.mission-title {font-size:17px;color:#986b86;font-weight:800}
+.mission-progress {
+  height:9px;background:#ead6e1;border-radius:20px;
+  overflow:hidden;margin-top:13px;
+}
+.mission-fill {
+  height:100%;background:#d98db6;border-radius:20px;
+  transition:width .3s;
+}
+.mission-members {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:6px;margin:13px 0;
+}
+.mission-member {
+  text-align:center;background:#ffffffb8;border-radius:12px;
+  padding:8px 3px;font-size:10px;color:#956e87;
+}
+.mission-member .svg-icon {margin:auto;width:21px;height:21px}
+.mission-member.done {background:#e6f2e4;color:#668b65}
+.joker-card {
+  display:flex;gap:13px;align-items:center;
+  background:#ffffffa8;border-radius:15px;padding:10px;margin-top:15px;
+}
+.joker-card img {
+  width:75px;height:75px;border-radius:13px;object-fit:cover;
+}
+.joker-card .grow {flex:1}
+.joker-name {font-size:19px;color:#95647f;font-weight:800}
+.joker-caption {font-size:11px;color:#a47e94}
+
+/* GAME */
+
+.game-header {display:flex;align-items:center;gap:10px;margin-bottom:17px}
+.game-header .grow {flex:1}
+.game-title {font-size:21px;color:#527eac}
+.score-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.score-box {
+  background:white;border-radius:14px;padding:11px 5px;
+  text-align:center;box-shadow:0 3px 0 #dce7f3;
+}
+.score-box.current {background:#d7eaff}
+.score-label {font-size:10px;color:#7893af}
+.score-value {font-size:22px;font-weight:800;color:#527eac}
+.board {
+  display:grid;grid-template-columns:repeat(4,1fr);
+  gap:7px;padding:9px;margin-top:17px;
+  background:#a8c8e8;border:3px solid white;
+  border-radius:21px;touch-action:none;user-select:none;
+}
+.tile {
+  aspect-ratio:1;position:relative;overflow:hidden;
+  border-radius:11px;background:#ffffff5c;
+  display:flex;align-items:center;justify-content:center;
+}
+.tile.filled {background:#f4f0e8;border:2px solid white}
+.tile img {position:absolute;width:100%;height:100%;inset:0}
+.tile-placeholder {color:#a5b8ce;width:25px;height:25px}
+.tile-number {
+  position:absolute;bottom:3px;right:3px;
+  background:#ffffffeb;color:#52677e;
+  border-radius:5px;padding:2px 5px;
+  font-size:11px;font-weight:800;
+}
+.game-actions {
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:8px;margin-top:16px;
+}
+.action {
+  background:white;border-radius:13px;padding:12px 4px;
+  color:#648bb5;font-size:12px;box-shadow:0 3px 0 #dce7f3;
+}
+.action .svg-icon {display:flex;margin:0 auto 5px}
+.game-help {
+  text-align:center;font-size:11px;color:#91a2b7;
+  line-height:1.8;margin-top:17px;
+}
+.finish-panel {
+  background:white;padding:15px;border-radius:17px;
+  margin-top:15px;text-align:center;
+}
+
+/* MODAL & INPUT */
+
+.field {margin:13px 0}
+.field label {display:block;font-size:12px;color:#648bb5;margin-bottom:6px}
+.field input {
+  width:100%;padding:12px;border:1px solid #d9e6f4;
+  border-radius:12px;background:white;outline:none;
+}
+.field input:focus {border-color:#82b1e4}
+.notice {font-size:11px;color:#91a2b7;line-height:1.7;margin-top:10px}
+.bottom-nav {
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:560px;background:#ffffffed;
+  border-top:1px solid #dce8f5;
+  display:grid;grid-template-columns:repeat(2,1fr);
+  padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+  z-index:20;backdrop-filter:blur(10px);
+}
+.nav-btn {background:transparent;color:#91a2b7;font-size:11px}
+.nav-btn.active {color:#527eac}
+.nav-btn .svg-icon {display:flex;margin:auto auto 4px}
+.toast {
+  position:fixed;bottom:90px;left:50%;transform:translateX(-50%);
+  background:#354b65;color:white;border-radius:12px;
+  padding:11px 16px;font-size:12px;z-index:100;
+  display:none;max-width:90%;text-align:center;
+}
+@media(max-width:360px) {
+  #app {padding-left:10px;padding-right:10px}
+  .character-name {font-size:10px}
+  .timer-number {font-size:23px}
+}
 </style>
 </head>
 
 <body>
-<main>
 
-<!-- หน้าเลือกทีม -->
-<section id="home">
-  <small>MY LITTLE GRANDKID 2048</small>
-  <h1>Team Battle</h1>
+<div id="app">
 
-  <div class="banner">
-    <div style="font-size:42px">🏆</div>
-    <h2>Grandkid Team Battle</h2>
-    <p>รวมพลังอุนย่าอุนยายทั้ง 8 ทีม</p>
-    <small>SPECIAL JOKER EVENT</small>
+<!-- PAGE 1: TEAM SELECTION -->
+
+<section id="selectPage" class="page active">
+
+  <header class="title-row">
+    <div class="grow">
+      <div class="eyebrow">MY LITTLE GRANDKID 2048</div>
+      <h1>TEAM BATTLE</h1>
+      <div class="small muted">การแข่งขันระหว่าง 8 ทีม</div>
+    </div>
+    <span class="icon svg-icon" style="width:34px;height:34px;color:#bd984d" id="headerTrophy"></span>
+  </header>
+
+  <div class="countdown-card">
+    <div class="countdown-title" id="timerTitle">
+      WEEKLY TEAM COMPETITION
+    </div>
+    <div class="countdown-sub" id="timerSubtitle">
+      เตรียมตัวรวมพลังเพื่อคว้าแชมป์
+    </div>
+
+    <div class="timer">
+      <div class="timer-cell">
+        <div class="timer-number" id="days">00</div>
+        <div class="timer-label">วัน</div>
+      </div>
+      <div class="timer-cell">
+        <div class="timer-number" id="hours">00</div>
+        <div class="timer-label">ชั่วโมง</div>
+      </div>
+      <div class="timer-cell">
+        <div class="timer-number" id="minutes">00</div>
+        <div class="timer-label">นาที</div>
+      </div>
+      <div class="timer-cell">
+        <div class="timer-number" id="seconds">00</div>
+        <div class="timer-label">วินาที</div>
+      </div>
+    </div>
+
+    <div class="timer-status" id="timerStatus">
+      กำลังเตรียมการแข่งขัน
+    </div>
+
+    <div class="event-dates" id="eventDates"></div>
   </div>
 
-  <h3>เลือกทีมของอุนย่าอุนยาย</h3>
-  <div id="teamGrid" class="grid"></div>
-  <p class="muted center" style="margin-top:16px">
-    เลือกได้ 1 ทีมตลอดการแข่งขัน
-  </p>
+  <div class="section-title">เลือกทีมของคุณ</div>
+  <div class="small muted" style="margin-top:-7px;margin-bottom:12px">
+    8 ทีม · ทีมละ 4 ตัวละคร
+  </div>
+
+  <div id="teamGrid" class="team-grid"></div>
+
+  <div class="notice">
+    คะแนนทุกเกมที่ส่งสำเร็จจะสะสมให้ทีม ส่วน Team MVP
+    จะนับคะแนนสูงสุดจากเกมเดียวของอุนยายแต่ละคน
+  </div>
+
 </section>
 
-<!-- หน้าทีมและภารกิจ -->
-<section id="detail" class="hidden">
-  <button class="back" onclick="show('home')">‹ กลับ</button>
-  <small>GRANDKID TEAM BATTLE</small>
-  <h1 id="teamTitle"></h1>
+<!-- PAGE 2: TEAM DETAIL -->
 
-  <div class="banner">
-    <small>คะแนนสะสมของทีม</small>
-    <h1 id="teamTotal">0</h1>
-    <p id="teamRank"></p>
+<section id="detailPage" class="page">
+
+  <header class="title-row">
+    <button class="back" onclick="showPage('selectPage')">
+      <span class="icon svg-icon" data-icon="back"></span>
+    </button>
+    <div class="grow">
+      <div class="eyebrow">TEAM BATTLE</div>
+      <h1 id="detailTitle">TEAM</h1>
+    </div>
+  </header>
+
+  <img id="detailCover" class="team-cover" alt="Team cover">
+
+  <div class="team-score">
+    <div class="team-score-label">TOTAL TEAM SCORE</div>
+    <div class="team-score-number" id="teamTotal">0</div>
+    <div class="team-score-rank" id="teamRank">อันดับ - / 8 ทีม</div>
   </div>
 
-  <h3>เลือกหลานที่ต้องการเล่น</h3>
-  <div id="memberGrid" class="members"></div>
+  <div class="field">
+    <label for="grandmaName">ชื่ออุนย่า / อุนยาย ผู้เล่น</label>
+    <input id="grandmaName" maxlength="35"
+      placeholder="กรอกชื่อก่อนเริ่มเล่น">
+  </div>
 
-  <button class="primary" onclick="startGame(false)">
-    เริ่มเล่นกับหลาน ♡
+  <div class="section-title">เลือกหลานที่ต้องการเล่น</div>
+  <div class="character-grid" id="characterGrid"></div>
+
+  <button class="primary" style="margin-top:16px" id="playNormal"
+    onclick="startGame(false)">
+    เริ่มเล่นตัวละครที่เลือก
   </button>
 
-  <div class="joker">
-    <div class="joker-head">
-      <div id="jokerPhoto"></div>
-      <div>
-        <small>SPECIAL JOKER</small>
-        <h2>ลูกคุณหนู</h2>
-        <p class="muted">
-          อุนย่าอุนยายฮะ<br>
-          พาเพื่อน ๆ มาหาหนูหน่อย!
-        </p>
+  <!-- TEAM MVP -->
+
+  <div class="mvp-card">
+    <div class="mvp-heading">
+      <span class="icon svg-icon" style="color:#bd984d" data-icon="crown"></span>
+      <div class="grow">
+        <h2>TEAM MVP</h2>
+        <div class="small muted">อุนยายคะแนนสูงสุดประจำทีม</div>
       </div>
+      <span class="small muted">TOP 3</span>
     </div>
-
-    <div class="card" style="margin:16px 0 0">
-      <h3>ภารกิจรวมพลหลาน ๆ ทั้ง 4</h3>
-      <p class="muted">
-        เล่นหลานประจำทีมทุกตัวให้ถึงช่อง 512
-        เพื่อปลดล็อกลูกคุณหนู
-      </p>
-
-      <div id="hearts" class="hearts"></div>
-
-      <div class="track">
-        <div id="progress" class="fill"></div>
-      </div>
-
-      <p id="missionText" class="center muted"
-         style="margin-top:10px"></p>
-
-      <div class="reward">
-        <small>รางวัลภารกิจ</small>
-        <h2 style="margin:8px 0">SCORE ×1.5</h2>
-        <small>สิทธิ์เล่นลูกคุณหนู 1 เกม</small>
-      </div>
-
-      <button id="jokerBtn"
-        class="primary joker-btn"
-        onclick="startGame(true)">
-        ยังไม่ปลดล็อก
-      </button>
+    <div id="mvpList"></div>
+    <div class="notice">
+      ใช้คะแนนสูงสุดจากเกมเดียวของแต่ละอุนยาย
+      ไม่รวมคะแนนจากหลายเกม และไม่แยกตามตัวละคร
     </div>
   </div>
+
+  <!-- JOKER MISSION -->
+
+  <div class="mission-card">
+    <div class="mission-title">ภารกิจปลดล็อกลูกคุณหนู</div>
+    <div class="small" style="color:#a47e94;margin-top:5px">
+      เล่นตัวละครทั้ง 4 ตัวให้สร้างช่อง 512 สำเร็จ
+    </div>
+
+    <div class="mission-members" id="missionMembers"></div>
+
+    <div class="mission-progress">
+      <div class="mission-fill" id="missionFill"></div>
+    </div>
+    <div class="small" style="color:#a47e94;text-align:center;margin-top:8px" id="missionText"></div>
+
+    <div class="joker-card">
+      <img src="images/Team/IMG_8596.jpeg" alt="ลูกคุณหนู">
+      <div class="grow">
+        <div class="joker-name">ลูกคุณหนู</div>
+        <div class="joker-caption">SPECIAL JOKER · SCORE ×1.5</div>
+        <div class="joker-caption" style="margin-top:5px" id="jokerStatus">
+          ยังไม่ปลดล็อก
+        </div>
+      </div>
+    </div>
+
+    <button class="primary" style="margin-top:13px;background:#d98db6;box-shadow:0 4px 0 #bd83a4"
+      id="jokerButton" onclick="startGame(true)" disabled>
+      เล่นลูกคุณหนู
+    </button>
+  </div>
+
 </section>
 
-<!-- หน้ากระดานเกม -->
-<section id="game" class="hidden">
-  <button class="back" onclick="leaveGame()">‹ กลับ</button>
-  <small id="gameMode"></small>
-  <h1 id="gameTitle"></h1>
-  <p id="gameTeam"></p>
+<!-- PAGE 3: GAME -->
 
-  <div class="scores">
-    <div class="score">
-      <small>คะแนน</small>
-      <strong id="score">0</strong>
+<section id="gamePage" class="page">
+
+  <header class="game-header">
+    <button class="back" onclick="leaveGame()">
+      <span class="icon svg-icon" data-icon="back"></span>
+    </button>
+    <div class="grow">
+      <div class="eyebrow" id="gameMode">TEAM BATTLE</div>
+      <h2 class="game-title" id="gameTitle">2048</h2>
+      <div class="small muted" id="gamePlayer"></div>
     </div>
-    <div class="score">
-      <small>ส่งเข้าทีม</small>
-      <strong id="earned">0</strong>
+  </header>
+
+  <div class="score-grid">
+    <div class="score-box current">
+      <div class="score-label">คะแนนเกม</div>
+      <div class="score-value" id="gameScore">0</div>
     </div>
-    <div class="score">
-      <small>ช่องสูงสุด</small>
-      <strong id="maxTile">2</strong>
+    <div class="score-box">
+      <div class="score-label">คะแนนส่งให้ทีม</div>
+      <div class="score-value" id="earnedScore">0</div>
+    </div>
+    <div class="score-box">
+      <div class="score-label">ช่องสูงสุด</div>
+      <div class="score-value" id="highestTile">2</div>
     </div>
   </div>
 
   <div id="board" class="board"></div>
 
-  <div class="actions">
-    <button onclick="undo()">↶ ย้อนกลับ</button>
-    <button onclick="restart()">↻ เริ่มใหม่</button>
-    <button onclick="finish()">🏆 ส่งคะแนน</button>
+  <div class="game-actions">
+    <button class="action" onclick="undoMove()" id="undoButton">
+      <span class="icon svg-icon" data-icon="undo"></span>
+      ย้อนกลับ
+    </button>
+    <button class="action" onclick="restartGame()" id="restartButton">
+      <span class="icon svg-icon" data-icon="refresh"></span>
+      เริ่มใหม่
+    </button>
+    <button class="action" onclick="finishGame()">
+      <span class="icon svg-icon" data-icon="check"></span>
+      ส่งคะแนน
+    </button>
   </div>
 
-  <p id="gameMessage" class="center muted"
-     style="margin-top:16px">
-    ปัดหน้าจอเพื่อรวมช่องที่เหมือนกัน
-  </p>
-
-  <h3 style="margin-top:24px">ลำดับรูปบนกระดาน</h3>
-  <div id="collection" class="members"></div>
-</section>
-
-<!-- หน้าอันดับทีม -->
-<section id="ranking" class="hidden">
-  <small>GRANDKID TEAM BATTLE</small>
-  <h1>Team Ranking</h1>
-  <div class="banner">
-    <div style="font-size:40px">👑</div>
-    <h2 id="champion"></h2>
-    <p id="championScore"></p>
+  <div class="game-help">
+    ปัดหน้าจอเพื่อเลื่อนช่อง<br>
+    รวมตัวเลขที่เหมือนกันเพื่อสร้างช่องใหม่
   </div>
-  <div id="rankingList"></div>
+
+  <div id="gameOverPanel" class="finish-panel hidden">
+    <h2 style="color:#527eac">จบเกมแล้ว</h2>
+    <p class="small muted" id="gameOverMessage" style="margin:10px 0"></p>
+    <button class="primary" onclick="finishGame()">ส่งคะแนนให้ทีม</button>
+  </div>
+
 </section>
 
-</main>
+</div>
 
-<nav id="nav">
-  <button onclick="show('home')">🏠<br>เลือกทีม</button>
-  <button onclick="openTeam()">♡<br>ทีมของฉัน</button>
-  <button onclick="show('ranking')">🏆<br>อันดับทีม</button>
+<!-- BOTTOM NAV -->
+
+<nav class="bottom-nav" id="bottomNav">
+  <button class="nav-btn active" onclick="showPage('selectPage')">
+    <span class="icon svg-icon" data-icon="users"></span>
+    เลือกทีม
+  </button>
+  <button class="nav-btn" onclick="openMyTeam()">
+    <span class="icon svg-icon" data-icon="trophy"></span>
+    ทีมของฉัน
+  </button>
 </nav>
+
+<div id="toast" class="toast"></div>
 
 <script>
 
-/* =========================
-   1. ข้อมูลตัวละครและรูปภาพ
-========================= */
+/* =====================================
+   1. SVG ICONS
+===================================== */
 
-function character(id,name,birthday){
+const ICONS = {
+  trophy: `<path d="M8 21h8M12 17v4"/><path d="M7 4h10v7a5 5 0 0 1-10 0z"/><path d="M7 6H3v2a4 4 0 0 0 4 4M17 6h4v2a4 4 0 0 1-4 4"/>`,
+  users: `<path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>`,
+  crown: `<path d="m2 8 5 4 5-8 5 8 5-4-3 12H5z"/><path d="M5 17h14"/>`,
+  back: `<path d="m15 5-7 7 7 7"/>`,
+  undo: `<path d="m9 4-6 6 6 6"/><path d="M3 10h11a6 6 0 0 1 0 12"/>`,
+  refresh: `<path d="M20 7a9 9 0 1 0 1 9"/><path d="M20 2v6h-6"/>`,
+  check: `<circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/>`,
+  heart: `<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 22l8.8-9.6a5.5 5.5 0 0 0 0-7.8z"/>`,
+  lock: `<rect x="4" y="11" width="16" height="11" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>`,
+  unlock: `<rect x="4" y="11" width="16" height="11" rx="3"/><path d="M8 11V7a4 4 0 0 1 7-3"/>`,
+  image: `<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="2"/><path d="m3 17 5-5 4 4 4-5 5 6"/>`,
+  clock: `<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>`
+};
+
+function svg(name,size=23) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]||""}</svg>`;
+}
+
+document.querySelectorAll("[data-icon]").forEach(el=>{
+  el.innerHTML=svg(el.dataset.icon);
+});
+
+$("headerTrophy").innerHTML=svg("trophy",34);
+
+function $(id){return document.getElementById(id)}
+
+/* =====================================
+   2. COMPETITION TIMER
+   เปลี่ยนวันเริ่มแข่งขันได้ตรงนี้
+   เวลาไทย UTC+7
+===================================== */
+
+const COMPETITION_START =
+  new Date("2026-12-01T00:00:00+07:00").getTime();
+
+const COMPETITION_DURATION =
+  7 * 24 * 60 * 60 * 1000;
+
+const COMPETITION_END =
+  COMPETITION_START + COMPETITION_DURATION;
+
+function competitionStatus() {
+  const now=Date.now();
+
+  if(now<COMPETITION_START) return "waiting";
+  if(now<COMPETITION_END) return "active";
+  return "ended";
+}
+
+function formatDate(timestamp) {
+  return new Date(timestamp).toLocaleString("th-TH",{
+    timeZone:"Asia/Bangkok",
+    day:"numeric",month:"short",year:"numeric",
+    hour:"2-digit",minute:"2-digit"
+  });
+}
+
+function updateCountdown() {
+
+  const now=Date.now();
+  const status=competitionStatus();
+
+  let target;
+  let title;
+  let subtitle;
+
+  if(status==="waiting") {
+    target=COMPETITION_START;
+    title="การแข่งขันกำลังจะเริ่ม";
+    subtitle="เตรียมทีมให้พร้อม แล้วมาคว้าแชมป์ด้วยกัน";
+    $("timerStatus").textContent="เริ่มการแข่งขันใน";
+  } else if(status==="active") {
+    target=COMPETITION_END;
+    title="WEEKLY TEAM COMPETITION";
+    subtitle="การแข่งขันเริ่มแล้ว ทุกคะแนนมีความหมาย";
+    $("timerStatus").textContent="เหลือเวลาการแข่งขัน";
+  } else {
+    target=now;
+    title="การแข่งขันสิ้นสุดแล้ว";
+    subtitle="ขอบคุณทุกอุนย่าอุนยายที่ร่วมแข่งขัน";
+    $("timerStatus").textContent="หมดเวลาการแข่งขัน";
+  }
+
+  $("timerTitle").textContent=title;
+  $("timerSubtitle").textContent=subtitle;
+
+  const remaining=Math.max(0,target-now);
+
+  const days=Math.floor(remaining/86400000);
+  const hours=Math.floor((remaining%86400000)/3600000);
+  const minutes=Math.floor((remaining%3600000)/60000);
+  const seconds=Math.floor((remaining%60000)/1000);
+
+  $("days").textContent=String(days).padStart(2,"0");
+  $("hours").textContent=String(hours).padStart(2,"0");
+  $("minutes").textContent=String(minutes).padStart(2,"0");
+  $("seconds").textContent=String(seconds).padStart(2,"0");
+
+  $("eventDates").textContent=
+    `เริ่ม ${formatDate(COMPETITION_START)} · สิ้นสุด ${formatDate(COMPETITION_END)}`;
+
+  document.querySelectorAll(".primary").forEach(btn=>{
+    if(status==="ended" && btn.id!=="jokerButton") {
+      btn.disabled=true;
+    }
+  });
+
+  renderTeams();
+}
+
+setInterval(updateCountdown,1000);
+
+/* =====================================
+   3. MEMBER DATA
+   student paths จากไฟล์เกมเก่า
+   new1-new4 จากไฟล์ภาพที่ส่งมา
+===================================== */
+
+const MEMBERS = {
+
+  polcasan:{
+    name:"โพก้าซัง", birthday:"2024-03-06",
+    student:"images/polcasan/IMG_6316.jpeg",
+    new1:"images/Team/IMG_8097.jpeg",
+    new2:"images/Team/IMG_8463.jpeg",
+    new3:"images/Team/IMG_8461.jpeg",
+    new4:"images/Team/IMG_8462.jpeg"
+  },
+
+  nongnooong:{
+    name:"น้องนุ่ง", birthday:"2024-09-27",
+    student:"images/nongnooong/7412DC28-9952-438D-A646-7C460E9AC0E6.jpeg",
+    new1:"images/Team/IMG_8076.jpeg",
+    new2:"images/Team/IMG_8494.jpeg",
+    new3:"images/Team/IMG_8495.jpeg",
+    new4:"images/Team/IMG_8496.jpeg"
+  },
+
+  mrsaturnworld:{
+    name:"มิสเตอร์แซตเทิร์นเวิลด์", birthday:"2023-08-14",
+    student:"images/mrsaturnworld/IMG_6395.jpeg",
+    new1:"images/Team/IMG_8089.jpeg",
+    new2:"images/Team/IMG_8544.jpeg",
+    new3:"images/Team/1470CEED-8376-4FBC-A29E-946273D2FB3A.jpeg",
+    new4:"images/Team/IMG_8543.jpeg"
+  },
+
+  permpoon:{
+    name:"เพิ่มพูน", birthday:"2023-08-15",
+    student:"images/permpoon/IMG_6462.jpeg",
+    new1:"images/Team/IMG_8087.jpeg",
+    new2:"images/Team/IMG_8539.jpeg",
+    new3:"images/Team/IMG_8540.jpeg",
+    new4:"images/Team/IMG_8538.jpeg"
+  },
+
+  yuzumumu:{
+    name:"ยูซุมุมุ", birthday:"2023-08-16",
+    student:"images/IMG_6502.jpeg",
+    new1:"images/Team/IMG_8090.jpeg",
+    new2:"images/Team/IMG_8546.jpeg",
+    new3:"images/Team/95C88678-397F-4E08-83E7-060278A582A9.jpeg",
+    new4:"images/Team/IMG_8545.jpeg"
+  },
+
+  jaidee:{
+    name:"ใจดี", birthday:"2023-08-17",
+    student:"images/jaidee/IMG_6547.jpeg",
+    new1:"images/Team/IMG_8101.jpeg",
+    new2:"images/Team/IMG_8521.jpeg",
+    new3:"images/Team/IMG_8523.jpeg",
+    new4:"images/Team/IMG_8522.jpeg"
+  },
+
+  tomafox:{
+    name:"โทมะฟ้อก", birthday:"2023-08-17",
+    student:"images/tomafox/IMG_6589.jpeg",
+    new1:"images/Team/IMG_8088.jpeg",
+    new2:"images/Team/IMG_8542.jpeg",
+    new3:"images/Team/IMG_8541.jpeg",
+    new4:"images/Team/CCB0214B-83D9-4B12-B7B0-8FD447A8C3FA.jpeg"
+  },
+
+  avocean:{
+    name:"อะโวเชี่ยน", birthday:"2024-02-22",
+    student:"images/avocean/IMG_6647.jpeg",
+    new1:"images/Team/IMG_8104.jpeg",
+    new2:"images/Team/IMG_8529.jpeg",
+    new3:"images/Team/IMG_8530.jpeg",
+    new4:"images/Team/IMG_8531.jpeg"
+  },
+
+  jummo:{
+    name:"จัมโม่", birthday:"2025-03-16",
+    student:"images/jummo/IMG_7176.jpeg",
+    new1:"images/Team/IMG_8094.jpeg",
+    new2:"images/Team/IMG_8489.jpeg",
+    new3:"images/Team/IMG_8490.jpeg",
+    new4:"images/Team/IMG_8488.jpeg"
+  },
+
+  babii:{
+    name:"เบบี๋", birthday:"2024-02-28",
+    student:"images/babii/IMG_6669.jpeg",
+    new1:"images/Team/IMG_8091.jpeg",
+    new2:"images/Team/IMG_8548.jpeg",
+    new3:"images/Team/7F86DEB2-DD1E-4702-BA5B-57387242E27E.jpeg",
+    new4:"images/Team/IMG_8547.jpeg"
+  },
+
+  samruay:{
+    name:"สำรวย", birthday:"2024-03-27",
+    student:"images/samruay/IMG_6748.jpeg",
+    new1:"images/Team/IMG_8103.jpeg",
+    new2:"images/Team/IMG_8527.jpeg",
+    new3:"images/Team/IMG_8528.jpeg",
+    new4:"images/Team/622232CE-DA8A-43DA-803E-E67B5936E19A.jpeg"
+  },
+
+  kingman:{
+    name:"คิงแมน", birthday:"2024-05-01",
+    student:"images/kingman/IMG_6783.jpeg",
+    new1:"images/Team/IMG_8092.jpeg",
+    new2:"images/Team/IMG_8550.jpeg",
+    new3:"images/Team/IMG_8551.jpeg",
+    new4:"images/Team/IMG_8549.jpeg"
+  },
+
+  muvmuv:{
+    name:"เมิฟเมิฟ", birthday:"2024-05-24",
+    student:"images/muvmuv/IMG_6837.jpeg",
+    new1:"images/Team/4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg",
+    new2:"images/Team/IMG_8506.jpeg",
+    new3:"images/Team/IMG_8508.jpeg",
+    new4:"images/Team/IMG_8507.jpeg"
+  },
+
+  lykyou:{
+    name:"ไลค์ยู", birthday:"2024-09-12",
+    student:"images/lykyou/IMG_6861.jpeg",
+    new1:"images/Team/IMG_8077.jpeg",
+    new2:"images/Team/IMG_8483.jpeg",
+    new3:"images/Team/IMG_8484.jpeg",
+    new4:"images/Team/IMG_8482.jpeg"
+  },
+
+  paody:{
+    name:"เปาดี้", birthday:"2024-09-15",
+    student:"images/paody/IMG_6897.jpeg",
+    new1:"images/Team/IMG_8102.jpeg",
+    new2:"images/Team/IMG_8525.jpeg",
+    new3:"images/Team/IMG_8526.jpeg",
+    new4:"images/Team/IMG_8524.jpeg"
+  },
+
+  lunar:{
+    name:"ลูน่า", birthday:"2024-12-07",
+    student:"images/lunar/IMG_6948.jpeg",
+    new1:"images/Team/IMG_8098.jpeg",
+    new2:"images/Team/IMG_8512.jpeg",
+    new3:"images/Team/IMG_8514.jpeg",
+    new4:"images/Team/IMG_8513.jpeg"
+  },
+
+  domaii:{
+    name:"โดเมี่ย", birthday:"2025-01-12",
+    student:"images/domaii/IMG_6988.jpeg",
+    new1:"images/Team/IMG_8105.jpeg",
+    new2:"images/Team/IMG_8533.jpeg",
+    new3:"images/Team/IMG_8534.jpeg",
+    new4:"images/Team/IMG_8532.jpeg"
+  },
+
+  neona:{
+    name:"นีออนน่า", birthday:"2025-02-03",
+    student:"images/neona/IMG_7023.jpeg",
+    new1:"images/Team/IMG_8099.jpeg",
+    new2:"images/Team/IMG_8515.jpeg",
+    new3:"images/Team/IMG_8516.jpeg",
+    new4:"images/Team/IMG_8517.jpeg"
+  },
+
+  smyle:{
+    name:"สไมล์", birthday:"2025-02-03",
+    student:"images/smyle/IMG_7057.jpeg",
+    new1:"images/Team/IMG_8100.jpeg",
+    new2:"images/Team/IMG_8518.jpeg",
+    new3:"images/Team/IMG_8520.jpeg",
+    new4:"images/Team/IMG_8519.jpeg"
+  },
+
+  wesley:{
+    name:"เวสลีย์", birthday:"2025-02-17",
+    student:"images/wesley/S__38846496_0.jpg",
+    new1:"images/Team/IMG_8095.jpeg",
+    new2:"images/Team/IMG_8537.jpeg",
+    new3:"images/Team/IMG_8536.jpeg",
+    new4:"images/Team/IMG_8535.jpeg"
+  },
+
+  metaa:{
+    name:"เมต้า", birthday:"2025-03-04",
+    student:"images/meta/S__38846518_0.jpg",
+    new1:"images/Team/IMG_8080.jpeg",
+    new2:"images/Team/IMG_8485.jpeg",
+    new3:"images/Team/IMG_8486.jpeg",
+    new4:"images/Team/IMG_8487.jpeg"
+  },
+
+  any:{
+    name:"เอนี่", birthday:"2025-03-14",
+    student:"images/any/S__38846536_0.jpg",
+    new1:"images/Team/IMG_8106.jpeg",
+    new2:"images/Team/IMG_8509.jpeg",
+    new3:"images/Team/IMG_8511.jpeg",
+    new4:"images/Team/IMG_8510.jpeg"
+  },
+
+  guinzly:{
+    name:"กวินซ์ลี่", birthday:"2025-05-21",
+    student:"images/guinzy/IMG_7224.jpeg",
+    new1:"images/Team/IMG_8078.jpeg",
+    new2:"images/Team/IMG_8491.jpeg",
+    new3:"images/Team/IMG_8492.jpeg",
+    new4:"images/Team/IMG_8493.jpeg"
+  },
+
+  momo:{
+    name:"โมโม่", birthday:"2025-05-30",
+    student:"images/momo/IMG_7253.jpeg",
+    new1:"images/Team/IMG_8079.jpeg",
+    new2:"images/Team/IMG_8501.jpeg",
+    new3:"images/Team/IMG_8502.jpeg",
+    new4:"images/Team/IMG_8500.jpeg"
+  },
+
+  ceri:{
+    name:"เซรี่", birthday:"2025-06-27",
+    student:"images/ceri/IMG_7296.jpeg",
+    new1:"images/Team/IMG_8093.jpeg",
+    new2:"images/Team/IMG_8498.jpeg",
+    new3:"images/Team/IMG_8499.jpeg",
+    new4:"images/Team/IMG_8497.jpeg"
+  },
+
+  nilknhake:{
+    name:"นิ้ลเน็ค", birthday:"2025-06-28",
+    student:"images/nilknhake/IMG_7331.jpeg",
+    new1:"images/Team/IMG_8096.jpeg",
+    new2:"images/Team/IMG_8503.jpeg",
+    new3:"images/Team/IMG_8505.jpeg",
+    new4:"images/Team/IMG_8504.jpeg"
+  },
+
+  rexxa:{
+    name:"เร็กซ่า", birthday:"2026-04-06",
+    student:"images/rexxa/IMG_7363.jpeg",
+    new1:"images/Team/IMG_8081.jpeg",
+    new2:"images/Team/IMG_8480.jpeg",
+    new3:"images/Team/IMG_8481.jpeg",
+    new4:"images/Team/8EC90CB4-CCCE-4BD5-9443-36755BBE1630.jpeg"
+  },
+
+  vimmy:{
+    name:"วิมมี่", birthday:"2026-05-18",
+    student:"images/vimmy/IMG_7398.jpeg",
+    new1:"images/Team/IMG_8083.jpeg",
+    new2:"images/Team/IMG_8475.jpeg",
+    new3:"images/Team/IMG_8476.jpeg",
+    new4:"images/Team/IMG_8474.jpeg"
+  },
+
+  jewel:{
+    name:"เจเวล", birthday:"2026-05-25",
+    student:"images/jewel/IMG_7445.jpeg",
+    new1:"images/Team/IMG_8082.jpeg",
+    new2:"images/Team/IMG_8477.jpeg",
+    new3:"images/Team/IMG_8478.jpeg",
+    new4:"images/Team/IMG_8479.jpeg"
+  },
+
+  ponpon:{
+    name:"ป้อนป้อน", birthday:"2026-06-10",
+    student:"images/ponpon/IMG_7478.jpeg",
+    new1:"images/Team/IMG_8084.jpeg",
+    new2:"images/Team/IMG_8471.jpeg",
+    new3:"images/Team/IMG_8472.jpeg",
+    new4:"images/Team/IMG_8473.jpeg"
+  },
+
+  flarey:{
+    name:"แฟลรี่", birthday:"2026-06-18",
+    student:"images/flaery/38E81542-6659-4EBE-9FA6-59B17744C042.jpeg",
+    new1:"images/Team/IMG_8085.jpeg",
+    new2:"images/Team/IMG_8468.jpeg",
+    new3:"images/Team/IMG_8470.jpeg",
+    new4:"images/Team/IMG_8469.jpeg"
+  },
+
+  renjin:{
+    name:"เร็นจิน", birthday:"2026-09-09",
+    student:"images/renjin/IMG_7555.jpeg",
+    new1:"images/Team/IMG_8086.jpeg",
+    new2:"images/Team/IMG_8465.jpeg",
+    new3:"images/Team/IMG_8467.jpeg",
+    new4:"images/Team/IMG_8466.jpeg"
+  }
+};
+
+/* =====================================
+   4. TEAM ROSTERS & COVERS
+===================================== */
+
+const TEAMS = [
+  {id:"team1",name:"TEAM 1",cover:"images/Team/IMG_8071.jpeg",
+   members:["lykyou","paody","rexxa","momo"]},
+
+  {id:"team2",name:"TEAM 2",cover:"images/Team/IMG_8075.jpeg",
+   members:["avocean","ponpon","any","smyle"]},
+
+  {id:"team3",name:"TEAM 3",cover:"images/Team/IMG_8070.jpeg",
+   members:["tomafox","neona","muvmuv","babii"]},
+
+  {id:"team4",name:"TEAM 4",cover:"images/Team/IMG_8074.jpeg",
+   members:["polcasan","samruay","renjin","nongnooong"]},
+
+  {id:"team5",name:"TEAM 5",cover:"images/Team/IMG_8069.jpeg",
+   members:["kingman","lunar","flarey","wesley"]},
+
+  {id:"team6",name:"TEAM 6",cover:"images/Team/IMG_8073.jpeg",
+   members:["jummo","jewel","ceri","metaa"]},
+
+  {id:"team7",name:"TEAM 7",cover:"images/Team/IMG_8068.jpeg",
+   members:["domaii","guinzly","vimmy","mrsaturnworld"]},
+
+  {id:"team8",name:"TEAM 8",cover:"images/Team/IMG_8072.jpeg",
+   members:["permpoon","jaidee","nilknhake","yuzumumu"]}
+];
+
+const JOKER = {
+  id:"lookkhunnoo",
+  name:"ลูกคุณหนู",
+  cover:"images/Team/IMG_8596.jpeg",
+  student:"images/Lookkhunnoo/IMG_6716.jpeg",
+  tiles:{
+    64:"images/Team/IMG_8607.jpeg",
+    2048:"images/Team/IMG_8608.jpeg",
+    4096:"images/Team/IMG_8609.jpeg",
+    8192:"images/Team/IMG_8610.jpeg"
+  }
+};
+
+/* =====================================
+   5. SAVE DATA
+===================================== */
+
+const STORAGE_KEY="MLG_TEAM_BATTLE_2026";
+
+function defaultData(){
   return {
-    id,
-    name,
-    birthday,
-    student:`images/${id}/student.jpg`,
-    birthdayPhoto:`images/${id}/birthday.jpg`,
-    newPhoto:n=>`images/${id}/${n}.jpg`
+    teamScores:{},
+    mvp:{},
+    missions:{},
+    jokerUsed:{},
+    grandmaName:""
   };
 }
 
-const JOKER = character(
-  "lookkhunnoo","ลูกคุณหนู","01-01"
-);
-
-/* =========================
-   2. กำหนดสมาชิกทั้ง 8 ทีม
-   เปลี่ยนเป็นชื่อจริงภายหลัง
-   วันเกิดใช้ MM-DD
-========================= */
-
-const colors=[
-  "#c9e1f5","#f5cfdf",
-  "#dbeac5","#e3d4f1",
-  "#f9d8ba","#f8e7b5",
-  "#c5e6e0","#dedce9"
-];
-
-const icons=[
-  "🐻‍❄️","🐱","🐰","🪐",
-  "🦊","🐤","🐶","🐹"
-];
-
-const TEAMS=Array.from({length:8},(_,i)=>({
-  id:`team${i+1}`,
-  name:`Team ${i+1}`,
-  color:colors[i],
-  icon:icons[i],
-  members:Array.from({length:4},(_,j)=>
-    character(
-      `team${i+1}member${j+1}`,
-      `สมาชิก ${j+1}`,
-      `0${j+1}-01`
-    )
-  )
-}));
-
-// ตัวอย่างการใส่ตัวละครจริง
-TEAMS[0].members[0]=character(
-  "polcasan","โพก้าซัง","01-01"
-);
-
-/*
-เพิ่มสมาชิกจริงได้แบบนี้
-
-TEAMS[0].name="ชื่อทีม";
-TEAMS[0].members=[
- character("polcasan","โพก้าซัง","MM-DD"),
- character("id2","ชื่อหลาน","MM-DD"),
- character("id3","ชื่อหลาน","MM-DD"),
- character("id4","ชื่อหลาน","MM-DD")
-];
-*/
-
-/* =========================
-   3. LOCAL STORAGE
-========================= */
-
-const $=id=>document.getElementById(id);
-const format=n=>Number(n).toLocaleString();
-
-function today(){
-  return new Date().toLocaleDateString(
-    "en-CA",{timeZone:"Asia/Bangkok"}
-  );
-}
-
-let state;
-
-try{
-  state=JSON.parse(
-    localStorage.getItem("grandkidTeamBattle")
-  );
-}catch(e){}
-
-state=state||{
-  team:null,
-  scores:{},
-  mission:{},
-  jokerUsed:false,
-  date:today()
-};
-
-function save(){
-  localStorage.setItem(
-    "grandkidTeamBattle",
-    JSON.stringify(state)
-  );
-}
-
-function resetDaily(){
-  if(state.date!==today()){
-    state.date=today();
-    state.mission={};
-    state.jokerUsed=false;
-    save();
+function loadData(){
+  try{
+    return {...defaultData(),...JSON.parse(localStorage.getItem(STORAGE_KEY)||"{}")};
+  }catch(e){
+    return defaultData();
   }
 }
 
-resetDaily();
+let data=loadData();
 
-let selected=0;
-let board=[];
-let score=0;
-let playing=false;
-let jokerMode=false;
-let previous=null;
-let currentCharacter=null;
-let gameDate=null;
-
-function myTeam(){
-  return TEAMS.find(t=>t.id===state.team);
+function saveData(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(data));
 }
 
-function teamScore(id){
-  return state.scores[id]||0;
+function money(n){
+  return Number(n||0).toLocaleString("en-US");
 }
 
-function sortedMembers(){
-  return [...myTeam().members].sort(
-    (a,b)=>a.birthday.localeCompare(b.birthday)
-  );
+function localDate(){
+  return new Intl.DateTimeFormat("en-CA",{
+    timeZone:"Asia/Bangkok"
+  }).format(new Date());
 }
 
-function photo(src){
-  return `<div class="photo">
-    <span>♡</span>
-    <img src="${src}" alt=""
-      onerror="this.remove()">
-  </div>`;
+function showToast(message){
+  const el=$("toast");
+  el.textContent=message;
+  el.style.display="block";
+  setTimeout(()=>el.style.display="none",2400);
 }
 
-/* =========================
-   4. PAGE NAVIGATION
-========================= */
+/* =====================================
+   6. PAGE NAVIGATION
+===================================== */
 
-function show(page){
-  if(playing && page!=="game")return;
+let currentPage="selectPage";
+let selectedTeam=null;
+let selectedCharacter=null;
 
-  ["home","detail","game","ranking"]
-    .forEach(id=>$(id).classList.add("hidden"));
+function showPage(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  $(id).classList.add("active");
+  currentPage=id;
 
-  $(page).classList.remove("hidden");
+  $("bottomNav").classList.toggle("hidden",id==="gamePage");
 
-  $("nav").classList.toggle(
-    "hidden",page==="game"
-  );
+  document.querySelectorAll(".nav-btn").forEach((b,i)=>{
+    b.classList.toggle("active",
+      (id==="selectPage"&&i===0)||(id==="detailPage"&&i===1)
+    );
+  });
 
-  if(page==="home")renderTeams();
-  if(page==="detail")renderDetail();
-  if(page==="ranking")renderRanking();
+  if(id==="selectPage")renderTeams();
+  if(id==="detailPage")renderDetail();
 
   window.scrollTo(0,0);
 }
 
+function openMyTeam(){
+  if(!selectedTeam){
+    showPage("selectPage");
+    return;
+  }
+  showPage("detailPage");
+}
+
+/* =====================================
+   7. TEAM PAGE
+===================================== */
+
+function teamScore(teamId){
+  return data.teamScores[teamId]||0;
+}
+
 function renderTeams(){
-  $("teamGrid").innerHTML=TEAMS.map(t=>`
-    <button class="team"
-      style="background:${t.color}"
-      onclick="chooseTeam('${t.id}')">
 
-      <div style="font-size:30px">${t.icon}</div>
-      <strong>${t.name}</strong>
-      <small>${format(teamScore(t.id))} คะแนน</small>
+  $("teamGrid").innerHTML=TEAMS.map(team=>{
 
-      ${state.team===t.id
-        ?"<p>✓ ทีมของฉัน</p>":""}
-    </button>
-  `).join("");
-}
+    const ended=competitionStatus()==="ended";
 
-function chooseTeam(id){
-  if(state.team && state.team!==id){
-    alert("เลือกทีมแล้ว ไม่สามารถเปลี่ยนทีมได้");
-    return;
-  }
+    return `
+      <button class="team-card ${ended?"team-closed":""}"
+        onclick="chooseTeam('${team.id}')">
 
-  if(!state.team){
-    if(!confirm(
-      "ยืนยันเลือกทีมนี้ตลอดการแข่งขัน?"
-    ))return;
+        <img src="${team.cover}"
+          alt="${team.name}"
+          onerror="this.style.opacity='.2'">
 
-    state.team=id;
-    save();
-  }
+        <div class="team-card-info">
+          <span class="team-card-name">${team.name}</span>
+          <span class="icon svg-icon" style="color:#bd984d">${svg("trophy",19)}</span>
+        </div>
 
-  selected=0;
-  show("detail");
-}
+        <div class="team-member-count">
+          4 MEMBERS · ${money(teamScore(team.id))} POINTS
+        </div>
 
-function openTeam(){
-  if(!myTeam()){
-    show("home");
-    return;
-  }
-  show("detail");
-}
-
-/* =========================
-   5. TEAM DETAIL & MISSION
-========================= */
-
-function unlocked(){
-  resetDaily();
-
-  return myTeam() &&
-    myTeam().members.every(
-      m=>(state.mission[m.id]||0)>=512
-    ) && !state.jokerUsed;
-}
-
-function renderDetail(){
-  resetDaily();
-  const team=myTeam();
-  if(!team)return;
-
-  $("teamTitle").textContent=team.name;
-  $("teamTotal").textContent=
-    format(teamScore(team.id));
-
-  $("teamRank").textContent=
-    `อันดับที่ ${getRank(team.id)} / 8 ทีม`;
-
-  $("memberGrid").innerHTML=
-    team.members.map((m,i)=>`
-      <button class="member
-        ${selected===i?"active":""}"
-        onclick="selectMember(${i})">
-
-        ${photo(m.student)}
-        <small>${m.name}</small>
-
-        <small style="color:${
-          state.mission[m.id]>=512
-          ?"#65a47d":"#91a2b7"
-        }">
-          ${state.mission[m.id]>=512
-            ?"512 ✓"
-            :`${state.mission[m.id]||0}/512`}
-        </small>
       </button>
-    `).join("");
-
-  $("jokerPhoto").innerHTML=photo(JOKER.student);
-
-  const completed=team.members.filter(
-    m=>state.mission[m.id]>=512
-  ).length;
-
-  $("hearts").innerHTML=team.members.map(m=>
-    `<span style="color:${
-      state.mission[m.id]>=512
-      ?"#db80ac":"#dfd0da"
-    }">♥</span>`
-  ).join("");
-
-  $("progress").style.width=
-    `${completed/4*100}%`;
-
-  $("missionText").textContent=
-    `สำเร็จ ${completed} / 4 ตัวละคร`;
-
-  $("jokerBtn").disabled=!unlocked();
-
-  $("jokerBtn").textContent=state.jokerUsed
-    ?"ใช้สิทธิ์วันนี้แล้ว"
-    :unlocked()
-      ?"เล่นลูกคุณหนู ×1.5"
-      :"🔒 ยังไม่ปลดล็อกลูกคุณหนู";
+    `;
+  }).join("");
 }
 
-function selectMember(i){
-  selected=i;
+function chooseTeam(teamId){
+  selectedTeam=TEAMS.find(t=>t.id===teamId);
+  if(!selectedTeam)return;
+
+  selectedCharacter=selectedTeam.members[0];
+  showPage("detailPage");
+}
+
+/* =====================================
+   8. CHARACTER SELECTION
+===================================== */
+
+function sortedMembers(){
+  return selectedTeam.members
+    .map(id=>({...MEMBERS[id],id}))
+    .sort((a,b)=>a.birthday.localeCompare(b.birthday));
+}
+
+function selectCharacter(id){
+  selectedCharacter=id;
   renderDetail();
 }
 
-/* =========================
-   6. TILE IMAGE MAPPING
+function renderDetail(){
 
-   NORMAL
-   2 = บัตรนักเรียนตัวที่เลือก
-   4 8 16 = บัตรเพื่อน
-   32 = รูปใหม่ตัวที่เลือก
-   64 128 256 = รูปวันเกิดเพื่อน
-   512+ = รูปตัวที่เลือก
+  if(!selectedTeam)return;
 
-   JOKER
-   2 = บัตรลูกคุณหนู
-   4 8 16 32 = บัตรสมาชิกทั้ง 4
-   64 = รูปใหม่ลูกคุณหนู
-   128 256 512 1024 = รูปสมาชิก
-   2048+ = รูปลูกคุณหนู
-========================= */
+  $("detailTitle").textContent=selectedTeam.name;
+  $("detailCover").src=selectedTeam.cover;
+  $("grandmaName").value=data.grandmaName||"";
 
-function tileInfo(n){
-  const members=sortedMembers();
-  const c=currentCharacter;
+  $("teamTotal").textContent=money(teamScore(selectedTeam.id));
 
-  if(jokerMode){
+  const rank=[...TEAMS].sort(
+    (a,b)=>teamScore(b.id)-teamScore(a.id)
+  ).findIndex(t=>t.id===selectedTeam.id)+1;
 
-    if(n===2){
-      return {name:JOKER.name,src:JOKER.student};
-    }
+  $("teamRank").textContent=`อันดับ ${rank} / 8 ทีม`;
 
-    const studentIndex=[4,8,16,32].indexOf(n);
+  $("characterGrid").innerHTML=selectedTeam.members.map(id=>{
 
-    if(studentIndex!==-1){
-      const m=members[studentIndex];
-      return {name:m.name,src:m.student};
-    }
+    const m=MEMBERS[id];
+    const selected=id===selectedCharacter;
 
-    if(n===64){
-      return {name:JOKER.name,src:JOKER.newPhoto(64)};
-    }
+    return `
+      <button class="character ${selected?"selected":""}"
+        onclick="selectCharacter('${id}')">
 
-    const memberIndex=[128,256,512,1024].indexOf(n);
+        <img src="${m.new1}" alt="${m.name}"
+          onerror="this.style.opacity='.2'">
 
-    if(memberIndex!==-1){
-      const m=members[memberIndex];
-      return {
-        name:m.name,
-        src:m.newPhoto(n)
-      };
-    }
+        <div class="character-name">${m.name}</div>
+        <div class="character-date">${m.birthday}</div>
 
-    return {name:JOKER.name,src:JOKER.newPhoto(n)};
-  }
+      </button>
+    `;
+  }).join("");
 
-  const friends=members.filter(m=>m.id!==c.id);
+  renderMVP();
+  renderMission();
 
-  if(n===2){
-    return {name:c.name,src:c.student};
-  }
-
-  const studentIndex=[4,8,16].indexOf(n);
-
-  if(studentIndex!==-1){
-    const m=friends[studentIndex];
-    return {name:m.name,src:m.student};
-  }
-
-  const birthdayIndex=[64,128,256].indexOf(n);
-
-  if(birthdayIndex!==-1){
-    const m=friends[birthdayIndex];
-
-    return {
-      name:m.name,
-      src:m.birthdayPhoto
-    };
-  }
-
-  return {name:c.name,src:c.newPhoto(n)};
+  const active=competitionStatus()==="active";
+  $("playNormal").disabled=!active;
 }
 
-/* =========================
-   7. START GAME
-========================= */
+/* =====================================
+   9. TEAM MVP
+   BEST SINGLE GAME PER GRANDMA
+===================================== */
 
-function startGame(isJoker){
-  if(!myTeam() || playing)return;
+function getMVP(teamId){
 
-  if(isJoker){
-    if(!unlocked())return;
+  return [...(data.mvp[teamId]||[])]
+    .sort((a,b)=>b.bestScore-a.bestScore)
+    .slice(0,3);
+}
 
-    if(!confirm(
-      "ใช้สิทธิ์ลูกคุณหนูประจำวันนี้?"
-    ))return;
+function renderMVP(){
 
-    state.jokerUsed=true;
-    save();
+  const list=getMVP(selectedTeam.id);
+
+  if(!list.length){
+    $("mvpList").innerHTML=`
+      <div class="mvp-empty">
+        ยังไม่มีคะแนน MVP<br>
+        มาเป็นอุนยายคนแรกของทีมกันเถอะ
+      </div>`;
+    return;
   }
 
-  jokerMode=isJoker;
-  gameDate=today();
+  $("mvpList").innerHTML=list.map((item,i)=>`
 
-  currentCharacter=isJoker
-    ?JOKER
-    :myTeam().members[selected];
+    <div class="mvp-row ${i===0?"first":""}">
+      <div class="mvp-rank">${String(i+1).padStart(2,"0")}</div>
+      <div class="mvp-name">${escapeHTML(item.name)}</div>
+      <div class="mvp-score">${money(item.bestScore)}</div>
+    </div>
 
-  score=0;
+  `).join("");
+}
+
+function escapeHTML(text){
+  return String(text).replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",
+    '"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+$("grandmaName").addEventListener("input",e=>{
+  data.grandmaName=e.target.value;
+  saveData();
+});
+
+/* =====================================
+   10. JOKER MISSION
+===================================== */
+
+function getMission(){
+  return data.missions[selectedTeam.id]||{};
+}
+
+function missionComplete(){
+  const mission=getMission();
+  return selectedTeam.members.every(id=>mission[id]===true);
+}
+
+function jokerKey(){
+  const name=(data.grandmaName||"").trim().toLowerCase();
+  return `${selectedTeam.id}_${name}_${localDate()}`;
+}
+
+function canPlayJoker(){
+  return missionComplete() &&
+    !data.jokerUsed[jokerKey()] &&
+    competitionStatus()==="active";
+}
+
+function renderMission(){
+
+  const mission=getMission();
+  const count=selectedTeam.members.filter(id=>mission[id]).length;
+
+  $("missionMembers").innerHTML=selectedTeam.members.map(id=>{
+    const m=MEMBERS[id];
+    const done=!!mission[id];
+
+    return `
+      <div class="mission-member ${done?"done":""}">
+        <span class="icon svg-icon">${svg(done?"check":"lock",21)}</span>
+        <div>${m.name}</div>
+        <div>${done?"512 OK":"รอ 512"}</div>
+      </div>
+    `;
+  }).join("");
+
+  $("missionFill").style.width=(count/4*100)+"%";
+  $("missionText").textContent=`สำเร็จ ${count} / 4 ตัวละคร`;
+
+  const btn=$("jokerButton");
+  const unlocked=missionComplete();
+  const played=data.jokerUsed[jokerKey()];
+
+  btn.disabled=!canPlayJoker();
+
+  if(!unlocked){
+    $("jokerStatus").textContent="ต้องทำภารกิจให้ครบ 4 ตัวละคร";
+    btn.textContent="ยังไม่ปลดล็อก";
+  }else if(played){
+    $("jokerStatus").textContent="ใช้สิทธิ์วันนี้แล้ว";
+    btn.textContent="ใช้สิทธิ์วันนี้แล้ว";
+  }else{
+    $("jokerStatus").textContent="ปลดล็อกแล้ว · เล่นได้วันละ 1 เกม";
+    btn.textContent="เล่นลูกคุณหนู ×1.5";
+  }
+}
+
+/* =====================================
+   11. GAME SETUP
+===================================== */
+
+let board=[];
+let score=0;
+let highestTile=2;
+let history=[];
+let isJoker=false;
+let gameActive=false;
+let submitted=false;
+let gameCharacter=null;
+let touchStartX=0;
+let touchStartY=0;
+
+function startGame(jokerMode){
+
+  if(competitionStatus()!=="active"){
+    showToast("ยังไม่ถึงเวลาแข่งขันหรือหมดเวลาแล้ว");
+    return;
+  }
+
+  const grandma=(data.grandmaName||"").trim();
+
+  if(!grandma){
+    $("grandmaName").focus();
+    showToast("กรุณากรอกชื่ออุนยายก่อนเล่น");
+    return;
+  }
+
+  if(!jokerMode&&!selectedCharacter)return;
+
+  if(jokerMode&&!canPlayJoker()){
+    showToast("ยังทำภารกิจไม่ครบหรือใช้สิทธิ์วันนี้แล้ว");
+    return;
+  }
+
+  isJoker=jokerMode;
+  gameCharacter=isJoker?JOKER:MEMBERS[selectedCharacter];
+
+  initializeGame();
+}
+
+function initializeGame(){
+
   board=Array(16).fill(0);
-  previous=null;
-  playing=true;
+  score=0;
+  highestTile=2;
+  history=[];
+  submitted=false;
+  gameActive=true;
 
-  spawn();
-  spawn();
+  addRandomTile();
+  addRandomTile();
 
-  $("gameTitle").textContent=
-    currentCharacter.name+" 2048";
-
-  $("gameTeam").textContent=myTeam().name;
-
+  $("gameTitle").textContent=gameCharacter.name+" 2048";
   $("gameMode").textContent=isJoker
-    ?"SPECIAL JOKER • SCORE ×1.5"
-    :"GRANDKID TEAM BATTLE";
+    ?"SPECIAL JOKER · ×1.5"
+    :"TEAM BATTLE";
 
-  $("board").style.background=isJoker
-    ?"#a5a4ae":myTeam().color;
+  $("gamePlayer").textContent=
+    selectedTeam.name+" · "+data.grandmaName;
 
-  show("game");
+  $("gameOverPanel").classList.add("hidden");
+
+  showPage("gamePage");
   renderBoard();
-  renderCollection();
 }
 
-function spawn(){
-  const empty=[];
+function addRandomTile(){
 
-  board.forEach((n,i)=>{
-    if(n===0)empty.push(i);
-  });
-
+  const empty=board.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
   if(!empty.length)return;
 
-  const index=empty[
-    Math.floor(Math.random()*empty.length)
-  ];
-
-  board[index]=Math.random()<0.9?2:4;
+  const index=empty[Math.floor(Math.random()*empty.length)];
+  board[index]=Math.random()<.9?2:4;
 }
 
-function earnedScore(){
-  return Math.floor(score*(jokerMode?1.5:1));
+/* =====================================
+   12. TILE IMAGE MAPPING
+===================================== */
+
+function getTileAsset(value){
+
+  const members=sortedMembers();
+
+  if(isJoker){
+
+    if(value===2){
+      return {image:JOKER.student,name:JOKER.name};
+    }
+
+    const studentValues=[4,8,16,32];
+    if(studentValues.includes(value)){
+      const member=members[studentValues.indexOf(value)];
+      return {image:member.student,name:member.name};
+    }
+
+    if(value===64){
+      return {image:JOKER.tiles[64],name:JOKER.name};
+    }
+
+    const teamImageValues=[128,256,512,1024];
+    if(teamImageValues.includes(value)){
+      const member=members[teamImageValues.indexOf(value)];
+      return {image:member.new1,name:member.name};
+    }
+
+    if(value>=8192){
+      return {image:JOKER.tiles[8192],name:JOKER.name};
+    }
+    if(value>=4096){
+      return {image:JOKER.tiles[4096],name:JOKER.name};
+    }
+    if(value>=2048){
+      return {image:JOKER.tiles[2048],name:JOKER.name};
+    }
+
+  }else{
+
+    const others=members.filter(m=>m.id!==selectedCharacter);
+    const selected=MEMBERS[selectedCharacter];
+
+    if(value===2){
+      return {image:selected.student,name:selected.name};
+    }
+
+    const studentValues=[4,8,16];
+    if(studentValues.includes(value)){
+      const member=others[studentValues.indexOf(value)];
+      return {image:member.student,name:member.name};
+    }
+
+    if(value===32){
+      return {image:selected.new1,name:selected.name};
+    }
+
+    const birthdayValues=[64,128,256];
+    if(birthdayValues.includes(value)){
+      const member=others[birthdayValues.indexOf(value)];
+      return {image:member.new1,name:member.name};
+    }
+
+    if(value>=2048){
+      return {image:selected.new4||selected.new3||selected.new2||selected.new1,name:selected.name};
+    }
+
+    if(value>=1024){
+      return {image:selected.new3||selected.new2||selected.new1,name:selected.name};
+    }
+
+    if(value>=512){
+      return {image:selected.new2||selected.new1,name:selected.name};
+    }
+  }
+
+  return {image:"",name:""};
 }
 
-/* =========================
-   8. RENDER BOARD
-========================= */
-
-function renderBoard(){
-
-  $("board").innerHTML=board.map(n=>{
-    if(!n)return '<div class="tile"></div>';
-
-    const info=tileInfo(n);
-
-    return `<div class="tile"
-      style="background:${jokerMode?"#efd0e0":"#fff"}">
-
-      <span>${info.name}</span>
-
-      <img src="${info.src}"
-        alt=""
-        onerror="this.remove()">
-
-      <b>${n}</b>
-    </div>`;
-  }).join("");
-
-  $("score").textContent=format(score);
-  $("earned").textContent=format(earnedScore());
-  $("maxTile").textContent=Math.max(...board);
-
-  $("gameMessage").textContent=canMove()
-    ?"ปัดหน้าจอเพื่อรวมช่องที่เหมือนกัน"
-    :"จบเกมแล้ว! กดส่งคะแนนให้ทีม";
-}
-
-function renderCollection(){
-
-  const numbers=[
-    2,4,8,16,32,64,
-    128,256,512,1024,2048,4096
-  ];
-
-  $("collection").innerHTML=numbers.map(n=>{
-    const info=tileInfo(n);
-
-    return `<div class="member center">
-      ${photo(info.src)}
-      <strong>${n}</strong>
-      <small>${info.name}</small>
-    </div>`;
-  }).join("");
-}
-
-/* =========================
-   9. GAME LOGIC 2048
-========================= */
+/* =====================================
+   13. 2048 ENGINE
+===================================== */
 
 function mergeLine(line){
-  const values=line.filter(Boolean);
-  const output=[];
+
+  const values=line.filter(v=>v!==0);
+  const result=[];
+  let gained=0;
 
   for(let i=0;i<values.length;i++){
 
     if(values[i]===values[i+1]){
       const merged=values[i]*2;
-      output.push(merged);
-      score+=merged;
+      result.push(merged);
+      gained+=merged;
       i++;
     }else{
-      output.push(values[i]);
+      result.push(values[i]);
     }
   }
 
-  while(output.length<4)output.push(0);
+  while(result.length<4)result.push(0);
 
-  return output;
+  return {line:result,gained};
 }
 
 function move(direction){
 
-  if(!playing || !canMove())return;
+  if(!gameActive||submitted)return;
 
-  const oldBoard=[...board];
-  const oldScore=score;
+  const previous={
+    board:[...board],
+    score,
+    highestTile
+  };
+
+  const next=Array(16).fill(0);
+  let gained=0;
 
   for(let i=0;i<4;i++){
 
-    let indices=[];
+    let indexes=[];
 
     for(let j=0;j<4;j++){
-
-      if(direction==="left")
-        indices.push(i*4+j);
-
-      if(direction==="right")
-        indices.push(i*4+3-j);
-
-      if(direction==="up")
-        indices.push(j*4+i);
-
-      if(direction==="down")
-        indices.push((3-j)*4+i);
+      if(direction==="left")indexes.push(i*4+j);
+      if(direction==="right")indexes.push(i*4+3-j);
+      if(direction==="up")indexes.push(j*4+i);
+      if(direction==="down")indexes.push((3-j)*4+i);
     }
 
-    const line=indices.map(index=>board[index]);
-    const merged=mergeLine(line);
+    const result=mergeLine(indexes.map(x=>board[x]));
 
-    indices.forEach((index,j)=>{
-      board[index]=merged[j];
-    });
+    result.line.forEach((v,j)=>next[indexes[j]]=v);
+    gained+=result.gained;
   }
 
-  if(board.every((n,i)=>n===oldBoard[i])){
-    score=oldScore;
-    return;
-  }
+  if(next.every((v,i)=>v===board[i]))return;
 
-  previous={
-    board:oldBoard,
-    score:oldScore
-  };
+  history.push(previous);
+  if(history.length>30)history.shift();
 
-  spawn();
+  board=next;
+  score+=gained;
+
+  addRandomTile();
+  highestTile=Math.max(...board);
+
   renderBoard();
+
+  if(!canMove())showGameOver();
 }
 
 function canMove(){
+
   if(board.includes(0))return true;
 
   for(let r=0;r<4;r++){
     for(let c=0;c<4;c++){
-
-      const n=board[r*4+c];
-
-      if(c<3 && n===board[r*4+c+1])
-        return true;
-
-      if(r<3 && n===board[(r+1)*4+c])
-        return true;
+      const i=r*4+c;
+      if(c<3&&board[i]===board[i+1])return true;
+      if(r<3&&board[i]===board[i+4])return true;
     }
   }
 
   return false;
 }
 
-/* =========================
-   10. UNDO / RESTART
-========================= */
+function teamEarned(){
+  return Math.floor(score*(isJoker?1.5:1));
+}
 
-function undo(){
-  if(!playing || !previous)return;
+function renderBoard(){
 
-  board=[...previous.board];
+  $("board").innerHTML=board.map(value=>{
+
+    if(!value)return `<div class="tile"></div>`;
+
+    const asset=getTileAsset(value);
+
+    return `
+      <div class="tile filled">
+        <span class="tile-placeholder">${svg("image",24)}</span>
+        <img src="${asset.image}" alt="${asset.name}"
+          onload="this.previousElementSibling.style.display='none'"
+          onerror="this.remove()">
+        <span class="tile-number">${value}</span>
+      </div>
+    `;
+
+  }).join("");
+
+  $("gameScore").textContent=money(score);
+  $("earnedScore").textContent=money(teamEarned());
+  $("highestTile").textContent=money(highestTile);
+  $("undoButton").disabled=history.length===0;
+}
+
+function undoMove(){
+
+  if(!history.length||!gameActive)return;
+
+  const previous=history.pop();
+  board=previous.board;
   score=previous.score;
-  previous=null;
+  highestTile=previous.highestTile;
 
+  $("gameOverPanel").classList.add("hidden");
   renderBoard();
 }
 
-function restart(){
+function restartGame(){
 
-  if(!playing)return;
-
-  if(jokerMode){
-    alert("Joker เล่นได้เพียง 1 เกมต่อวัน");
+  if(!gameActive)return;
+  if(isJoker){
+    showToast("เกม Joker ไม่สามารถเริ่มใหม่ได้");
     return;
   }
 
-  if(!confirm("เริ่มใหม่โดยไม่เก็บคะแนนเกมนี้?"))
-    return;
-
-  board=Array(16).fill(0);
-  score=0;
-  previous=null;
-
-  spawn();
-  spawn();
-
-  renderBoard();
+  if(confirm("เริ่มเกมใหม่หรือไม่? คะแนนเกมปัจจุบันจะไม่ถูกบันทึก")){
+    initializeGame();
+  }
 }
 
-/* =========================
-   11. FINISH & SAVE SCORE
-========================= */
+function showGameOver(){
+  $("gameOverPanel").classList.remove("hidden");
+  $("gameOverMessage").textContent=
+    `คะแนน ${money(score)} · คะแนนเข้าทีม ${money(teamEarned())}`;
+}
 
-function finish(){
+/* =====================================
+   14. SUBMIT SCORE & MVP
+===================================== */
 
-  if(!playing)return;
+function finishGame(){
 
-  if(canMove()&&!confirm("ยืนยันจบเกมและส่งคะแนน?"))
+  if(!gameActive||submitted)return;
+
+  if(competitionStatus()!=="active"){
+    showToast("การแข่งขันหมดเวลาแล้ว");
     return;
-
-  const team=myTeam();
-  const points=earnedScore();
-  const highest=Math.max(...board);
-
-  resetDaily();
-
-  state.scores[team.id]=
-    teamScore(team.id)+points;
-
-  if(!jokerMode && gameDate===today()){
-
-    const id=currentCharacter.id;
-
-    state.mission[id]=Math.max(
-      state.mission[id]||0,
-      highest
-    );
   }
 
-  playing=false;
-  previous=null;
+  if(!confirm(`ยืนยันส่งคะแนน ${money(score)} ให้ ${selectedTeam.name} หรือไม่?`)){
+    return;
+  }
 
-  save();
+  const grandma=(data.grandmaName||"").trim();
+  const teamId=selectedTeam.id;
+  const earned=teamEarned();
 
-  alert(`ส่งคะแนนให้ทีม +${format(points)} คะแนน`);
+  // Team score accumulates all submitted games.
+  data.teamScores[teamId]=(data.teamScores[teamId]||0)+earned;
 
-  show("detail");
+  // MVP uses only the highest raw score from one game.
+  if(!data.mvp[teamId])data.mvp[teamId]=[];
+
+  const existing=data.mvp[teamId].find(
+    item=>item.name.toLowerCase()===grandma.toLowerCase()
+  );
+
+  if(!existing){
+    data.mvp[teamId].push({
+      name:grandma,
+      bestScore:score,
+      updatedAt:new Date().toISOString()
+    });
+  }else if(score>existing.bestScore){
+    existing.bestScore=score;
+    existing.updatedAt=new Date().toISOString();
+  }
+
+  // Mission only counts normal-character games.
+  if(!isJoker&&highestTile>=512){
+    if(!data.missions[teamId])data.missions[teamId]={};
+    data.missions[teamId][selectedCharacter]=true;
+  }
+
+  // One Joker game per grandma per team per day.
+  if(isJoker){
+    data.jokerUsed[jokerKey()]=true;
+  }
+
+  saveData();
+
+  submitted=true;
+  gameActive=false;
+
+  showToast("ส่งคะแนนเข้าทีมเรียบร้อยแล้ว");
+
+  setTimeout(()=>showPage("detailPage"),900);
 }
+
+/* =====================================
+   15. LEAVE GAME
+===================================== */
 
 function leaveGame(){
 
-  if(!playing)return;
-
-  if(!confirm(
-    "ออกจากเกมโดยไม่ส่งคะแนน?"+
-    (jokerMode?" สิทธิ์ Joker จะไม่คืน":"")
-  ))return;
-
-  playing=false;
-  show("detail");
-}
-
-/* =========================
-   12. TEAM LEADERBOARD
-========================= */
-
-function rankings(){
-
-  return [...TEAMS].sort(
-    (a,b)=>teamScore(b.id)-teamScore(a.id)
-  );
-}
-
-function getRank(id){
-
-  return 1+TEAMS.filter(
-    t=>teamScore(t.id)>teamScore(id)
-  ).length;
-}
-
-function renderRanking(){
-
-  const teams=rankings();
-
-  $("champion").textContent=
-    teamScore(teams[0].id)>0
-      ?teams[0].name
-      :"Grandkid Champion";
-
-  $("championScore").textContent=
-    format(teamScore(teams[0].id))+" คะแนน";
-
-  $("rankingList").innerHTML=teams.map(t=>`
-    <div class="rank">
-
-      <b style="font-size:22px">${getRank(t.id)}</b>
-
-      <div style="
-        background:${t.color};
-        padding:12px;
-        border-radius:12px">
-
-        ${t.icon}
-
-      </div>
-
-      <div>
-        ${t.name}
-        ${state.team===t.id?" ♡":""}
-      </div>
-
-      <strong>${format(teamScore(t.id))}</strong>
-
-    </div>
-  `).join("");
-}
-
-/* =========================
-   13. KEYBOARD & TOUCH
-========================= */
-
-document.addEventListener("keydown",e=>{
-
-  const directions={
-    ArrowLeft:"left",
-    ArrowRight:"right",
-    ArrowUp:"up",
-    ArrowDown:"down"
-  };
-
-  if(playing&&directions[e.key]){
-    e.preventDefault();
-    move(directions[e.key]);
+  if(!gameActive){
+    showPage("detailPage");
+    return;
   }
-});
 
-let startX=0,startY=0;
+  if(confirm("ออกจากเกมโดยไม่ส่งคะแนนหรือไม่?")){
+    gameActive=false;
+    submitted=true;
+    showPage("detailPage");
+  }
+}
+
+/* =====================================
+   16. TOUCH CONTROL
+===================================== */
 
 $("board").addEventListener("touchstart",e=>{
-  startX=e.changedTouches[0].clientX;
-  startY=e.changedTouches[0].clientY;
+  touchStartX=e.touches[0].clientX;
+  touchStartY=e.touches[0].clientY;
 },{passive:true});
 
 $("board").addEventListener("touchend",e=>{
 
-  const dx=e.changedTouches[0].clientX-startX;
-  const dy=e.changedTouches[0].clientY-startY;
+  if(!gameActive)return;
 
-  if(Math.max(Math.abs(dx),Math.abs(dy))<20)
-    return;
+  const dx=e.changedTouches[0].clientX-touchStartX;
+  const dy=e.changedTouches[0].clientY-touchStartY;
+
+  if(Math.max(Math.abs(dx),Math.abs(dy))<25)return;
 
   if(Math.abs(dx)>Math.abs(dy)){
     move(dx>0?"right":"left");
@@ -968,11 +1695,40 @@ $("board").addEventListener("touchend",e=>{
 
 },{passive:true});
 
-/* =========================
-   14. INITIALIZE
-========================= */
+document.addEventListener("keydown",e=>{
+
+  if(currentPage!=="gamePage"||!gameActive)return;
+
+  const map={
+    ArrowLeft:"left",
+    ArrowRight:"right",
+    ArrowUp:"up",
+    ArrowDown:"down"
+  };
+
+  if(map[e.key]){
+    e.preventDefault();
+    move(map[e.key]);
+  }
+});
+
+/* =====================================
+   17. RESET FOR TESTING
+   เปิด Console แล้วพิมพ์
+   resetTeamBattle()
+===================================== */
+
+function resetTeamBattle(){
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+/* =====================================
+   18. INITIALIZE
+===================================== */
 
 renderTeams();
+updateCountdown();
 
 </script>
 </body>
