@@ -2226,6 +2226,113 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
   #homePage .avatar-button { width:34px; height:34px; }
 }
 </style>
+
+<style id="team-battle-v8-fixes">
+/* V8: stable, aligned Team Battle controls */
+#teamPage .tb-actions{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:9px!important;
+  padding:8px 0 8px!important;
+  margin:10px 0 8px!important;
+}
+#teamPage .tb-actions .cute-btn{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  height:94px!important;
+  min-height:94px!important;
+  padding:5px 4px 7px!important;
+  display:grid!important;
+  grid-template-rows:54px 22px 12px!important;
+  justify-items:center!important;
+  align-items:center!important;
+  align-content:center!important;
+  gap:0!important;
+  overflow:hidden!important;
+  border-radius:18px!important;
+}
+#teamPage .tb-actions .cute-btn .mascot-decoration{
+  position:relative!important;
+  inset:auto!important;
+  width:100%!important;
+  height:54px!important;
+  min-height:54px!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  overflow:visible!important;
+  margin:0!important;
+}
+#teamPage .tb-actions .cute-btn .mascot-decoration svg{
+  display:block!important;
+  width:auto!important;
+  height:49px!important;
+  max-width:90%!important;
+  margin:0 auto!important;
+  transform:none!important;
+  animation:none!important;
+}
+#teamPage .tb-actions .cute-btn span{
+  position:static!important;
+  display:flex!important;
+  width:100%!important;
+  min-height:22px!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:0!important;
+  margin:0!important;
+  transform:none!important;
+  line-height:1.1!important;
+  font-size:clamp(10px,2.7vw,12px)!important;
+  font-weight:850!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+}
+#teamPage .tb-actions .cute-btn .tb-undo-count{
+  display:block!important;
+  min-height:12px!important;
+  font-size:8px!important;
+  line-height:1!important;
+  font-weight:700!important;
+  opacity:.72!important;
+  text-align:center!important;
+}
+#teamPage .tb-actions .cute-btn:not(#tbUndoBtn) .mascot-decoration{grid-row:1}
+#teamPage .tb-actions .cute-btn:not(#tbUndoBtn) span{grid-row:2 / span 2}
+#teamPage .tb-actions #tbUndoBtn .mascot-decoration{grid-row:1}
+#teamPage .tb-actions #tbUndoBtn span{grid-row:2}
+#teamPage .tb-actions #tbUndoBtn .tb-undo-count{grid-row:3}
+#teamPage .tb-actions .cute-btn:active:not(:disabled){transform:none!important;box-shadow:inherit!important}
+
+/* No blinking, flashing, pulsing, fading or popping when tiles spawn, move, merge or undo.
+   The renderer updates existing cells in place, so unchanged photos do not reload. */
+#teamPage .tb-piece,
+#teamPage .tb-piece-slide,
+#teamPage .tb-piece-spawn,
+#teamPage .tb-piece-merge,
+#teamPage .tb-piece img{
+  animation:none!important;
+  opacity:1!important;
+  transition:none!important;
+  transform:none!important;
+  filter:none!important;
+}
+#teamPage .tb-piece{will-change:auto!important;backface-visibility:visible!important}
+#teamPage .tb-board,
+#teamPage .tb-tile{will-change:auto!important}
+#teamPage .tb-tile.filled{animation:none!important;transition:none!important}
+@media(max-width:370px){
+  #teamPage .tb-actions{gap:7px!important}
+  #teamPage .tb-actions .cute-btn{height:90px!important;min-height:90px!important;grid-template-rows:51px 21px 11px!important}
+  #teamPage .tb-actions .cute-btn .mascot-decoration{height:51px!important;min-height:51px!important}
+  #teamPage .tb-actions .cute-btn .mascot-decoration svg{height:46px!important}
+  #teamPage .tb-actions .cute-btn span{font-size:10px!important}
+}
+</style>
+
 </head>
 
 <body>
@@ -2561,6 +2668,7 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
         <button id="tbUndoBtn" class="cute-btn cute-undo" onclick="TeamBattle.undoMove()" title="ย้อนกลับได้สูงสุด 5 ครั้ง">
           <div class="mascot-decoration" aria-hidden="true"><svg viewBox="0 12 120 76"><defs><linearGradient id="tbHatBow"><stop offset="50%" stop-color="#94CEE8"/><stop offset="50%" stop-color="#F4D775"/></linearGradient></defs><g transform="rotate(-8 60 50)"><path d="M30 59Q25 23 60 23Q95 23 90 59Z" fill="#f9df92" stroke="#d7b66f" stroke-width="1.5"/><path d="M60 24Q42 29 43 56M60 24Q78 29 77 56" stroke="#e7c87d" fill="none"/><ellipse cx="60" cy="60" rx="44" ry="12" fill="#fff0b8" stroke="#d7b66f"/><path d="M30 49Q60 58 90 49V57Q60 67 30 57Z" fill="var(--tb-c1)"/><path d="M81 56L95 48L94 64Z M81 56L69 49L69 65Z" fill="var(--tb-c1)" stroke="#8ba7bd"/><circle cx="81" cy="56" r="4" fill="#fff"/><circle cx="60" cy="23" r="3.5" fill="#e5bd70"/><path d="M36 38Q40 30 47 29" stroke="#fff6d6" stroke-width="4" stroke-linecap="round" fill="none"/></g></svg></div>
           <span>ย้อนกลับ</span>
+          <small id="tbUndoCount" class="tb-undo-count">เหลือ 5 ครั้ง</small>
         </button>
         <button id="tbRestartBtn" class="cute-btn cute-restart" onclick="TeamBattle.restart()">
           <div class="mascot-decoration" aria-hidden="true"><svg viewBox="0 12 120 76"><rect x="19" y="29" width="82" height="43" rx="13" fill="#f8d88c" stroke="#d9b66b" stroke-width="1.5"/><rect x="25" y="34" width="70" height="20" rx="5" fill="#ffebae"/><rect x="28" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M31 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="45" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M48 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><rect x="62" y="36" width="13" height="16" rx="3" fill="#d9efff" stroke="#c8b58c"/><path d="M65 40l4 -2" stroke="white" stroke-width="2" stroke-linecap="round"/><path d="M79 36H85Q94 36 94 52H79Z" fill="#d9efff" stroke="#c8b58c"/><path d="M20 57H100" stroke="#e7b95e" stroke-width="3"/><g fill="#71869c"><circle cx="36" cy="72" r="9"/><circle cx="84" cy="72" r="9"/></g><g fill="#e5eff9"><circle cx="36" cy="72" r="4"/><circle cx="84" cy="72" r="4"/></g><text x="60" y="65" font-size="6" font-weight="bold" fill="#a4874e" text-anchor="middle">SCHOOL BUS</text></svg></div>
@@ -8072,6 +8180,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbName(id){const m=tbMascot(id);if(!m)return id;return currentLanguage==='en'?(m.en||m.name):m.name;}
   function tbPlayerId(){return save?.playerId||'local-player';}
   function tbPlayerName(){return (typeof playerDisplayName==='function'&&playerDisplayName())||'ผู้เล่น';}
+  function tbPlayerAvatarPath(record){const id=record?.avatarMascot||(record?.playerId===tbPlayerId()?save?.avatarMascot:null)||record?.mascotId||tbTeam?.members?.[0]||'polcasan';return imagePath(id,'profile');}
   function tbImg(id,type){const m=tbMascot(id);const file=m?.images?.[type];if(!file)return '';const folder=({metaa:'meta',guinzly:'guinzy',flarey:'flaery'}[id]||id);return id==='yuzumumu'?'images/'+file:'images/'+folder+'/'+file;}
   function tbPortrait(id){if(id==='lookkhunnoo')return 'images/Team/IMG_8596.jpeg';return TB_CFG.portraits[id]||tbImg(id,'profile');}
   function tbNewImage(id,index){return (TB_CFG.newLevels[id]||[])[index]||tbPortrait(id);}
@@ -8093,7 +8202,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbMvpIcon(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.2 14.5 8l5.3.8-3.8 3.7.9 5.3-4.9-2.6-4.9 2.6.9-5.3-3.8-3.7L9.5 8 12 3.2Z" fill="#f6d98c" stroke="#b58b43"/><path d="M8.2 17.1 7 22l5-2.5 5 2.5-1.2-4.9" fill="#a9cce8" stroke="#789fbe"/></svg>'; }
   function tbRenderMvp(){
     const top=tbMvpRows(tbTeam.id)[0];
-    const avatar=top?tbPortrait(top.mascotId||tbTeam.members[0]):tbPortrait(tbTeam.members[0]);
+    const avatar=top?tbPlayerAvatarPath(top):imagePath(save?.avatarMascot||'polcasan','profile');
     $tb('tbMvpHero').innerHTML=`<div class="tb-mvp-avatar-wrap"><img class="tb-mvp-avatar" src="${avatar}" alt="รูปโปรไฟล์ MVP" onerror="this.style.opacity='.2'"><span class="tb-mvp-corner">${tbMvpIcon()}</span></div><div class="tb-grow"><div class="tb-small tb-mvp-kicker">TEAM MVP · อันดับ 1</div><div class="tb-mvp-name">${top?tbEsc(top.name):'รอผู้คว้า MVP คนแรก'}</div><div class="tb-mvp-score">${top?tbFmt(top.best):'—'}</div><div class="tb-small tb-mvp-caption">${top?'คะแนนสูงสุดจากเกมเดียว':'เล่นเพื่อชิงตำแหน่ง MVP'}</div></div>`;
   }
   function tbTodayKey(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const v={};parts.forEach(p=>v[p.type]=p.value);return `${v.year}-${v.month}-${v.day}`;}
@@ -8157,55 +8266,50 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function pick(id){tbSelected=id;start(false);}
   function tbApplyTheme(){if(!tbTeam)return;const colors=tbTeam.members.map(id=>tbMascot(id)?.color||'#9bb9d5');colors.forEach((c,i)=>document.documentElement.style.setProperty('--tb-c'+(i+1),c));}
   function personalBest(){return Number(tbState.personalBest[tbPersonalBestKey()]||0);}
-  function start(joker){if(!tbTeam)return;if(!joker&&!tbSelected)return tbShowToast('กรุณาเลือกหลานก่อน');if(joker&&!tbJokerUnlocked(tbTeam.id))return tbShowToast('ลูกคุณหนูยังล็อกอยู่ · ต้องทำภารกิจให้ครบทั้ง 4 หลานวันนี้');tbIsJoker=joker;tbScore=0;tbHighest=0;tbMoveCount=0;tbMergeCount=0;tbHadDouble256=false;tbHadDouble512=false;tbBoard=Array(16).fill(0);tbUndoHistory=[];tbUndoUsed=0;tbAnimating=false;clearTimeout(tbAnimationTimer);tbGameEnded=false;tbSubmitted=false;tbApplyTheme();tbAddTile();tbAddTile();$tb('tbGameCover').src=TB_CFG.gameCovers[tbTeam.id]||TB_CFG.teamCovers[tbTeam.id];$tb('tbGameCover').alt=tbTeam.name+' · รูปปกทีม';$tb('tbGameOver').style.display='none';tbShowScreen('game');}
+  function start(joker){if(!tbTeam)return;if(!joker&&!tbSelected)return tbShowToast('กรุณาเลือกหลานก่อน');if(joker&&!tbJokerUnlocked(tbTeam.id))return tbShowToast('ลูกคุณหนูยังล็อกอยู่ · ต้องทำภารกิจให้ครบทั้ง 4 หลานวันนี้');tbIsJoker=joker;tbScore=0;tbHighest=0;tbMoveCount=0;tbMergeCount=0;tbHadDouble256=false;tbHadDouble512=false;tbBoard=Array(16).fill(0);tbUndoHistory=[];tbUndoUsed=0;tbAnimating=false;clearTimeout(tbAnimationTimer);tbGameEnded=false;tbSubmitted=false;tbApplyTheme();tbAddTile();tbAddTile();$tb('tbBoard').innerHTML='';$tb('tbGameCover').src=TB_CFG.gameCovers[tbTeam.id]||TB_CFG.teamCovers[tbTeam.id];$tb('tbGameCover').alt=tbTeam.name+' · รูปปกทีม';$tb('tbGameOver').style.display='none';tbShowScreen('game');}
   function tbTileImage(v){const members=tbOrdered(tbTeam);if(tbIsJoker){if(v===2)return imagePath('lookkhunnoo','student');if([4,8,16,32].includes(v))return tbImg(members[[4,8,16,32].indexOf(v)],'student');if(v===64)return 'images/Team/IMG_8607.jpeg';if([128,256,512,1024].includes(v))return tbPortrait(members[[128,256,512,1024].indexOf(v)]);if(v===2048)return 'images/Team/IMG_8608.jpeg';if(v===4096)return 'images/Team/IMG_8609.jpeg';if(v>=8192)return 'images/Team/IMG_8610.jpeg';return '';}
     const others=members.filter(id=>id!==tbSelected);if(v===2)return tbImg(tbSelected,'student');if([4,8,16].includes(v))return tbImg(others[[4,8,16].indexOf(v)],'student');if(v===32)return tbPortrait(tbSelected);if([64,128,256].includes(v))return tbPortrait(others[[64,128,256].indexOf(v)]);if(v===512)return tbNewImage(tbSelected,0);if(v===1024)return tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);if(v>=2048)return tbNewImage(tbSelected,2)||tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);return '';}
-  function tbUpdateUndoButton(){const btn=$tb('tbUndoBtn');if(!btn)return;btn.disabled=tbUndoHistory.length===0||tbUndoUsed>=5||tbSubmitted;btn.setAttribute('aria-label',`ย้อนกลับ ใช้แล้ว ${tbUndoUsed} จาก 5 ครั้ง`);btn.title=`ย้อนกลับได้อีก ${Math.max(0,5-tbUndoUsed)} ครั้ง`;}
+  function tbUpdateUndoButton(){const btn=$tb('tbUndoBtn');if(!btn)return;const remaining=Math.max(0,5-tbUndoUsed);btn.disabled=tbUndoHistory.length===0||tbUndoUsed>=5||tbSubmitted;btn.setAttribute('aria-label',`ย้อนกลับ ใช้แล้ว ${tbUndoUsed} จาก 5 ครั้ง`);btn.title=`ย้อนกลับได้อีก ${remaining} ครั้ง`;const count=$tb('tbUndoCount');if(count)count.textContent=remaining?`เหลือ ${remaining} ครั้ง`:'ใช้ครบแล้ว';}
   function tbDraw(previousBoard=null,spawnIndex=-1){
     if(!tbTeam)return;
     tbHighest=Math.max(tbHighest,2,...tbBoard);
     $tb('tbScore').textContent=tbFmt(tbScore);
     $tb('tbBest').textContent=tbFmt(Math.max(personalBest(),tbScore));
     $tb('tbTeamScore').textContent=tbFmt(tbTeamScore(tbTeam.id)+(tbSubmitted?0:tbScore));
+
     const boardEl=$tb('tbBoard');
-    const style=getComputedStyle(boardEl);
-    const gap=parseFloat(style.columnGap)||parseFloat(style.gap)||6;
-    const padL=parseFloat(style.paddingLeft)||8;
-    const padR=parseFloat(style.paddingRight)||8;
-    const cellStep=(boardEl.clientWidth-padL-padR-gap*3)/4+gap;
-    const old=previousBoard?previousBoard.map((v,i)=>({v,i,used:false})):[];
-    const html=tbBoard.map((v,i)=>{
-      if(!v)return '<div class="tb-tile"></div>';
-      const src=tbTileImage(v);
-      let cls='tb-piece-static',dx=0,dy=0;
-      if(i===spawnIndex)cls='tb-piece-spawn';
-      else if(previousBoard){
-        const candidates=old.filter(x=>!x.used&&x.v===v);
-        if(candidates.length){
-          candidates.sort((a,b)=>{
-            const dist=x=>Math.abs((x.i%4)-(i%4))+Math.abs(Math.floor(x.i/4)-Math.floor(i/4));
-            return dist(a)-dist(b);
-          });
-          const match=candidates[0];match.used=true;
-          dx=((match.i%4)-(i%4))*cellStep;
-          dy=(Math.floor(match.i/4)-Math.floor(i/4))*cellStep;
-          cls='tb-piece-slide';
-        }else cls='tb-piece-merge';
-      }
-      return `<div class="tb-tile filled"><div class="tb-piece ${cls}" style="${dx||dy?`transform:translate3d(${dx}px,${dy}px,0);`:''}">${src?`<img src="${src}" alt="${v}" decoding="async" draggable="false" onerror="this.style.display='none'">`:''}<span>${v}</span></div></div>`;
-    }).join('');
-    boardEl.innerHTML=html;
-    if(previousBoard){
-      tbAnimating=true;
-      clearTimeout(tbAnimationTimer);
-      requestAnimationFrame(()=>requestAnimationFrame(()=>{
-        boardEl.querySelectorAll('.tb-piece-slide').forEach(el=>{el.style.transform='translate3d(0,0,0)';});
-        tbAnimationTimer=setTimeout(()=>{tbAnimating=false;tbUpdateUndoButton();},235);
-      }));
-    }else{
-      tbAnimating=false;
-      clearTimeout(tbAnimationTimer);
+    // Keep the 16 cell elements in place. Updating only changed cells prevents
+    // every tile image from being destroyed/reloaded on each merge.
+    if(boardEl.children.length!==16){
+      boardEl.innerHTML=Array.from({length:16},()=>'<div class="tb-tile" data-value="0"></div>').join('');
     }
+    Array.from(boardEl.children).forEach((tile,i)=>{
+      const value=tbBoard[i]||0;
+      if(!value){
+        if(tile.dataset.value!=='0'){
+          tile.classList.remove('filled');
+          tile.innerHTML='';
+          tile.dataset.value='0';
+          tile.removeAttribute('aria-label');
+        }
+        return;
+      }
+
+      const src=tbTileImage(value);
+      const existingImg=tile.querySelector('.tb-piece img');
+      const sameValue=tile.dataset.value===String(value);
+      const sameImage=!src || (existingImg && existingImg.getAttribute('src')===src);
+      if(sameValue && sameImage && tile.querySelector('.tb-piece')) return;
+
+      tile.classList.add('filled');
+      tile.dataset.value=String(value);
+      tile.setAttribute('aria-label',`ไทล์ ${value}`);
+      tile.innerHTML=`<div class="tb-piece tb-piece-static">${src?`<img src="${src}" alt="${value}" loading="eager" decoding="async" draggable="false" onerror="this.style.display='none'">`:''}<span>${value}</span></div>`;
+    });
+
+    // No blink, pulse, fade or pop animation on tile spawn/merge/undo.
+    tbAnimating=false;
+    clearTimeout(tbAnimationTimer);
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;return index;}
@@ -8214,10 +8318,35 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function move(dir){if(tbGameEnded||tbSubmitted||tbAnimating)return;const before=tbBoard.slice(),oldScore=tbScore;let next=Array(16).fill(0),gain=0,merges=0;for(let n=0;n<4;n++){const idx=[];for(let k=0;k<4;k++){if(dir==='left')idx.push(n*4+k);if(dir==='right')idx.push(n*4+3-k);if(dir==='up')idx.push(k*4+n);if(dir==='down')idx.push((3-k)*4+n);}const result=tbSlide(idx.map(i=>tbBoard[i]));gain+=result.gain;merges+=result.merges;result.out.forEach((v,j)=>next[idx[j]]=v);}if(next.every((v,i)=>v===tbBoard[i]))return;tbUndoHistory.push({board:before,score:oldScore});if(tbUndoHistory.length>5)tbUndoHistory.shift();tbMoveCount++;tbMergeCount+=merges;tbBoard=next;tbScore+=tbIsJoker?Math.round(gain*1.5):gain;const spawned=tbAddTile();tbHighest=Math.max(tbHighest,...tbBoard);tbHadDouble256=tbHadDouble256||tbBoard.filter(v=>v===256).length>=2;tbHadDouble512=tbHadDouble512||tbBoard.filter(v=>v===512).length>=2;tbDraw(before,spawned);if(!tbCanMove()){tbGameEnded=true;$tb('tbGameOver').style.display='block';}}
   function undoMove(){if(tbAnimating)return;if(tbUndoUsed>=5)return tbShowToast('ใช้สิทธิ์ย้อนกลับครบ 5 ครั้งแล้ว');if(!tbUndoHistory.length)return tbShowToast('ไม่มีตาที่สามารถย้อนกลับได้');const current=tbBoard.slice();const previous=tbUndoHistory.pop();tbUndoUsed++;tbBoard=previous.board;tbScore=previous.score;tbGameEnded=false;$tb('tbGameOver').style.display='none';tbDraw(current);tbShowToast(`ย้อนกลับแล้ว · เหลือสิทธิ์ ${5-tbUndoUsed} ครั้ง`);}
   function restart(){if(!confirm('เริ่มเกมใหม่หรือไม่? คะแนนเกมปัจจุบันจะไม่ถูกส่งเข้าทีม'))return;start(tbIsJoker);}
-  function tbCommitScore(){if(tbSubmitted||tbScore<=0)return false;tbSubmitted=true;tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+tbScore;tbState.mvp[tbTeam.id] ||= {};const pid=tbPlayerId(),old=tbState.mvp[tbTeam.id][pid],name=tbPlayerName(),playedMascot=tbIsJoker?'lookkhunnoo':tbSelected;if(!old)tbState.mvp[tbTeam.id][pid]={playerId:pid,name,best:tbScore,games:1,mascotId:playedMascot};else{old.games=(old.games||1)+1;old.name=name;if(tbScore>Number(old.best||0)){old.best=tbScore;old.mascotId=playedMascot;}}const key=tbPersonalBestKey();tbState.personalBest[key]=Math.max(Number(tbState.personalBest[key]||0),tbScore);const daily=tbEnsureDaily(tbTeam.id);daily.games=(daily.games||0)+1;daily.score=(daily.score||0)+tbScore;daily.maxTile=Math.max(daily.maxTile||0,tbHighest||0);const missionCompleted=tbRecordJokerMission();tbSave();if(missionCompleted){const d=tbEnsureJokerDaily(tbTeam.id);if(tbTeam.members.every(id=>!!d.completed[id]))tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว! ปลดล็อกลูกคุณหนูถึง 23:59 น.');else tbShowToast(`ภารกิจของ ${tbName(tbSelected)} สำเร็จแล้ว`);}else tbShowToast('บันทึกคะแนนเข้าทีมเรียบร้อย');return true;}
+  function tbCommitScore(){if(tbSubmitted||tbScore<=0)return false;tbSubmitted=true;tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+tbScore;tbState.mvp[tbTeam.id] ||= {};const pid=tbPlayerId(),old=tbState.mvp[tbTeam.id][pid],name=tbPlayerName(),playedMascot=tbIsJoker?'lookkhunnoo':tbSelected,profileAvatar=save?.avatarMascot||'polcasan';if(!old)tbState.mvp[tbTeam.id][pid]={playerId:pid,name,best:tbScore,games:1,mascotId:playedMascot,avatarMascot:profileAvatar};else{old.games=(old.games||1)+1;old.name=name;old.avatarMascot=profileAvatar;if(tbScore>Number(old.best||0)){old.best=tbScore;old.mascotId=playedMascot;}}const key=tbPersonalBestKey();tbState.personalBest[key]=Math.max(Number(tbState.personalBest[key]||0),tbScore);const daily=tbEnsureDaily(tbTeam.id);daily.games=(daily.games||0)+1;daily.score=(daily.score||0)+tbScore;daily.maxTile=Math.max(daily.maxTile||0,tbHighest||0);const missionCompleted=tbRecordJokerMission();tbSave();if(missionCompleted){const d=tbEnsureJokerDaily(tbTeam.id);if(tbTeam.members.every(id=>!!d.completed[id]))tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว! ปลดล็อกลูกคุณหนูถึง 23:59 น.');else tbShowToast(`ภารกิจของ ${tbName(tbSelected)} สำเร็จแล้ว`);}else tbShowToast('บันทึกคะแนนเข้าทีมเรียบร้อย');return true;}
   function backToTeam(){tbCommitScore();tbShowScreen('detail');}
   function openPlayerRanking(){if(!tbTeam)return;tbPlayerRankingReturn='game';tbShowScreen('playerRanking');}
-  function tbRenderPlayerRanking(){if(!tbTeam)return;$tb('tbPlayerRankingTitle').textContent=tbTeam.name;const rows=tbMvpRows(tbTeam.id);if(!tbSubmitted&&tbScore>0){const current=rows.find(r=>r.playerId===tbPlayerId());if(current){current.best=Math.max(Number(current.best)||0,tbScore);current.name=tbPlayerName();current.mascotId=tbIsJoker?'lookkhunnoo':tbSelected;}else rows.push({playerId:tbPlayerId(),name:tbPlayerName(),best:tbScore,mascotId:tbIsJoker?'lookkhunnoo':tbSelected,live:true});}rows.sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0));if(!rows.length){$tb('tbPlayerRanking').innerHTML='<div class="tb-empty">ยังไม่มีคะแนนผู้เล่นในทีมนี้</div>';return;}$tb('tbPlayerRanking').innerHTML=rows.map((r,i)=>`<div class="tb-player-row ${i===0?'first':''}"><div class="tb-player-rank ${i===0?'is-mvp':''}">${i===0?'<span class="tb-rank-mvp-star">✦</span>':i+1}</div><img class="tb-player-avatar" src="${tbPortrait(r.mascotId||tbTeam.members[0])}" alt="รูปโปรไฟล์" onerror="this.style.visibility='hidden'"><div class="tb-player-info"><b>${tbEsc(r.name||'ผู้เล่น')}</b><small>หลานที่เล่น: ${tbEsc(tbName(r.mascotId||tbTeam.members[0]))}</small>${i===0?'<div class="tb-mvp-tag">MVP</div>':''}</div><div class="tb-player-score-wrap"><small>คะแนน</small><strong>${tbFmt(r.best)}</strong></div></div>`).join('');}
+  function tbRenderPlayerRanking(){
+    if(!tbTeam)return;
+    $tb('tbPlayerRankingTitle').textContent=tbTeam.name;
+    const rows=tbMvpRows(tbTeam.id);
+    if(!tbSubmitted&&tbScore>0){
+      const current=rows.find(r=>r.playerId===tbPlayerId());
+      const avatarMascot=save?.avatarMascot||'polcasan';
+      if(current){
+        current.best=Math.max(Number(current.best)||0,tbScore);
+        current.name=tbPlayerName();
+        current.mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
+        current.avatarMascot=avatarMascot;
+      }else{
+        rows.push({playerId:tbPlayerId(),name:tbPlayerName(),best:tbScore,mascotId:tbIsJoker?'lookkhunnoo':tbSelected,avatarMascot,live:true});
+      }
+    }
+    rows.sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0));
+    if(!rows.length){
+      $tb('tbPlayerRanking').innerHTML='<div class="tb-empty">ยังไม่มีคะแนนผู้เล่นในทีมนี้</div>';
+      return;
+    }
+    $tb('tbPlayerRanking').innerHTML=rows.map((r,i)=>{
+      const avatar=tbPlayerAvatarPath(r);
+      return `<div class="tb-player-row ${i===0?'first':''}"><div class="tb-player-rank ${i===0?'is-mvp':''}">${i===0?'<span class="tb-rank-mvp-star">✦</span>':i+1}</div><img class="tb-player-avatar" src="${avatar}" alt="รูปโปรไฟล์ผู้เล่น" onerror="this.style.visibility='hidden'"><div class="tb-player-info"><b>${tbEsc(r.name||'ผู้เล่น')}</b><small>หลานที่เล่น: ${tbEsc(tbName(r.mascotId||tbTeam.members[0]))}</small>${i===0?'<div class="tb-mvp-tag">MVP</div>':''}</div><div class="tb-player-score-wrap"><small>คะแนน</small><strong>${tbFmt(r.best)}</strong></div></div>`;
+    }).join('');
+  }
   function backToGame(){if(tbPlayerRankingReturn==='mainRanking'){showPage('ranking');if(typeof setRankingMode==='function')setRankingMode('team');return;}if(tbPlayerRankingReturn==='ranking'){tbShowScreen('ranking');return;}tbShowScreen('game');tbDraw();}
   function tbRenderRanking(){const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));const max=Math.max(1,...sorted.map(t=>tbTeamScore(t.id)));const leader=sorted[0];$tb('tbTopTeam').innerHTML=leader?`<div class="tb-top-team-inner"><img src="${TB_CFG.gameCovers[leader.id]}" alt="${tbEsc(leader.name)}"><div class="tb-grow"><div class="tb-top-label">พาทีมหลานขึ้นเป็นที่ 1!</div><div class="tb-top-name">${tbEsc(leader.name)}</div><div class="tb-top-score">${tbFmt(tbTeamScore(leader.id))} คะแนน</div></div></div>`:'';$tb('tbRankingList').innerHTML=sorted.map((t,i)=>`<button type="button" class="tb-ranking ${i===0?'first':''}" onclick="TeamBattle.openTeamPlayers('${t.id}')"><b style="width:25px;color:#527eac">${i+1}</b><img src="${TB_CFG.gameCovers[t.id]}" alt="${tbEsc(t.name)}"><div class="info"><b>${tbEsc(t.name)}</b><div class="score">${tbFmt(tbTeamScore(t.id))} คะแนน</div><div class="tb-bar"><div style="width:${tbTeamScore(t.id)/max*100}%"></div></div></div><span aria-hidden="true" style="font-size:22px;color:#91a2b7">›</span></button>`).join('');$tb('tbRankUpdated').textContent='อัปเดต '+new Date().toLocaleTimeString('th-TH');}
   function openRanking(){tbShowScreen('ranking');}
