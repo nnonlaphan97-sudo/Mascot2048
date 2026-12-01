@@ -8646,7 +8646,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const photos=[];
     const first=tbNew1(mascotId);
     if(first)photos.push({key:'new1',label:'NEW 1',src:first,unlockAt:32});
-    const unlockAt=[64,128,256];
+    // Each extra image unlocks only when its matching room-game tile
+    // has actually appeared on the board.
+    const unlockAt=[512,1024,2048];
     (TB_CFG.newLevels[mascotId]||[]).forEach((src,index)=>{
       if(src)photos.push({key:'new'+(index+2),label:'NEW '+(index+2),src,unlockAt:unlockAt[index]});
     });
@@ -8812,9 +8814,33 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbTileImage(v){const members=tbOrdered(tbTeam);if(tbIsJoker){if(v===2)return imagePath('lookkhunnoo','student');if([4,8,16,32].includes(v))return tbImg(members[[4,8,16,32].indexOf(v)],'student');if(v===64)return 'images/Team/IMG_8607.jpeg';if([128,256,512,1024].includes(v))return tbPortrait(members[[128,256,512,1024].indexOf(v)]);if(v===2048)return 'images/Team/IMG_8608.jpeg';if(v===4096)return 'images/Team/IMG_8609.jpeg';if(v>=8192)return 'images/Team/IMG_8610.jpeg';return '';}
     const others=members.filter(id=>id!==tbSelected);if(v===2)return tbImg(tbSelected,'student');if([4,8,16].includes(v))return tbImg(others[[4,8,16].indexOf(v)],'student');if(v===32)return tbNew1(tbSelected);if([64,128,256].includes(v))return tbPortrait(others[[64,128,256].indexOf(v)]);if(v===512)return tbNewImage(tbSelected,0);if(v===1024)return tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);if(v>=2048)return tbNewImage(tbSelected,2)||tbNewImage(tbSelected,1)||tbNewImage(tbSelected,0);return '';}
   function tbUpdateUndoButton(){const btn=$tb('tbUndoBtn');if(!btn)return;const remaining=Math.max(0,5-tbUndoUsed);btn.disabled=tbUndoHistory.length===0||tbUndoUsed>=5||tbSubmitted;btn.setAttribute('aria-label',`ย้อนกลับ ใช้แล้ว ${tbUndoUsed} จาก 5 ครั้ง`);btn.title=`ย้อนกลับได้อีก ${remaining} ครั้ง`;const count=$tb('tbUndoCount');if(count)count.textContent=remaining?`เหลือ ${remaining} ครั้ง`:'ใช้ครบแล้ว';}
+  // Keep the original solo album in sync with the room game.
+  // Exactly like updateCollection() in solo mode, record only tile values
+  // that have actually appeared on this board. Each value unlocks its
+  // matching album image; values not reached remain locked.
+  function tbUpdateRoomCollection(){
+    if(!tbTeam || !tbSelected || tbIsJoker || !Array.isArray(tbBoard))return;
+    const mascotId=tbSelected;
+    const old=save.collections[mascotId]||[];
+    const unlocked=new Set(Array.isArray(old)?old:[]);
+    let changed=false;
+    tbBoard.forEach(value=>{
+      const tileValue=Number(value)||0;
+      if(tileValue>0 && !unlocked.has(tileValue)){
+        unlocked.add(tileValue);
+        changed=true;
+      }
+    });
+    if(changed){
+      save.collections[mascotId]=[...unlocked].sort((a,b)=>Number(a)-Number(b));
+      persist();
+    }
+  }
+
   function tbDraw(animate=false){
     if(!tbTeam)return;
     tbHighest=Math.max(tbHighest,2,...tbBoard);
+    tbUpdateRoomCollection();
     $tb('tbScore').textContent=tbFmt(tbScore);
     $tb('tbBest').textContent=tbFmt(Math.max(personalBest(),tbScore));
     $tb('tbTeamScore').textContent=tbFmt(tbSubmitted?tbTeamScore(tbTeam.id):tbProjectedTeamScore());
