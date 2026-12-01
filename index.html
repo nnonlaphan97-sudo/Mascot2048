@@ -2621,6 +2621,155 @@ html[data-mode="dark"] .collection-item.collection-extra:not(.locked){background
 html[data-mode="dark"] .collection-item.collection-extra .collection-number{color:#d5e2f0}
 </style>
 
+
+<style id="room-ranking-menu-v20">
+/* The main leaderboard lives outside #teamPage, so give its room podium
+   the same visual treatment as the Room Battle ranking screen. */
+#rankingPage .tb-podium{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  width:100%;
+  margin:4px 0 14px;
+}
+#rankingPage .tb-podium-first-wrap{
+  display:flex;
+  justify-content:center;
+}
+#rankingPage .tb-podium-card{
+  appearance:none;
+  -webkit-appearance:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  gap:5px;
+  width:100%;
+  min-width:0;
+  padding:12px 14px;
+  border:2px solid #fff;
+  border-radius:18px;
+  background:linear-gradient(145deg,#fff9e8,#fff 58%,#edf5ff);
+  box-shadow:0 4px 0 #e5eaf0;
+  color:#526b86;
+  font:inherit;
+  text-align:center;
+  cursor:pointer;
+  box-sizing:border-box;
+}
+#rankingPage .tb-podium-card.rank-1{
+  max-width:82%;
+  padding:12px 15px 14px;
+  border:3px solid #f0d18a;
+  border-radius:20px;
+  background:linear-gradient(145deg,#fff0c2,#fffdf5 60%,#f7e9c9);
+  box-shadow:0 5px 0 #e9d6ac,0 8px 20px #c8a45b20;
+}
+#rankingPage .tb-podium-award{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  color:#9b793c;
+  font-size:9px;
+  font-weight:950;
+  letter-spacing:1px;
+}
+#rankingPage .tb-podium-award svg{
+  display:block;
+  width:27px;
+  height:27px;
+  flex:0 0 27px;
+}
+#rankingPage .tb-podium-card.rank-1 .tb-podium-award svg{
+  width:36px;
+  height:36px;
+  flex-basis:36px;
+}
+#rankingPage .tb-podium-cover{
+  display:block;
+  width:100%;
+  height:90px;
+  object-fit:cover;
+  border-radius:11px;
+  border:2px solid #fff;
+  box-shadow:0 2px 8px #50627c18;
+}
+#rankingPage .tb-podium-card.rank-1 .tb-podium-cover{
+  height:clamp(105px,28vw,145px);
+  border-radius:13px;
+}
+#rankingPage .tb-podium-room{
+  color:#465f7b;
+  font-size:15px;
+  font-weight:950;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+#rankingPage .tb-podium-card.rank-1 .tb-podium-room{
+  font-size:19px;
+}
+#rankingPage .tb-podium-score{
+  color:#9b793c;
+  font-size:18px;
+  font-weight:950;
+  font-variant-numeric:tabular-nums;
+}
+#rankingPage .tb-podium-card.rank-1 .tb-podium-score{
+  font-size:24px;
+}
+#rankingPage .tb-podium-reward{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:4px 10px;
+  border-radius:99px;
+  background:#fff0c8;
+  color:#9b793c;
+  font-size:9px;
+  font-weight:900;
+}
+#rankingPage .tb-podium-lower{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px;
+}
+#rankingPage .tb-podium-card.rank-2{
+  background:linear-gradient(145deg,#e9f0f7,#fff);
+  border-color:#dce5ee;
+}
+#rankingPage .tb-podium-card.rank-3{
+  background:linear-gradient(145deg,#f8e8df,#fff);
+  border-color:#f0d8ca;
+}
+#rankingPage .tb-podium-card.rank-2 .tb-podium-score{color:#778da4}
+#rankingPage .tb-podium-card.rank-3 .tb-podium-score{color:#b47a55}
+#rankingPage .tb-podium-card.rank-2 .tb-podium-reward{background:#e4edf5;color:#72869d}
+#rankingPage .tb-podium-card.rank-3 .tb-podium-reward{background:#f7e5d9;color:#a56d4b}
+#rankingPage .tb-podium-card:focus-visible{
+  outline:3px solid #8cbbe4;
+  outline-offset:3px;
+}
+html[data-mode="dark"] #rankingPage .tb-podium-card{
+  background:linear-gradient(145deg,#353b46,#2c333d)!important;
+  border-color:#4a5665!important;
+  box-shadow:none!important;
+  color:#edf2f8!important;
+}
+html[data-mode="dark"] #rankingPage .tb-podium-room{color:#edf2f8!important}
+html[data-mode="dark"] #rankingPage .tb-podium-score{color:#f2d58e!important}
+html[data-mode="dark"] #rankingPage .tb-podium-reward{background:#4b4435!important;color:#f1d48d!important}
+@media(max-width:370px){
+  #rankingPage .tb-podium{gap:8px}
+  #rankingPage .tb-podium-lower{gap:7px}
+  #rankingPage .tb-podium-card{padding:8px}
+  #rankingPage .tb-podium-cover{height:78px}
+  #rankingPage .tb-podium-card.rank-1 .tb-podium-cover{height:105px}
+  #rankingPage .tb-podium-room{font-size:13px}
+  #rankingPage .tb-podium-score{font-size:15px}
+}
+</style>
+
 </head>
 
 <body>
