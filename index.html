@@ -8891,6 +8891,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       tbHadDouble256=false;tbHadDouble512=false;
       tbBoard=Array(16).fill(0);tbTileIds=Array(16).fill(null);tbNextTileId=1;
       tbUndoHistory=[];tbUndoUsed=0;tbGameEnded=false;tbSubmitted=false;
+      // Start every new room game with the standard two opening tiles.
+      tbAddTile();tbAddTile();
     }
     tbApplyTheme();
     $tb('tbGameCover').src=TB_CFG.gameCovers[tbTeam.id]||TB_CFG.teamCovers[tbTeam.id];
