@@ -4953,7 +4953,7 @@ let periodStatus = "idle";
 let periodRequest = 0;
 let periodPending = false;
 
-// Ranking data is public. Always fetch with no-cache and a bounded timeout.
+// Ranking data is refreshed frequently and never relies on an old page cache.
 const rankingCache = new Map();
 const RANK_REFRESH_MS = 30000;
 async function getRankingData(period = 'all', force = false) {
@@ -4964,24 +4964,14 @@ async function getRankingData(period = 'all', force = false) {
 
   const entry = {time: Date.now(), promise: null};
   entry.promise = (async () => {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 10000);
-    try {
-      const response = await fetch(
-        '/api/leaderboard?period=' + encodeURIComponent(period) + '&_=' + Date.now(),
-        {
-          cache: 'no-store',
-          headers: {'Cache-Control': 'no-cache'},
-          signal: controller.signal
-        }
-      );
-      if (!response.ok) throw Error('leaderboard_http_' + response.status);
-      const data = await response.json();
-      if (!Array.isArray(data.records)) throw Error('invalid');
-      return data;
-    } finally {
-      clearTimeout(timeout);
-    }
+    const response = await fetch(
+      '/api/leaderboard?period=' + encodeURIComponent(period) + '&_=' + Date.now(),
+      {cache: 'no-store', headers: {'Cache-Control': 'no-cache'}}
+    );
+    if (!response.ok) throw Error('offline');
+    const data = await response.json();
+    if (!Array.isArray(data.records)) throw Error('invalid');
+    return data;
   })();
 
   rankingCache.set(period, entry);
@@ -5156,24 +5146,7 @@ let onlineRefreshBusy = false;
 let onlineBusy = false;
 let profileBusy = false;
 function onlineSecret(){ if(!save.onlineSecret){save.onlineSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');persist();} return save.onlineSecret; }
-async function onlinePost(action,extra){
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),10000);
-  try{
-    const r=await fetch('/api/leaderboard',{
-      method:'POST',
-      cache:'no-store',
-      headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},
-      body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),
-      signal:controller.signal
-    });
-    const b=await r.json();
-    if(!r.ok)throw Error(b.error||'server');
-    return b;
-  }finally{
-    clearTimeout(timeout);
-  }
-}
+async function onlinePost(action,extra){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
 async function refreshOnline(force = true){
   if (onlineRefreshBusy) return false;
   onlineRefreshBusy = true;
@@ -5218,33 +5191,33 @@ async function syncOnline(){
 }
 
 // One shared refresh path for solo scores, room scores, MVP and daily missions.
-// Always READ public cloud data before attempting authenticated writes. A stale
-// device session must never block the signed-in browser from displaying rankings.
 let allCloudSyncBusy=false;
 async function syncAllCloudData(force=true){
   if(allCloudSyncBusy)return false;
   allCloudSyncBusy=true;
   let ok=true;
   try{
-    // 1) Public solo leaderboard read first.
+    // Recover a pre-account local backup before cloud snapshots replace local room data.
+    if(save?.onlineRegistered&&save?.accountUsername)await recoverLegacyBackupIfAvailable();
+
+    // READ FIRST: public cloud rankings must render even if this device's
+    // authenticated score-upload session is expired or rejected.
     const soloLoaded=await refreshOnline(true);
     if(!soloLoaded)ok=false;
 
-    // 2) Public room leaderboard read. TeamBattle reads the cloud snapshot
-    // before attempting its optional authenticated upload.
     if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
       const roomLoaded=await window.TeamBattle.syncCloudRoomState(!!force);
       if(!roomLoaded)ok=false;
     }
 
-    // 3) Upload local solo best scores only after cloud reads have completed.
-    // A rejected/expired session affects writing only, not the public read.
+    // WRITE AFTER READ: upload this profile's local best scores only after
+    // the canonical cloud snapshot has already been requested.
     if(save?.onlineRegistered){
       const soloSaved=await syncOnline();
       if(!soloSaved)ok=false;
       else if(save.records?.some(r=>r.playerId===save.playerId)){
-        const reloaded=await refreshOnline(true);
-        if(!reloaded)ok=false;
+        const refreshed=await refreshOnline(true);
+        if(!refreshed)ok=false;
       }
     }
 
@@ -8283,16 +8256,260 @@ function openAccount(action){
  $('accountRecoveryRow').classList.toggle('hidden',action!=='recover');$('accountRecovery').required=action==='recover';
  $('accountError').textContent='';$('accountForm').classList.remove('hidden');$('accountCodeBox').classList.add('hidden');openModal('accountModal');
 }
+const LEGACY_CLOUD_IMPORT_KEY = SAVE_KEY + '_legacy_cloud_import_v1';
+const LEGACY_IMPORTED_PREFIX = SAVE_KEY + '_legacy_imported_';
+const LEGACY_ROOM_MEMBERS = {
+  team1:['lykyou','paody','rexxa','momo'],
+  team2:['avocean','ponpon','any','smyle'],
+  team3:['tomafox','neona','muvmuv','babii'],
+  team4:['polcasan','samruay','renjin','nongnooong'],
+  team5:['kingman','lunar','flarey','wesley'],
+  team6:['jummo','jewel','ceri','metaa'],
+  team7:['domaii','guinzly','vimmy','mrsaturnworld'],
+  team8:['permpoon','jaidee','nilknhake','yuzumumu']
+};
+
+function legacyReadRoomState(){
+  try{return JSON.parse(localStorage.getItem('mascot2048_team_battle_v1')||'{}')||{};}
+  catch(e){return {};}
+}
+function legacyAllowedRoomMascot(roomId,mascotId){
+  return !!LEGACY_ROOM_MEMBERS[roomId] &&
+    (mascotId==='lookkhunnoo' || LEGACY_ROOM_MEMBERS[roomId].includes(mascotId));
+}
+function legacyValidSoloScore(mascotId,score){
+  return MASCOTS.some(m=>m.id===mascotId) && Number.isSafeInteger(score) &&
+    score>0 && score<=100000000 && score%4===0;
+}
+function legacyHasImportableData(snapshot){
+  return !!snapshot && (
+    snapshot.soloScores.length ||
+    snapshot.roomMascotScores.length ||
+    snapshot.roomPlayerScores.length
+  );
+}
+function legacyBuildSnapshot(sourceSave,targetPlayerId){
+  if(!sourceSave || !sourceSave.playerId || !targetPlayerId)return null;
+  const sourcePlayerId=String(sourceSave.playerId);
+  const soloMap=new Map();
+  for(const row of Array.isArray(sourceSave.records)?sourceSave.records:[]){
+    if(row?.playerId!==sourcePlayerId)continue;
+    const score=Number(row.score);
+    if(!legacyValidSoloScore(row.mascotId,score))continue;
+    const old=soloMap.get(row.mascotId);
+    if(!old || score>old.score)soloMap.set(row.mascotId,{mascotId:row.mascotId,score});
+  }
+
+  const roomState=legacyReadRoomState();
+  const mascotMap=new Map();
+  for(const [roomId,scores] of Object.entries(roomState.teamMascotScores||{})){
+    for(const [mascotId,raw] of Object.entries(scores||{})){
+      const score=Math.floor(Number(raw)||0);
+      if(!legacyAllowedRoomMascot(roomId,mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)continue;
+      const key=roomId+'|'+mascotId;
+      const old=mascotMap.get(key);
+      if(!old||score>old.score)mascotMap.set(key,{roomId,mascotId,score});
+    }
+  }
+
+  const roomPlayerScores=[];
+  for(const [roomId,players] of Object.entries(roomState.mvp||{})){
+    const row=players?.[sourcePlayerId];
+    if(!row)continue;
+    const score=Math.floor(Number(row.best)||0);
+    const mascotId=String(row.mascotId||'');
+    if(!legacyAllowedRoomMascot(roomId,mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)continue;
+    roomPlayerScores.push({roomId,mascotId,score});
+    const key=roomId+'|'+mascotId;
+    const old=mascotMap.get(key);
+    if(!old||score>old.score)mascotMap.set(key,{roomId,mascotId,score});
+  }
+
+  const snapshot={
+    version:1,
+    targetPlayerId:String(targetPlayerId),
+    sourcePlayerId,
+    sourceName:[sourceSave.playerTitle,sourceSave.playerName].filter(Boolean).join(''),
+    createdAt:Date.now(),
+    soloScores:[...soloMap.values()],
+    roomMascotScores:[...mascotMap.values()].slice(0,40),
+    roomPlayerScores:roomPlayerScores.slice(0,8),
+    soloDone:false,
+    roomDone:false
+  };
+  return legacyHasImportableData(snapshot)?snapshot:null;
+}
+function legacyImportMarker(sourceId,targetId){return LEGACY_IMPORTED_PREFIX+sourceId+'_'+targetId;}
+function legacyMergeRecords(previousRecords,sourceSave,accountId,profile){
+  const best=new Map();
+  const add=(row,expectedId)=>{
+    if(!row || (expectedId && row.playerId!==expectedId))return;
+    const score=Number(row.score);
+    if(!legacyValidSoloScore(row.mascotId,score))return;
+    const old=best.get(row.mascotId);
+    if(!old || score>Number(old.score||0)){
+      best.set(row.mascotId,{
+        ...row,
+        playerId:accountId,
+        playerName:profile.playerName,
+        playerTitle:profile.playerTitle,
+        avatarMascot:profile.avatarMascot
+      });
+    }
+  };
+  for(const row of Array.isArray(previousRecords)?previousRecords:[])add(row,accountId);
+  if(sourceSave?.playerId){
+    for(const row of Array.isArray(sourceSave.records)?sourceSave.records:[])add(row,String(sourceSave.playerId));
+  }
+  for(const row of Array.isArray(profile.scores)?profile.scores:[]){
+    if(!legacyValidSoloScore(row.mascotId,Number(row.score)))continue;
+    const old=best.get(row.mascotId);
+    if(!old || Number(row.score)>Number(old.score||0)){
+      best.set(row.mascotId,{
+        ...row,playerId:accountId,
+        playerName:profile.playerName,
+        playerTitle:profile.playerTitle,
+        avatarMascot:profile.avatarMascot
+      });
+    }
+  }
+  return [...best.values()];
+}
+function legacyMergeProgress(a={},b={}){
+  const games={...(a.games||{}),...(b.games||{})};
+  const collections={};
+  for(const id of new Set([...Object.keys(a.collections||{}),...Object.keys(b.collections||{})])){
+    collections[id]=[...new Set([
+      ...((a.collections||{})[id]||[]),
+      ...((b.collections||{})[id]||[])
+    ])];
+  }
+  return {games,collections};
+}
+function legacyRemapRoomPlayer(sourceId,targetId,profile){
+  if(!sourceId||!targetId||sourceId===targetId)return;
+  const roomState=legacyReadRoomState();
+  let changed=false;
+  roomState.mvp ||= {};
+  for(const players of Object.values(roomState.mvp)){
+    if(!players || !players[sourceId])continue;
+    const old=players[sourceId];
+    const current=players[targetId];
+    const oldBest=Number(old.best)||0;
+    const currentBest=Number(current?.best)||0;
+    const winner=oldBest>currentBest?old:current||old;
+    players[targetId]={
+      ...winner,
+      playerId:targetId,
+      name:[profile.playerTitle,profile.playerName].filter(Boolean).join(''),
+      avatarMascot:profile.avatarMascot,
+      best:Math.max(oldBest,currentBest),
+      games:(Number(old.games)||0)+(Number(current?.games)||0)
+    };
+    delete players[sourceId];
+    changed=true;
+  }
+  if(changed){
+    try{localStorage.setItem('mascot2048_team_battle_v1',JSON.stringify(roomState));}
+    catch(e){console.warn('Could not remap legacy room profile',e);}
+  }
+}
+async function resumeLegacyCloudImport(options={}){
+  if(!save?.onlineRegistered || !save?.playerId || !save?.onlineSecret)return {found:false,complete:false};
+  let snapshot;
+  try{snapshot=JSON.parse(localStorage.getItem(LEGACY_CLOUD_IMPORT_KEY)||'null');}
+  catch(e){snapshot=null;}
+  if(!snapshot || snapshot.targetPlayerId!==save.playerId)return {found:false,complete:false};
+  try{
+    if(!snapshot.soloDone){
+      if(snapshot.soloScores?.length){
+        await onlinePost('score',{records:snapshot.soloScores});
+      }
+      snapshot.soloDone=true;
+      localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));
+    }
+    if(!snapshot.roomDone){
+      if(snapshot.roomMascotScores?.length || snapshot.roomPlayerScores?.length){
+        await onlinePost('roomSync',{
+          mascotScores:snapshot.roomMascotScores||[],
+          playerScores:snapshot.roomPlayerScores||[],
+          missionCompletions:[],
+          playerName:[save.playerTitle,save.playerName].filter(Boolean).join('')||'ผู้เล่น'
+        });
+      }
+      snapshot.roomDone=true;
+      localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));
+    }
+    localStorage.setItem(legacyImportMarker(snapshot.sourcePlayerId,snapshot.targetPlayerId),String(Date.now()));
+    localStorage.removeItem(LEGACY_CLOUD_IMPORT_KEY);
+    await refreshOnline(true);
+    if(window.TeamBattle?.syncCloudRoomState)await window.TeamBattle.syncCloudRoomState(true);
+    if(!options.silent){
+      alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${snapshot.soloScores.length} รายการ\nคะแนนห้อง ${snapshot.roomMascotScores.length} รายการ\nอันดับผู้เล่น ${snapshot.roomPlayerScores.length} รายการ`);
+    }
+    return {found:true,complete:true,snapshot};
+  }catch(error){
+    console.warn('Legacy score recovery pending:',error?.message||error);
+    try{localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));}catch(e){}
+    return {found:true,complete:false,error:error?.message||'upload_failed',snapshot};
+  }
+}
 function archiveAccountSave(){const copy={...save};if(copy.accountUsername)delete copy.onlineSecret;localStorage.setItem(SAVE_KEY+'_backup_'+save.playerId,JSON.stringify(copy));}
-function installAccount(b){
+function installAccount(b,options={}){
+ const sourceSave=options.importLegacy && save && !save.accountUsername ? JSON.parse(JSON.stringify(save)) : null;
  let previous=save.playerId===b.id?save:null;
  if(!previous){try{previous=JSON.parse(localStorage.getItem(SAVE_KEY+'_backup_'+b.id)||'null');}catch(e){}}
  const p=b.player;
- const records=(previous?.records||[]).filter(r=>r.playerId===b.id);
- for(const r of b.scores||[]){const old=records.find(x=>x.mascotId===r.mascotId);if(!old||old.score<r.score){if(old)records.splice(records.indexOf(old),1);records.push({...r,playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot});}}
+ const legacySnapshot=options.importLegacy && sourceSave ? legacyBuildSnapshot(sourceSave,b.id) : null;
+ if(legacySnapshot){
+   try{localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(legacySnapshot));}
+   catch(e){console.warn('Could not stage legacy score import',e);}
+ }
+ const records=legacyMergeRecords(previous?.records,sourceSave,b.id,{
+   playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,scores:b.scores||[]
+ });
+ const progress=legacyMergeProgress(sourceSave||{},previous||{});
+ legacyRemapRoomPlayer(sourceSave?.playerId,b.id,p);
  clearTimeout(syncTimer);syncTimer=null;
- save={playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:previous?.games||{},collections:previous?.collections||{},records};
+ save={playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:progress.games,collections:progress.collections,records};
  persist();
+}
+function legacyFindBackupCandidates(){
+ const candidates=[];
+ const prefix=SAVE_KEY+'_backup_';
+ for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(!key || !key.startsWith(prefix))continue;
+   let data;
+   try{data=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
+   if(!data?.playerId || data.accountUsername || data.playerId===save.playerId)continue;
+   if(localStorage.getItem(legacyImportMarker(data.playerId,save.playerId)))continue;
+   const snapshot=legacyBuildSnapshot(data,save.playerId);
+   if(snapshot)candidates.push({key,data,snapshot});
+ }
+ return candidates;
+}
+async function recoverLegacyBackupIfAvailable(){
+ if(!save?.onlineRegistered || !save?.accountUsername || !save?.onlineSecret)return;
+ const pending=await resumeLegacyCloudImport({silent:true});
+ if(pending.found)return;
+ const candidates=legacyFindBackupCandidates();
+ if(candidates.length!==1)return;
+ const candidate=candidates[0];
+ const snap=candidate.snapshot;
+ const message=`พบคะแนนเก่าที่สำรองอยู่ในอุปกรณ์นี้\nโปรไฟล์เดิม: ${candidate.data.playerTitle||''}${candidate.data.playerName||''}\nเกมเดี่ยว ${snap.soloScores.length} รายการ\nคะแนนห้อง ${snap.roomMascotScores.length} รายการ\nอันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\n\nต้องการนำคะแนนเหล่านี้ไปรวมกับบัญชีที่กำลังเข้าสู่ระบบหรือไม่?`;
+ if(!confirm(message)){try{localStorage.setItem(legacyImportMarker(candidate.data.playerId,save.playerId),'declined:'+Date.now());}catch(e){}return;}
+ try{
+   localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snap));
+   const p={playerName:save.playerName,playerTitle:save.playerTitle,avatarMascot:save.avatarMascot};
+   const records=legacyMergeRecords(save.records,candidate.data,save.playerId,p);
+   const progress=legacyMergeProgress(candidate.data,save);
+   legacyRemapRoomPlayer(candidate.data.playerId,save.playerId,p);
+   save.records=records;save.games=progress.games;save.collections=progress.collections;persist();
+   const result=await resumeLegacyCloudImport({silent:true});
+   if(result.complete){alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${snap.soloScores.length} รายการ\nคะแนนห้อง ${snap.roomMascotScores.length} รายการ`);}
+   else{alert('ยังส่งคะแนนเก่าขึ้นออนไลน์ไม่ครบ ข้อมูลสำรองยังอยู่ในเครื่องและระบบจะลองใหม่อีกครั้ง');}
+ }catch(error){console.warn('Legacy backup recovery failed',error);}
 }
 function signOutAccount(){
  if(accountBusy||onlineBusy||profileBusy)return;
@@ -8304,14 +8521,16 @@ $('accountForm').addEventListener('submit',async e=>{
  const username=$('accountUser').value.trim().normalize('NFKC').toLowerCase();
  if(!/^[a-z0-9_.]{4,30}$/.test(username)){$('accountError').textContent=accountText('ชื่อผู้ใช้ต้องมี 4–30 ตัว','Username must contain 4–30 valid characters.');return;}
  if(accountAction==='recover'&&$('accountPass').value!==$('accountRecovery').value){$('accountError').textContent=accountText('รหัสผ่านไม่ตรงกัน','Passwords do not match');return;}
- if(accountAction==='login'&&!confirm(accountText('เปลี่ยนไปใช้บัญชีนี้? คะแนนของโปรไฟล์เดิมจะไม่ถูกรวมเข้าบัญชีใหม่','Switch accounts? Scores from the current profile will not be merged.')))return;
+ if(accountAction==='login'){const localRoom=legacyReadRoomState();const hasLocal=!save.accountUsername&&((save.records||[]).some(r=>r.playerId===save.playerId&&Number(r.score)>0)||Object.keys(localRoom.teamMascotScores||{}).length>0||Object.values(localRoom.mvp||{}).some(players=>Number(players?.[save.playerId]?.best)>0));const prompt=hasLocal?accountText('ต้องการเข้าสู่ระบบและนำคะแนนเก่าจากอุปกรณ์นี้ไปรวมกับบัญชีนี้หรือไม่?','Sign in and import the old scores stored on this device into this account?'):accountText('เปลี่ยนไปใช้บัญชีนี้หรือไม่? ข้อมูลจากบัญชีอื่นที่เคยเข้าสู่ระบบจะไม่ถูกรวม','Switch to this account? Data from another signed-in account will not be merged.');if(!confirm(prompt))return;}
  accountBusy=true;$('accountSubmit').disabled=true;$('accountCancel').disabled=true;$('accountError').textContent='';
  try{
   if(accountAction!=='register')archiveAccountSave();
   const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:accountAction,username,password:$('accountPass').value,id:save.playerId,secret:onlineSecret()})});
   const b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
-  if(accountAction==='register'){save.accountUsername=b.username;persist();}else installAccount(b);
+  let legacyImportResult=null;if(accountAction==='register'){save.accountUsername=b.username;persist();}else{installAccount(b,{importLegacy:accountAction==='login'});if(accountAction==='login')legacyImportResult=await resumeLegacyCloudImport({silent:true});}
   $('accountForm').reset();renderProfile();
+  if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
+  else if(legacyImportResult?.complete)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${legacyImportResult.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${legacyImportResult.snapshot.roomMascotScores.length} รายการ`);
   if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านแล้ว','Password changed'));
   closeModal('accountModal');location.reload();
  }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
@@ -8743,27 +8962,13 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbGetCloudRoomState(){
-    const controller=new AbortController();
-    const timeout=setTimeout(()=>controller.abort(),10000);
-    try{
-      const response=await fetch(
-        '/api/leaderboard?scope=rooms&_='+Date.now(),
-        {
-          cache:'no-store',
-          headers:{'Cache-Control':'no-cache'},
-          signal:controller.signal
-        }
-      );
-      if(!response.ok)throw Error('room_leaderboard_http_'+response.status);
-      const data=await response.json();
-      if(!data || typeof data.teamMascotScores!=='object' ||
-         typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
-        throw Error('room_leaderboard_invalid');
-      }
-      return data;
-    }finally{
-      clearTimeout(timeout);
+    const response=await fetch('/api/leaderboard?scope=rooms&_='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+    if(!response.ok)throw Error('room_leaderboard_unavailable');
+    const data=await response.json();
+    if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
+      throw Error('room_leaderboard_invalid');
     }
+    return data;
   }
 
   function tbBuildCloudRoomPayload(remote){
