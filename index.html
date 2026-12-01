@@ -8851,31 +8851,73 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<15000)return false;
+    if(!force && Date.now()-tbCloudLastSync<15000)return true;
     tbCloudSyncBusy=true;
+    const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
-      // Always read the public room leaderboard, including for guest browsers.
+      // READ FIRST: room leaderboard is public and must render for every browser,
+      // even when a signed-in device has an expired/legacy write session.
       let remote=await tbGetCloudRoomState();
 
-      // Only a signed-in account may submit local scores or mission results.
-      if(save?.onlineRegistered && save?.playerId && save?.onlineSecret){
-        const payload=tbBuildCloudRoomPayload(remote);
-        if(payload.mascotScores.length || payload.playerScores.length || payload.missionCompletions.length){
+      // Prepare pending local uploads BEFORE replacing the local snapshot.
+      let payload={mascotScores:[],playerScores:[],missionCompletions:[]};
+      const canWrite=!!(save?.onlineRegistered && save?.playerId && save?.onlineSecret);
+      if(canWrite){
+        const current=tbBuildCloudRoomPayload(remote);
+        let pending={};
+        try{pending=JSON.parse(localStorage.getItem(pendingKey)||'{}')||{};}catch(e){}
+        const mergeRows=(oldRows,newRows,keyOf,scoreField)=>{
+          const map=new Map();
+          for(const row of [...(oldRows||[]),...(newRows||[])]){
+            const key=keyOf(row);
+            if(!key)continue;
+            const previous=map.get(key);
+            if(!previous || Number(row[scoreField]||0)>Number(previous[scoreField]||0))map.set(key,row);
+          }
+          return [...map.values()];
+        };
+        payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
+        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}`,'score').slice(0,8);
+        payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
+        if(payload.mascotScores.length||payload.playerScores.length||payload.missionCompletions.length){
+          try{localStorage.setItem(pendingKey,JSON.stringify(payload));}catch(e){}
+        }
+      }
+
+      // Always apply the cloud snapshot after a successful GET.
+      // A failed POST must never prevent this browser from reading online scores.
+      tbMergeCloudRoomState(remote);
+      tbCloudLastSync=Date.now();
+      tbRefreshCloudRoomViews();
+
+      if(canWrite && (
+        payload.mascotScores.length ||
+        payload.playerScores.length ||
+        payload.missionCompletions.length
+      )){
+        try{
           await onlinePost('roomSync',{
             ...payload,
             playerName:tbPlayerName()
           });
+          try{localStorage.removeItem(pendingKey);}catch(e){}
+
+          // Re-read after successful write so this device displays the canonical
+          // server result, including concurrent updates from other players.
           remote=await tbGetCloudRoomState();
+          tbMergeCloudRoomState(remote);
+          tbCloudLastSync=Date.now();
+          tbRefreshCloudRoomViews();
+        }catch(writeError){
+          // Keep cloud READ available even if this device's write session is stale.
+          // Pending uploads remain on this device for a later successful sync.
+          console.warn('Room Battle cloud write failed; cloud read remains active:',writeError?.message||writeError);
         }
       }
 
-      // Server data is the source of truth after a successful fetch.
-      tbMergeCloudRoomState(remote);
-      tbCloudLastSync=Date.now();
-      tbRefreshCloudRoomViews();
       return true;
-    }catch(error){
-      console.warn('Room Battle cloud sync failed:',error?.message||error);
+    }catch(readError){
+      console.warn('Room Battle cloud read failed:',readError?.message||readError);
       return false;
     }finally{
       tbCloudSyncBusy=false;
