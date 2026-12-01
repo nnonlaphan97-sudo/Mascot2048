@@ -210,18 +210,40 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
+        // Get highest score for each of the 5 characters.
         for (const row of mascotResult.results || []) {
+          const allowed = ROOM_MEMBERS[row.room_id];
+
+          if (
+            !allowed ||
+            (
+              row.mascot_id !== "lookkhunnoo" &&
+              !allowed.includes(row.mascot_id)
+            )
+          ) continue;
+
           teamMascotScores[row.room_id] ||= {};
 
           teamMascotScores[row.room_id][row.mascot_id] =
-            Number(row.score) || 0;
-
-          teamScores[row.room_id] ||= 0;
-
-          teamScores[row.room_id] +=
-            Number(row.score) || 0;
+            Math.max(
+              Number(teamMascotScores[row.room_id][row.mascot_id]) || 0,
+              Number(row.score) || 0
+            );
         }
 
+        // Team score = 4 regular mascots + Look Khun Noo.
+        for (const [roomId, scores] of Object.entries(teamMascotScores)) {
+          teamScores[roomId] = [
+            ...ROOM_MEMBERS[roomId],
+            "lookkhunnoo"
+          ].reduce(
+            (sum, mascotId) =>
+              sum + Math.max(0, Number(scores[mascotId]) || 0),
+            0
+          );
+        }
+
+        // MVP = highest personal score across all characters.
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
@@ -235,6 +257,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
+        // Daily missions.
         for (const row of missionResult.results || []) {
           jokerMissions[row.room_id] ||= {
             date: todayKey,
@@ -251,6 +274,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
+        // Unlock when all four regular members complete.
         for (const [roomId, daily] of Object.entries(jokerMissions)) {
           daily.unlocked = ROOM_MEMBERS[roomId].every(
             mascotId => !!daily.completed[mascotId]
@@ -265,6 +289,8 @@ export async function onRequest({ request, env }) {
           updatedAt: now
         });
       }
+
+      // SOLO LEADERBOARD
 
       const period =
         url.searchParams.get("period") || "all";
@@ -341,7 +367,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // ROOM ADMIN PASSWORD CHECK
+    // ROOM ADMIN PASSWORD
     // ========================================
 
     if (b.action === "adminVerify") {
@@ -535,6 +561,7 @@ export async function onRequest({ request, env }) {
       const seenRooms = new Set();
       const seenMissions = new Set();
 
+      // Save highest score per mascot.
       for (const row of mascotScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -579,6 +606,8 @@ export async function onRequest({ request, env }) {
         ? p.avatarMascot
         : "polcasan";
 
+      // Save one personal best per player per room,
+      // regardless of which character the player used.
       for (const row of playerScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
