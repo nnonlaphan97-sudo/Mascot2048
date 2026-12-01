@@ -5019,7 +5019,7 @@ let periodPending = false;
 
 // Ranking data is refreshed frequently and never relies on an old page cache.
 const rankingCache = new Map();
-const RANK_REFRESH_MS = 30000;
+const RANK_REFRESH_MS = 300000; // refresh at most every 5 minutes
 async function getRankingData(period = 'all', force = false) {
   if (force) rankingCache.delete(period);
 
@@ -5231,8 +5231,10 @@ async function refreshOnline(force = true){
   }
 }
 let syncTimer;
-function queueScoreSync(){if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncAllCloudData(true);},60000);}
+let soloSyncDirty = true; // upload local best scores once, then only after a new personal best
+function queueScoreSync(){soloSyncDirty=true;if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},60000);}
 async function syncOnline(){
+  if(!soloSyncDirty)return true;
   if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
   onlineBusy=true;
   try{
@@ -5245,6 +5247,7 @@ async function syncOnline(){
       }
     }
     if(best.size) await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
+    soloSyncDirty=false;
     return true;
   }catch(e){
     console.warn('Solo score sync failed:',e.message);
@@ -5266,7 +5269,7 @@ async function syncAllCloudData(force=true){
 
     // READ FIRST: public cloud rankings must render even if this device's
     // authenticated score-upload session is expired or rejected.
-    const soloLoaded=await refreshOnline(true);
+    const soloLoaded=await refreshOnline(!!force);
     if(!soloLoaded)ok=false;
 
     if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
@@ -5279,10 +5282,8 @@ async function syncAllCloudData(force=true){
     if(save?.onlineRegistered){
       const soloSaved=await syncOnline();
       if(!soloSaved)ok=false;
-      else if(save.records?.some(r=>r.playerId===save.playerId)){
-        const refreshed=await refreshOnline(true);
-        if(!refreshed)ok=false;
-      }
+      // Do not immediately read the leaderboard again after an upload.
+      // The next scheduled refresh will pick up the canonical cloud result.
     }
 
     if(currentPage==='ranking'){
@@ -5298,7 +5299,7 @@ async function syncAllCloudData(force=true){
     allCloudSyncBusy=false;
   }
 }
-window.addEventListener('online',()=>void syncAllCloudData(true));
+window.addEventListener('online',()=>void syncAllCloudData(false));
 
 function getRecords(id = "all") {
   // Once the server has responded, the online leaderboard is authoritative.
@@ -5514,9 +5515,9 @@ function showPage(page) {
     page === "game"
   );
 
-  if (page === "home") { renderHome(); void syncAllCloudData(true);  }
+  if (page === "home") { renderHome(); void syncAllCloudData(false);  }
 
-  if (page === "ranking") { renderRanking(); void syncAllCloudData(true); if(rankingMode==='solo') refreshPeriod(); }
+  if (page === "ranking") { renderRanking(); void syncAllCloudData(false); if(rankingMode==='solo') refreshPeriod(); }
 
   if (page === "profile") renderProfile();
 
@@ -8280,7 +8281,7 @@ const activityVisitorId = (() => {
 let activityQueue = Promise.resolve();
 let lastHeartbeat = 0;
 function reportActivity(event, mascotId = currentPage === 'game' ? currentMascot?.id : null) {
-  if (event === 'heartbeat' && (document.hidden || Date.now()-lastHeartbeat < 300000)) return;
+  if (event === 'heartbeat' && (document.hidden || Date.now()-lastHeartbeat < 900000)) return;
   if (event === 'heartbeat' || event === 'visit') lastHeartbeat = Date.now();
   const payload = {visitorId:activityVisitorId,event,mascotId:mascotId || null};
   if (save.onlineRegistered && save.playerId && save.onlineSecret) {
@@ -8604,19 +8605,18 @@ renderHome();
 setTimeout(()=>void syncAllCloudData(true),0);
 function refreshVisibleCloudData(){
   if(document.hidden)return;
-  rankingCache.clear();
-  void syncAllCloudData(true);
+  void syncAllCloudData(false);
 }
 setInterval(()=>{
-  if(!document.hidden)void syncAllCloudData(false);
-},30000);
+  if(!document.hidden && currentPage!=='game')void syncAllCloudData(false);
+},300000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
 window.addEventListener('focus',refreshVisibleCloudData);
 window.addEventListener('pageshow',refreshVisibleCloudData);
 reportActivity('visit');
-setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},300000);
+setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},900000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) reportActivity('heartbeat');});
 window.addEventListener('online',()=>reportActivity('heartbeat'));
 
@@ -9020,7 +9020,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbGetCloudRoomState(){
-    const response=await fetch('/api/leaderboard?scope=rooms&_='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+    const response=await fetch('/api/leaderboard?scope=rooms',{cache:'default'});
     if(!response.ok)throw Error('room_leaderboard_unavailable');
     const data=await response.json();
     if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
@@ -9053,7 +9053,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       for(const row of Object.values(players||{})){
         if(row?.playerId!==pid)continue;
         const score=Math.floor(Number(row.best)||0);
-        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}::${row.mascotId}`]?.best ?? remoteMvp?.[roomId]?.[pid]?.best)||0);
+        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}|${row.mascotId}`]?.best ?? remoteMvp?.[roomId]?.[pid]?.best)||0);
         if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,row.mascotId)){
           playerScores.push({roomId,mascotId:row.mascotId,score});
         }
@@ -9196,7 +9196,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<15000)return true;
+    if(!force && Date.now()-tbCloudLastSync<300000)return true; // room snapshot: max once per 5 minutes
     tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
@@ -9222,10 +9222,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           return [...map.values()];
         };
         payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
-        // Use the active profile ID when deduplicating pending personal-best rows.
-        // `pid` is scoped inside tbBuildCloudRoomPayload and is not available here.
-        const activePlayerId=tbPlayerId();
-        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${activePlayerId}|${r.mascotId}`,'score').slice(0,40);
+        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
         payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
         if(payload.mascotScores.length||payload.playerScores.length||payload.missionCompletions.length){
           try{localStorage.setItem(pendingKey,JSON.stringify(payload));}catch(e){}
@@ -9250,12 +9247,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           });
           try{localStorage.removeItem(pendingKey);}catch(e){}
 
-          // Re-read after successful write so this device displays the canonical
-          // server result, including concurrent updates from other players.
-          remote=await tbGetCloudRoomState();
-          tbMergeCloudRoomState(remote);
-          tbCloudLastSync=Date.now();
-          tbRefreshCloudRoomViews();
+          // Local state already contains the submitted best scores. Avoid a
+          // second full database read after every successful upload. Other
+          // players' updates arrive on the next scheduled room refresh.
         }catch(writeError){
           // Keep cloud READ available even if this device's write session is stale.
           // Pending uploads remain on this device for a later successful sync.
@@ -9432,7 +9426,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).flatMap(x=>Array.isArray(x)?x:[x]).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
   function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
-  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(true);window.scrollTo(0,0);}
+  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(false);window.scrollTo(0,0);}
   function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
   // Temporary Room Battle maintenance announcement.
   // Existing players already inside a live game are not interrupted.
@@ -10101,7 +10095,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function openMainRankingGate(){openGate();}
   function renderMainRanking(targetId,skipCloudSync=false){
     const host=document.getElementById(targetId);if(!host)return;
-    if(!skipCloudSync)void syncAllCloudData(true);
+    if(!skipCloudSync)void syncAllCloudData(false);
     const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));
     if(!sorted.length){
       host.innerHTML='<div class="empty-state">ยังไม่มีอันดับห้อง</div>';
