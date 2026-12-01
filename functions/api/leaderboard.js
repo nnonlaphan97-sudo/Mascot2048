@@ -1,4 +1,6 @@
 
+const ROOM_ADMIN_CODE = "894567";
+
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -210,7 +212,8 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
-        // Get highest score for each of the 5 characters.
+        // BEST SCORE PER MASCOT
+
         for (const row of mascotResult.results || []) {
           const allowed = ROOM_MEMBERS[row.room_id];
 
@@ -231,7 +234,8 @@ export async function onRequest({ request, env }) {
             );
         }
 
-        // Team score = 4 regular mascots + Look Khun Noo.
+        // ROOM SCORE = 4 MEMBERS + LOOK KHUN NOO
+
         for (const [roomId, scores] of Object.entries(teamMascotScores)) {
           teamScores[roomId] = [
             ...ROOM_MEMBERS[roomId],
@@ -243,7 +247,8 @@ export async function onRequest({ request, env }) {
           );
         }
 
-        // MVP = highest personal score across all characters.
+        // MVP = HIGHEST PERSONAL SCORE
+
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
@@ -257,7 +262,8 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // Daily missions.
+        // DAILY MISSIONS
+
         for (const row of missionResult.results || []) {
           jokerMissions[row.room_id] ||= {
             date: todayKey,
@@ -274,7 +280,6 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // Unlock when all four regular members complete.
         for (const [roomId, daily] of Object.entries(jokerMissions)) {
           daily.unlocked = ROOM_MEMBERS[roomId].every(
             mascotId => !!daily.completed[mascotId]
@@ -371,17 +376,12 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (b.action === "adminVerify") {
-      const expected = String(env.ROOM_ADMIN_CODE || "");
       const supplied = String(b.code || "");
-
-      if (!expected) {
-        return reply({ error: "admin_not_configured" }, 503);
-      }
 
       if (
         !supplied ||
         supplied.length > 32 ||
-        supplied !== expected
+        supplied !== ROOM_ADMIN_CODE
       ) {
         return reply({ error: "wrong_code" }, 403);
       }
@@ -561,7 +561,8 @@ export async function onRequest({ request, env }) {
       const seenRooms = new Set();
       const seenMissions = new Set();
 
-      // Save highest score per mascot.
+      // SAVE BEST SCORE PER MASCOT
+
       for (const row of mascotScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -606,8 +607,8 @@ export async function onRequest({ request, env }) {
         ? p.avatarMascot
         : "polcasan";
 
-      // Save one personal best per player per room,
-      // regardless of which character the player used.
+      // SAVE MVP PER PLAYER ACROSS ALL CHARACTERS
+
       for (const row of playerScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -620,26 +621,8 @@ export async function onRequest({ request, env }) {
         if (seenRooms.has(roomId)) continue;
         seenRooms.add(roomId);
 
-        statements.push(
-          db.prepare(`
-            INSERT INTO room_mascot_scores
-              (room_id, mascot_id, score, player_id, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(room_id, mascot_id)
-            DO UPDATE SET
-              score = excluded.score,
-              player_id = excluded.player_id,
-              updated_at = excluded.updated_at
-            WHERE excluded.score > room_mascot_scores.score
-          `).bind(
-            roomId,
-            mascotId,
-            score,
-            b.id,
-            now
-          )
-        );
-
+        // Personal MVP score is stored separately.
+        // It must NOT increase the room mascot score.
         statements.push(
           db.prepare(`
             INSERT INTO room_player_scores
@@ -675,9 +658,9 @@ export async function onRequest({ request, env }) {
         );
       }
 
-      // ----------------------------------------
+      // ========================================
       // DAILY JOKER MISSIONS
-      // ----------------------------------------
+      // ========================================
 
       const todayKey = getBangkokDateKey(now);
 
