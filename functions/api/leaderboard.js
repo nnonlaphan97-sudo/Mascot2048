@@ -26,10 +26,16 @@ const reply = (data, status = 200) =>
     headers: { "Cache-Control": "no-store" }
   });
 
+// ========================================
+// TIME - THAILAND
+// ========================================
+
 function getPeriods(now = Date.now()) {
   const thai = new Date(now + 7 * 60 * 60 * 1000);
+
   const year = thai.getUTCFullYear();
   const month = String(thai.getUTCMonth() + 1).padStart(2, "0");
+
   const monday = new Date(thai);
 
   monday.setUTCDate(
@@ -58,9 +64,15 @@ function getBangkokDateKey(now = Date.now()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
+// ========================================
+// VALIDATION
+// ========================================
+
 function validSecret(value) {
-  return typeof value === "string" &&
-    /^[a-f0-9]{64}$/.test(value);
+  return (
+    typeof value === "string" &&
+    /^[a-f0-9]{64}$/.test(value)
+  );
 }
 
 function validScore(r) {
@@ -89,6 +101,10 @@ function validRoomScore(roomId, mascotId, score) {
   );
 }
 
+// ========================================
+// MAIN API
+// ========================================
+
 export async function onRequest({ request, env }) {
   try {
     const db = env.DB;
@@ -105,7 +121,10 @@ export async function onRequest({ request, env }) {
       if (url.searchParams.get("scope") === "rooms") {
         const requestedRoom = url.searchParams.get("roomId");
 
-        if (requestedRoom && !ROOM_MEMBERS[requestedRoom]) {
+        if (
+          requestedRoom &&
+          !ROOM_MEMBERS[requestedRoom]
+        ) {
           return reply({ error: "invalid_room" }, 400);
         }
 
@@ -191,7 +210,7 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
-        // Best score per mascot
+        // BEST SCORE PER MASCOT
         for (const row of mascotResult.results || []) {
           teamMascotScores[row.room_id] ||= {};
 
@@ -199,10 +218,12 @@ export async function onRequest({ request, env }) {
             Number(row.score) || 0;
 
           teamScores[row.room_id] ||= 0;
-          teamScores[row.room_id] += Number(row.score) || 0;
+
+          teamScores[row.room_id] +=
+            Number(row.score) || 0;
         }
 
-        // Separate ranking for each account + mascot
+        // BEST SCORE PER ACCOUNT + MASCOT
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
@@ -218,7 +239,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // Shared daily missions
+        // DAILY SHARED MISSIONS
         for (const row of missionResult.results || []) {
           jokerMissions[row.room_id] ||= {
             date: todayKey,
@@ -235,7 +256,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // Unlock after all four room members complete missions
+        // UNLOCK WHEN ALL FOUR MEMBERS COMPLETE
         for (const [roomId, daily] of Object.entries(jokerMissions)) {
           daily.unlocked = ROOM_MEMBERS[roomId].every(
             mascotId => !!daily.completed[mascotId]
@@ -251,8 +272,12 @@ export async function onRequest({ request, env }) {
         });
       }
 
+      // ========================================
       // SOLO LEADERBOARD
-      const period = url.searchParams.get("period") || "all";
+      // ========================================
+
+      const period =
+        url.searchParams.get("period") || "all";
 
       if (!["all", "week", "month"].includes(period)) {
         return reply({ error: "invalid" }, 400);
@@ -304,7 +329,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // POST
+    // POST ONLY
     // ========================================
 
     if (request.method !== "POST") {
@@ -325,7 +350,31 @@ export async function onRequest({ request, env }) {
       return reply({ error: "invalid_json" }, 400);
     }
 
-    // AUTHENTICATION
+    // ========================================
+    // ROOM ADMIN PASSWORD
+    // ========================================
+
+    if (b.action === "adminVerify") {
+      const supplied = String(b.code || "");
+
+      if (
+        !supplied ||
+        supplied.length > 32 ||
+        supplied !== "894567"
+      ) {
+        return reply({ error: "wrong_code" }, 403);
+      }
+
+      return reply({
+        ok: true,
+        role: "room_admin"
+      });
+    }
+
+    // ========================================
+    // VALIDATE PLAYER
+    // ========================================
+
     if (
       typeof b.id !== "string" ||
       !b.id ||
@@ -351,7 +400,10 @@ export async function onRequest({ request, env }) {
       WHERE id = ?
     `).bind(b.id).first();
 
+    // ========================================
     // MULTI-DEVICE SESSION AUTH
+    // ========================================
+
     let authenticated = false;
 
     if (p) {
@@ -387,7 +439,10 @@ export async function onRequest({ request, env }) {
       }
     }
 
+    // ========================================
     // PROFILE
+    // ========================================
+
     if (b.action === "profile") {
       const name = String(b.name || "").trim();
       const title = String(b.title || "").trim();
@@ -485,7 +540,7 @@ export async function onRequest({ request, env }) {
       const seenPlayerMascots = new Set();
       const seenMissions = new Set();
 
-      // Best room score per mascot
+      // SAVE BEST SCORE PER MASCOT
       for (const row of mascotScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -530,7 +585,7 @@ export async function onRequest({ request, env }) {
         ? p.avatarMascot
         : "polcasan";
 
-      // Best score per account + mascot
+      // SAVE BEST SCORE PER ACCOUNT + MASCOT
       for (const row of playerScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -545,7 +600,7 @@ export async function onRequest({ request, env }) {
         if (seenPlayerMascots.has(playerMascotKey)) continue;
         seenPlayerMascots.add(playerMascotKey);
 
-        // Update shared mascot best score
+        // UPDATE SHARED ROOM MASCOT SCORE
         statements.push(
           db.prepare(`
             INSERT INTO room_mascot_scores
@@ -566,7 +621,7 @@ export async function onRequest({ request, env }) {
           )
         );
 
-        // Store each account's score separately for each mascot
+        // UPDATE PERSONAL SCORE PER MASCOT
         statements.push(
           db.prepare(`
             INSERT INTO room_player_mascot_scores
@@ -597,7 +652,10 @@ export async function onRequest({ request, env }) {
         );
       }
 
+      // ========================================
       // DAILY JOKER MISSIONS
+      // ========================================
+
       const todayKey = getBangkokDateKey(now);
 
       for (const row of missionCompletions) {
@@ -662,7 +720,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // SOLO SCORES
+    // SOLO: ALL-TIME SCORES
     // ========================================
 
     if (
@@ -696,7 +754,10 @@ export async function onRequest({ request, env }) {
       return reply({ ok: true });
     }
 
-    // SOLO CURRENT GAME SCORE
+    // ========================================
+    // SOLO: CURRENT GAME SCORE
+    // ========================================
+
     if (b.action === "gameScore") {
       const row = {
         mascotId: b.mascotId,
@@ -771,6 +832,7 @@ export async function onRequest({ request, env }) {
 
   } catch (e) {
     console.error("LEADERBOARD ERROR:", e);
+
     return reply({ error: "server" }, 503);
   }
 }
