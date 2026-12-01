@@ -1,3 +1,4 @@
+
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -7,10 +8,6 @@ const ids = [
   "nilknhake", "rexxa", "vimmy", "jewel", "ponpon",
   "flarey", "renjin"
 ];
-
-// ========================================
-// ROOM MEMBERS
-// ========================================
 
 const ROOM_MEMBERS = {
   team1: ["lykyou", "paody", "rexxa", "momo"],
@@ -29,16 +26,10 @@ const reply = (data, status = 200) =>
     headers: { "Cache-Control": "no-store" }
   });
 
-// ========================================
-// TIME - THAILAND
-// ========================================
-
 function getPeriods(now = Date.now()) {
   const thai = new Date(now + 7 * 60 * 60 * 1000);
-
   const year = thai.getUTCFullYear();
   const month = String(thai.getUTCMonth() + 1).padStart(2, "0");
-
   const monday = new Date(thai);
 
   monday.setUTCDate(
@@ -67,15 +58,9 @@ function getBangkokDateKey(now = Date.now()) {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-// ========================================
-// VALIDATION
-// ========================================
-
 function validSecret(value) {
-  return (
-    typeof value === "string" &&
-    /^[a-f0-9]{64}$/.test(value)
-  );
+  return typeof value === "string" &&
+    /^[a-f0-9]{64}$/.test(value);
 }
 
 function validScore(r) {
@@ -104,10 +89,6 @@ function validRoomScore(roomId, mascotId, score) {
   );
 }
 
-// ========================================
-// MAIN API
-// ========================================
-
 export async function onRequest({ request, env }) {
   try {
     const db = env.DB;
@@ -121,17 +102,10 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const url = new URL(request.url);
 
-      // ----------------------------------------
-      // ROOM LEADERBOARD
-      // ----------------------------------------
-
       if (url.searchParams.get("scope") === "rooms") {
         const requestedRoom = url.searchParams.get("roomId");
 
-        if (
-          requestedRoom &&
-          !ROOM_MEMBERS[requestedRoom]
-        ) {
+        if (requestedRoom && !ROOM_MEMBERS[requestedRoom]) {
           return reply({ error: "invalid_room" }, 400);
         }
 
@@ -217,10 +191,7 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
-        // ----------------------------------------
-        // BEST SCORE PER MASCOT
-        // ----------------------------------------
-
+        // Best score per mascot
         for (const row of mascotResult.results || []) {
           teamMascotScores[row.room_id] ||= {};
 
@@ -228,19 +199,16 @@ export async function onRequest({ request, env }) {
             Number(row.score) || 0;
 
           teamScores[row.room_id] ||= 0;
-
-          teamScores[row.room_id] +=
-            Number(row.score) || 0;
+          teamScores[row.room_id] += Number(row.score) || 0;
         }
 
-        // ----------------------------------------
-        // PERSONAL SCORE PER PLAYER + MASCOT
-        // ----------------------------------------
-
+        // Separate ranking for each account + mascot
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
-          mvp[row.room_id][`${row.player_id}|${row.mascot_id}`] = {
+          const rowKey = `${row.player_id}|${row.mascot_id}`;
+
+          mvp[row.room_id][rowKey] = {
             playerId: row.player_id,
             name: row.player_name,
             best: Number(row.best_score) || 0,
@@ -250,10 +218,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // ----------------------------------------
-        // DAILY JOKER MISSIONS
-        // ----------------------------------------
-
+        // Shared daily missions
         for (const row of missionResult.results || []) {
           jokerMissions[row.room_id] ||= {
             date: todayKey,
@@ -270,7 +235,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // Unlock when all four regular members complete.
+        // Unlock after all four room members complete missions
         for (const [roomId, daily] of Object.entries(jokerMissions)) {
           daily.unlocked = ROOM_MEMBERS[roomId].every(
             mascotId => !!daily.completed[mascotId]
@@ -286,12 +251,8 @@ export async function onRequest({ request, env }) {
         });
       }
 
-      // ----------------------------------------
       // SOLO LEADERBOARD
-      // ----------------------------------------
-
-      const period =
-        url.searchParams.get("period") || "all";
+      const period = url.searchParams.get("period") || "all";
 
       if (!["all", "week", "month"].includes(period)) {
         return reply({ error: "invalid" }, 400);
@@ -343,7 +304,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // POST ONLY
+    // POST
     // ========================================
 
     if (request.method !== "POST") {
@@ -364,20 +325,7 @@ export async function onRequest({ request, env }) {
       return reply({ error: "invalid_json" }, 400);
     }
 
-    // ========================================
-    // ROOM BATTLE ACCESS GATE
-    // ========================================
-
-    if (b.action === "adminVerify") {
-      return reply({
-        ok: String(b.code || "").trim() === "894567"
-      });
-    }
-
-    // ========================================
-    // VALIDATE PLAYER
-    // ========================================
-
+    // AUTHENTICATION
     if (
       typeof b.id !== "string" ||
       !b.id ||
@@ -403,10 +351,7 @@ export async function onRequest({ request, env }) {
       WHERE id = ?
     `).bind(b.id).first();
 
-    // ========================================
     // MULTI-DEVICE SESSION AUTH
-    // ========================================
-
     let authenticated = false;
 
     if (p) {
@@ -432,12 +377,7 @@ export async function onRequest({ request, env }) {
           INSERT OR IGNORE INTO player_sessions
             (secret_hash, player_id, created_at, last_seen)
           VALUES (?, ?, ?, ?)
-        `).bind(
-          hash,
-          b.id,
-          now,
-          now
-        ).run();
+        `).bind(hash, b.id, now, now).run();
 
         authenticated = true;
       }
@@ -447,10 +387,7 @@ export async function onRequest({ request, env }) {
       }
     }
 
-    // ========================================
     // PROFILE
-    // ========================================
-
     if (b.action === "profile") {
       const name = String(b.name || "").trim();
       const title = String(b.title || "").trim();
@@ -548,10 +485,7 @@ export async function onRequest({ request, env }) {
       const seenPlayerMascots = new Set();
       const seenMissions = new Set();
 
-      // ----------------------------------------
-      // BEST SCORE PER MASCOT
-      // ----------------------------------------
-
+      // Best room score per mascot
       for (const row of mascotScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -596,10 +530,7 @@ export async function onRequest({ request, env }) {
         ? p.avatarMascot
         : "polcasan";
 
-      // ----------------------------------------
-      // BEST SCORE PER PLAYER + MASCOT
-      // ----------------------------------------
-
+      // Best score per account + mascot
       for (const row of playerScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -609,12 +540,12 @@ export async function onRequest({ request, env }) {
           return reply({ error: "invalid_player_score" }, 400);
         }
 
-        const playerKey = `${roomId}|${mascotId}`;
+        const playerMascotKey = `${roomId}|${mascotId}`;
 
-        if (seenPlayerMascots.has(playerKey)) continue;
-        seenPlayerMascots.add(playerKey);
+        if (seenPlayerMascots.has(playerMascotKey)) continue;
+        seenPlayerMascots.add(playerMascotKey);
 
-        // Update room mascot high score.
+        // Update shared mascot best score
         statements.push(
           db.prepare(`
             INSERT INTO room_mascot_scores
@@ -635,19 +566,12 @@ export async function onRequest({ request, env }) {
           )
         );
 
-        // Update individual mascot high score.
+        // Store each account's score separately for each mascot
         statements.push(
           db.prepare(`
             INSERT INTO room_player_mascot_scores
-              (
-                room_id,
-                player_id,
-                mascot_id,
-                player_name,
-                best_score,
-                avatar_mascot,
-                updated_at
-              )
+              (room_id, player_id, mascot_id, player_name,
+               best_score, avatar_mascot, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(room_id, player_id, mascot_id)
             DO UPDATE SET
@@ -673,10 +597,7 @@ export async function onRequest({ request, env }) {
         );
       }
 
-      // ----------------------------------------
-      // SHARED DAILY JOKER MISSIONS
-      // ----------------------------------------
-
+      // DAILY JOKER MISSIONS
       const todayKey = getBangkokDateKey(now);
 
       for (const row of missionCompletions) {
@@ -711,16 +632,8 @@ export async function onRequest({ request, env }) {
         statements.push(
           db.prepare(`
             INSERT INTO room_joker_missions
-              (
-                room_id,
-                date_key,
-                mascot_id,
-                player_id,
-                mission_name,
-                score,
-                highest,
-                completed_at
-              )
+              (room_id, date_key, mascot_id, player_id,
+               mission_name, score, highest, completed_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(room_id, date_key, mascot_id)
             DO NOTHING
@@ -749,7 +662,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // SOLO: ALL-TIME SCORES
+    // SOLO SCORES
     // ========================================
 
     if (
@@ -783,10 +696,7 @@ export async function onRequest({ request, env }) {
       return reply({ ok: true });
     }
 
-    // ========================================
-    // SOLO: CURRENT GAME SCORE
-    // ========================================
-
+    // SOLO CURRENT GAME SCORE
     if (b.action === "gameScore") {
       const row = {
         mascotId: b.mascotId,
@@ -799,7 +709,6 @@ export async function onRequest({ request, env }) {
 
       const statements = [];
 
-      // All-time best.
       statements.push(
         db.prepare(`
           INSERT INTO scores
@@ -817,7 +726,6 @@ export async function onRequest({ request, env }) {
         )
       );
 
-      // Weekly and monthly best.
       for (const type of ["week", "month"]) {
         statements.push(
           db.prepare(`
@@ -863,7 +771,6 @@ export async function onRequest({ request, env }) {
 
   } catch (e) {
     console.error("LEADERBOARD ERROR:", e);
-
     return reply({ error: "server" }, 503);
   }
 }
