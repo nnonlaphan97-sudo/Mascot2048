@@ -8566,6 +8566,34 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbEndAt = TB_COMPETITION_END_AT;
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Room Battle save unavailable',e);}}
+  function tbMigrateBestPerMascotScoring(){
+    if(Number(tbState.roomScoringVersion)>=2)return;
+    const rebuilt={};
+    const addBest=(roomId,mascotId,score)=>{
+      const value=Math.max(0,Number(score)||0);
+      if(!roomId||!mascotId||!value)return;
+      rebuilt[roomId] ||= {};
+      rebuilt[roomId][mascotId]=Math.max(Number(rebuilt[roomId][mascotId])||0,value);
+    };
+    // Recover each mascot's highest completed result from the saved player MVP records.
+    for(const [roomId,players] of Object.entries(tbState.mvp||{})){
+      for(const row of Object.values(players||{})){
+        addBest(roomId,row?.mascotId,row?.best);
+      }
+    }
+    // Include unfinished games that were saved before the migration.
+    for(const session of Object.values(tbState.sessions||{})){
+      addBest(session?.teamId,session?.isJoker?'lookkhunnoo':session?.selected,session?.score);
+    }
+    tbState.teamMascotScores=rebuilt;
+    tbState.teamScores={};
+    for(const [roomId,scores] of Object.entries(rebuilt)){
+      tbState.teamScores[roomId]=Object.values(scores).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+    }
+    tbState.roomScoringVersion=2;
+    tbSave();
+  }
+  tbMigrateBestPerMascotScoring();
   const TB_MISSION_RESET_KEY = 'mascot2048_joker_mission_reset_20261201_v1';
   if (localStorage.getItem(TB_MISSION_RESET_KEY) !== 'done') {
     tbState.jokerDaily = {};
@@ -8642,7 +8670,20 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbPortrait(id){if(id==='lookkhunnoo')return 'images/Team/IMG_8596.jpeg';return tbNew1(id);}
   function tbNewImage(id,index){return (TB_CFG.newLevels[id]||[])[index]||tbPortrait(id);}
   function tbOrdered(team){return team.members.slice().sort((a,b)=>{const da=Date.parse(tbMascot(a)?.birthday||'')||0;const db=Date.parse(tbMascot(b)?.birthday||'')||0;return da-db;});}
-  function tbTeamScore(id){return Number(tbState.teamScores[id]||0);}
+  function tbTeamScore(id){
+    const scores=tbState.teamMascotScores?.[id]||{};
+    const total=Object.values(scores).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+    tbState.teamScores ||= {};
+    tbState.teamScores[id]=total;
+    return total;
+  }
+  function tbProjectedTeamScore(){
+    if(!tbTeam)return 0;
+    const scores={...(tbState.teamMascotScores?.[tbTeam.id]||{})};
+    const mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
+    if(mascotId)scores[mascotId]=Math.max(Number(scores[mascotId])||0,Number(tbScore)||0);
+    return Object.values(scores).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
+  }
   function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
   function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
@@ -8794,7 +8835,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbHighest=Math.max(tbHighest,2,...tbBoard);
     $tb('tbScore').textContent=tbFmt(tbScore);
     $tb('tbBest').textContent=tbFmt(Math.max(personalBest(),tbScore));
-    $tb('tbTeamScore').textContent=tbFmt(tbTeamScore(tbTeam.id)+(tbSubmitted?0:Math.max(0,tbScore-tbCreditedScore)));
+    $tb('tbTeamScore').textContent=tbFmt(tbSubmitted?tbTeamScore(tbTeam.id):tbProjectedTeamScore());
 
     const boardEl=$tb('tbBoard');
     let layer=boardEl.querySelector('.tb-piece-layer');
@@ -8985,24 +9026,32 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbShowToast(`ย้อนกลับแล้ว · เหลือสิทธิ์ ${5-tbUndoUsed} ครั้ง`);
   }
   function restart(){if(tbAnimating)return;if(!confirm('เริ่มเกมใหม่หรือไม่? คะแนนที่เล่นได้แล้วจะยังสะสมให้ห้อง จากนั้นจะเริ่มกระดานใหม่'))return;tbClearMoveQueue();tbGameSession++;tbCommitPartialScore();tbClearSession();start(tbIsJoker,true);}
-  function tbAddMascotScore(roomId,mascotId,delta){
-    if(!roomId||!mascotId||delta<=0)return;
+  // Room score counts each mascot's single highest score only.
+  // Replays can improve that mascot's contribution, but can never add another copy.
+  function tbAddMascotScore(roomId,mascotId,score){
+    const value=Math.max(0,Number(score)||0);
+    if(!roomId||!mascotId||value<=0)return false;
     tbState.teamMascotScores ||= {};
     tbState.teamMascotScores[roomId] ||= {};
-    tbState.teamMascotScores[roomId][mascotId]=Number(tbState.teamMascotScores[roomId][mascotId]||0)+delta;
+    const oldBest=Math.max(0,Number(tbState.teamMascotScores[roomId][mascotId])||0);
+    if(value<=oldBest)return false;
+    tbState.teamMascotScores[roomId][mascotId]=value;
+    tbState.teamScores ||= {};
+    tbState.teamScores[roomId]=Object.values(tbState.teamMascotScores[roomId])
+      .reduce((sum,item)=>sum+Math.max(0,Number(item)||0),0);
+    return true;
   }
   function tbCommitPartialScore(){
     if(!tbTeam||tbSubmitted)return false;
-    const delta=Math.max(0,tbScore-tbCreditedScore);
-    if(delta>0){
-      tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+delta;
-      tbAddMascotScore(tbTeam.id,tbIsJoker?'lookkhunnoo':tbSelected,delta);
-      tbCreditedScore=tbScore;
+    const mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
+    const improved=tbScore>0&&tbAddMascotScore(tbTeam.id,mascotId,tbScore);
+    tbCreditedScore=tbScore;
+    if(improved){
       tbSave();
       tbRenderSelectRanking();
     }
     tbPersistSession();
-    return delta>0;
+    return improved;
   }
   function tbRoomRank(roomId){
     const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));
@@ -9039,13 +9088,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(tbSubmitted||tbScore<=0)return null;
     const pid=tbPlayerId(),oldTop=tbMvpRows(tbTeam.id)[0],old=tbState.mvp[tbTeam.id]?.[pid];
     const oldBest=Number(old?.best||0);
-    const delta=Math.max(0,tbScore-tbCreditedScore);
     const playedMascot=tbIsJoker?'lookkhunnoo':tbSelected;
     const profileAvatar=save?.avatarMascot||'polcasan';
-    if(delta>0){
-      tbState.teamScores[tbTeam.id]=tbTeamScore(tbTeam.id)+delta;
-      tbAddMascotScore(tbTeam.id,playedMascot,delta);
-    }
+    tbAddMascotScore(tbTeam.id,playedMascot,tbScore);
     tbCreditedScore=tbScore;
     tbSubmitted=true;
     tbState.mvp[tbTeam.id] ||= {};
