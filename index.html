@@ -8482,34 +8482,154 @@ function legacyFindBackupCandidates(){
    if(!key || !key.startsWith(prefix))continue;
    let data;
    try{data=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
-   if(!data?.playerId || data.accountUsername || data.playerId===save.playerId)continue;
-   if(localStorage.getItem(legacyImportMarker(data.playerId,save.playerId)))continue;
+   if(!data?.playerId || data.playerId===save.playerId)continue;
+
+   // Skip only completed imports. Older account-linked backups are included
+   // and shown for explicit user confirmation instead of being silently ignored.
+   const marker=localStorage.getItem(legacyImportMarker(data.playerId,save.playerId));
+   if(marker)continue;
+
    const snapshot=legacyBuildSnapshot(data,save.playerId);
-   if(snapshot)candidates.push({key,data,snapshot});
+   if(snapshot){
+     candidates.push({
+       key,
+       data,
+       snapshot,
+       marker,
+       accountUsername:String(data.accountUsername||'')
+     });
+   }
  }
- return candidates;
+ return candidates.sort((a,b)=>
+   Number(b.data.updatedAt||b.data.date||0)-Number(a.data.updatedAt||a.data.date||0)
+ );
 }
-async function recoverLegacyBackupIfAvailable(){
- if(!save?.onlineRegistered || !save?.accountUsername || !save?.onlineSecret)return;
- const pending=await resumeLegacyCloudImport({silent:true});
- if(pending.found)return;
- const candidates=legacyFindBackupCandidates();
- if(candidates.length!==1)return;
- const candidate=candidates[0];
- const snap=candidate.snapshot;
- const message=`พบคะแนนเก่าที่สำรองอยู่ในอุปกรณ์นี้\nโปรไฟล์เดิม: ${candidate.data.playerTitle||''}${candidate.data.playerName||''}\nเกมเดี่ยว ${snap.soloScores.length} รายการ\nคะแนนห้อง ${snap.roomMascotScores.length} รายการ\nอันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\n\nต้องการนำคะแนนเหล่านี้ไปรวมกับบัญชีที่กำลังเข้าสู่ระบบหรือไม่?`;
- if(!confirm(message)){try{localStorage.setItem(legacyImportMarker(candidate.data.playerId,save.playerId),'declined:'+Date.now());}catch(e){}return;}
+
+let legacyRecoveryScanBusy=false;
+let legacyRecoveryScanDone=false;
+
+async function recoverLegacyBackupIfAvailable(options={}){
+ if(legacyRecoveryScanBusy)return {found:false,complete:false,busy:true};
+ if(!save?.onlineRegistered || !save?.accountUsername || !save?.onlineSecret){
+   return {found:false,complete:false,reason:'not_signed_in'};
+ }
+
+ legacyRecoveryScanBusy=true;
  try{
+   // Resume a previously staged upload first.
+   const pending=await resumeLegacyCloudImport({silent:true});
+   if(pending.found){
+     if(pending.complete){
+       if(!options.silent)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${pending.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${pending.snapshot.roomMascotScores.length} รายการ`);
+     }else if(!legacyRecoveryScanDone){
+       legacyRecoveryScanDone=true;
+       alert('พบข้อมูลคะแนนเก่าที่รอส่งขึ้นออนไลน์ แต่ส่งไม่สำเร็จ ข้อมูลยังเก็บอยู่ในเครื่อง กรุณาตรวจสอบการเชื่อมต่อและ Session แล้วลองอีกครั้ง');
+     }
+     return pending;
+   }
+
+   const candidates=legacyFindBackupCandidates();
+
+   if(!candidates.length){
+     if(!legacyRecoveryScanDone && !options.silent){
+       const soloCount=(save.records||[]).filter(r=>
+         r?.playerId===save.playerId && legacyValidSoloScore(r.mascotId,Number(r.score))
+       ).length;
+       const room=legacyReadRoomState();
+       const roomCount=Object.values(room.teamMascotScores||{}).reduce(
+         (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
+       );
+       alert(
+         'ยังไม่พบไฟล์สำรองคะแนนจากโปรไฟล์เก่าในเบราว์เซอร์นี้\\n\\n'+
+         `คะแนนในโปรไฟล์ปัจจุบัน: ${soloCount} รายการ\\n`+
+         `คะแนนห้องในเครื่อง: ${roomCount} รายการ\\n\\n`+
+         'หากคะแนนเดิมอยู่ในเบราว์เซอร์หรืออุปกรณ์อื่น ต้องเปิดเว็บไซต์จากอุปกรณ์นั้นเพื่อกู้คะแนน'
+       );
+     }
+     legacyRecoveryScanDone=true;
+     return {found:false,complete:false,reason:'no_backup'};
+   }
+
+   let selected=null;
+
+   if(candidates.length===1){
+     selected=candidates[0];
+     const snap=selected.snapshot;
+     const profileName=[selected.data.playerTitle,selected.data.playerName].filter(Boolean).join('')||'ไม่ทราบชื่อ';
+     const accountLine=selected.accountUsername?`\\nบัญชีเดิม: ${selected.accountUsername}`:'';
+     const message=
+       `พบข้อมูลสำรองคะแนนเก่า\\nโปรไฟล์: ${profileName}${accountLine}\\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
+       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\\n\\n`+
+       'ต้องการนำคะแนนจากโปรไฟล์นี้ไปรวมกับบัญชีที่กำลังเข้าสู่ระบบหรือไม่?';
+     if(!confirm(message)){
+       localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),'declined:'+Date.now());
+       legacyRecoveryScanDone=true;
+       return {found:true,complete:false,declined:true};
+     }
+   }else{
+     const lines=candidates.map((c,i)=>{
+       const s=c.snapshot;
+       const name=[c.data.playerTitle,c.data.playerName].filter(Boolean).join('')||'ไม่ทราบชื่อ';
+       const account=c.accountUsername?` | บัญชี ${c.accountUsername}`:'';
+       return `${i+1}. ${name}${account} | เดี่ยว ${s.soloScores.length} | ห้อง ${s.roomMascotScores.length}`;
+     });
+     const answer=prompt(
+       'พบไฟล์สำรองหลายโปรไฟล์ กรุณาเลือกเฉพาะโปรไฟล์ของคุณ\\n\\n'+
+       lines.join('\\n')+
+       '\\n\\nพิมพ์หมายเลขที่ต้องการกู้ (กดยกเลิกเพื่อยังไม่กู้)'
+     );
+     if(answer===null || !/^\\d+$/.test(answer) ||
+        Number(answer)<1 || Number(answer)>candidates.length){
+       legacyRecoveryScanDone=true;
+       return {found:true,complete:false,declined:true};
+     }
+     selected=candidates[Number(answer)-1];
+   }
+
+   const snap=selected.snapshot;
    localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snap));
-   const p={playerName:save.playerName,playerTitle:save.playerTitle,avatarMascot:save.avatarMascot};
-   const records=legacyMergeRecords(save.records,candidate.data,save.playerId,p);
-   const progress=legacyMergeProgress(candidate.data,save);
-   legacyRemapRoomPlayer(candidate.data.playerId,save.playerId,p);
-   save.records=records;save.games=progress.games;save.collections=progress.collections;persist();
+
+   const profile={
+     playerName:save.playerName,
+     playerTitle:save.playerTitle,
+     avatarMascot:save.avatarMascot
+   };
+   const records=legacyMergeRecords(save.records,selected.data,save.playerId,profile);
+   const progress=legacyMergeProgress(selected.data,save);
+   legacyRemapRoomPlayer(selected.data.playerId,save.playerId,profile);
+
+   save.records=records;
+   save.games=progress.games;
+   save.collections=progress.collections;
+   persist();
+
    const result=await resumeLegacyCloudImport({silent:true});
-   if(result.complete){alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${snap.soloScores.length} รายการ\nคะแนนห้อง ${snap.roomMascotScores.length} รายการ`);}
-   else{alert('ยังส่งคะแนนเก่าขึ้นออนไลน์ไม่ครบ ข้อมูลสำรองยังอยู่ในเครื่องและระบบจะลองใหม่อีกครั้ง');}
- }catch(error){console.warn('Legacy backup recovery failed',error);}
+   if(result.complete){
+     localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),String(Date.now()));
+     legacyRecoveryScanDone=true;
+     alert(
+       `กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
+       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ`
+     );
+   }else{
+     alert(
+       'พบคะแนนเก่าแล้ว แต่ส่งขึ้น Cloudflare ไม่สำเร็จ\\n'+
+       'ข้อมูลยังเก็บอยู่ในเครื่องและจะไม่ถูกลบ\\n\\n'+
+       `สาเหตุ: ${result.error||'ตรวจสอบ API / Session / D1'}`
+     );
+   }
+   return result;
+ }catch(error){
+   console.error('Legacy score recovery failed:',error);
+   alert('ระบบกู้คะแนนพบข้อผิดพลาด: '+(error?.message||'unknown error')+'\\nข้อมูลในเครื่องยังไม่ถูกลบ');
+   return {found:false,complete:false,error:error?.message||'recovery_failed'};
+ }finally{
+   legacyRecoveryScanBusy=false;
+ }
 }
 function signOutAccount(){
  if(accountBusy||onlineBusy||profileBusy)return;
