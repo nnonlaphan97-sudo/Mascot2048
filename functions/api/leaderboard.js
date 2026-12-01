@@ -1,4 +1,3 @@
-
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -29,6 +28,70 @@ const reply = (data, status = 200) =>
     status,
     headers: { "Cache-Control": "no-store" }
   });
+
+// Public leaderboard cache: 5 minutes.
+// Cache API is shared by requests within the same Cloudflare data center.
+const LEADERBOARD_CACHE_TTL = 300;
+
+async function cachedReply(request, data) {
+  const response = Response.json(data, {
+    headers: {
+      "Cache-Control": `public, max-age=0, s-maxage=${LEADERBOARD_CACHE_TTL}`,
+      "CDN-Cache-Control": `max-age=${LEADERBOARD_CACHE_TTL}`,
+      "X-Leaderboard-Cache": "MISS"
+    }
+  });
+
+  try {
+    if (typeof caches !== "undefined" && caches.default) {
+      await caches.default.put(
+        new Request(request.url, { method: "GET" }),
+        response.clone()
+      );
+    }
+  } catch (error) {
+    // If edge caching is unavailable, serve the live D1 result.
+  }
+
+  return response;
+}
+
+async function invalidateLeaderboardCache(request) {
+  try {
+    if (typeof caches === "undefined" || !caches.default) return;
+
+    const base = new URL(request.url);
+    const urls = [];
+
+    // Room overview and each room's detail cache.
+    const rooms = new URL(base);
+    rooms.search = "";
+    rooms.searchParams.set("scope", "rooms");
+    urls.push(rooms.toString());
+
+    for (let i = 1; i <= 8; i++) {
+      const room = new URL(rooms);
+      room.searchParams.set("roomId", `team${i}`);
+      urls.push(room.toString());
+    }
+
+    // Solo all-time, weekly and monthly leaderboards.
+    for (const period of ["all", "week", "month"]) {
+      const solo = new URL(base);
+      solo.search = "";
+      solo.searchParams.set("period", period);
+      urls.push(solo.toString());
+    }
+
+    await Promise.all(
+      urls.map(url =>
+        caches.default.delete(new Request(url, { method: "GET" }))
+      )
+    );
+  } catch (error) {
+    // Cache invalidation failure must not fail a score/profile write.
+  }
+}
 
 // ========================================
 // TIME - THAILAND
@@ -120,6 +183,25 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (request.method === "GET") {
+      try {
+        if (typeof caches !== "undefined" && caches.default) {
+          const cached = await caches.default.match(
+            new Request(request.url, { method: "GET" })
+          );
+          if (cached) {
+            const headers = new Headers(cached.headers);
+            headers.set("X-Leaderboard-Cache", "HIT");
+            return new Response(cached.body, {
+              status: cached.status,
+              statusText: cached.statusText,
+              headers
+            });
+          }
+        }
+      } catch (error) {
+        // Continue with D1 if edge cache is unavailable.
+      }
+
       const url = new URL(request.url);
 
       // ----------------------------------------
@@ -270,7 +352,7 @@ export async function onRequest({ request, env }) {
           );
         }
 
-        return reply({
+        return cachedReply(request, {
           teamMascotScores,
           teamScores,
           mvp,
@@ -293,7 +375,10 @@ export async function onRequest({ request, env }) {
       if (period === "all") {
         const { results } = await db.prepare(`
           SELECT
-            s.*,
+            s.playerId,
+            s.mascotId,
+            s.score,
+            s.date,
             p.playerName,
             p.playerTitle,
             p.avatarMascot
@@ -302,7 +387,7 @@ export async function onRequest({ request, env }) {
           ORDER BY score DESC, date ASC
         `).all();
 
-        return reply({
+        return cachedReply(request, {
           records: results,
           period: "all",
           periods
@@ -327,7 +412,7 @@ export async function onRequest({ request, env }) {
         ORDER BY s.score DESC, s.date ASC
       `).bind(period, periodKey).all();
 
-      return reply({
+      return cachedReply(request, {
         records: results,
         period,
         periodKey,
@@ -498,6 +583,7 @@ export async function onRequest({ request, env }) {
         throw e;
       }
 
+      await invalidateLeaderboardCache(request);
       return reply({ ok: true });
     }
 
@@ -713,6 +799,7 @@ export async function onRequest({ request, env }) {
         await db.batch(statements);
       }
 
+      await invalidateLeaderboardCache(request);
       return reply({
         ok: true,
         updated: statements.length,
@@ -750,6 +837,7 @@ export async function onRequest({ request, env }) {
 
       if (statements.length) {
         await db.batch(statements);
+        await invalidateLeaderboardCache(request);
       }
 
       return reply({ ok: true });
@@ -824,6 +912,7 @@ export async function onRequest({ request, env }) {
       }
 
       await db.batch(statements);
+      await invalidateLeaderboardCache(request);
 
       return reply({
         ok: true,
