@@ -2713,6 +2713,32 @@ html[data-mode="dark"] .tb-joker-play-status{
   .tb-maintenance-close{background:#44394e;color:#f3eafa}
   .tb-maintenance-foot{color:#a99bb5}
 }
+
+.tb-admin-access{
+  margin-top:20px;padding:16px;border:1px solid #e8ddec;border-radius:17px;
+  background:rgba(246,240,250,.72);text-align:left;
+}
+.tb-admin-heading{
+  font-size:12px;font-weight:900;color:#786287;margin-bottom:9px;text-align:center;
+}
+.tb-admin-access input{
+  display:block;width:100%;height:46px;border:1px solid #ded2e8;border-radius:12px;
+  padding:0 13px;background:#fff;color:#493e54;font-size:14px;outline:none;
+}
+.tb-admin-access input:focus{border-color:#a77dcc;box-shadow:0 0 0 3px #a77dcc22}
+.tb-admin-error{min-height:17px;margin:5px 0 0;color:#c04f72;font-size:12px;text-align:left}
+.tb-admin-access .tb-maintenance-primary{margin-top:5px}
+.tb-maintenance-ack{
+  display:block;width:100%;min-height:42px;margin-top:10px;padding:9px 14px;
+  border:1px solid #e5dce9;border-radius:12px;background:transparent;
+  color:#766a80;font-size:13px;font-weight:800;cursor:pointer;
+}
+@media(prefers-color-scheme:dark){
+  .tb-admin-access{background:#292333;border-color:#51445c}
+  .tb-admin-heading{color:#d9c5e8}
+  .tb-admin-access input{background:#1d1c28;color:#fff;border-color:#574866}
+  .tb-maintenance-ack{border-color:#574866;color:#d4c7df}
+}
 </style>
 
 </head>
@@ -9185,63 +9211,33 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   function tbMergeCloudRoomState(remote){
-    // Keep both local and cloud snapshots. A fresh/empty cloud response must
-    // never wipe high scores that are still saved on this device.
-    const localMascots=tbState.teamMascotScores||{};
-    const remoteMascots=remote?.teamMascotScores||{};
+    // Replace cached room score/MVP snapshots with the server snapshot.
+    // This prevents a stale browser's localStorage from masking newer cloud data.
     const nextMascotScores={};
     const nextTeamScores={};
     const nextMvp={};
 
-    const roomIds=new Set([
-      ...Object.keys(localMascots),
-      ...Object.keys(remoteMascots)
-    ]);
-
-    for(const roomId of roomIds){
+    for(const [roomId,scores] of Object.entries(remote?.teamMascotScores||{})){
       if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
       nextMascotScores[roomId]={};
-      const mascotIds=new Set([
-        ...Object.keys(localMascots[roomId]||{}),
-        ...Object.keys(remoteMascots[roomId]||{})
-      ]);
-      for(const mascotId of mascotIds){
+      for(const [mascotId,rawScore] of Object.entries(scores||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
-        const localScore=Math.max(0,Number(localMascots?.[roomId]?.[mascotId])||0);
-        const cloudScore=Math.max(0,Number(remoteMascots?.[roomId]?.[mascotId])||0);
-        const best=Math.max(localScore,cloudScore);
-        if(best>0)nextMascotScores[roomId][mascotId]=best;
+        const score=Math.max(0,Number(rawScore)||0);
+        if(score>0)nextMascotScores[roomId][mascotId]=score;
       }
       nextTeamScores[roomId]=Object.values(nextMascotScores[roomId]).reduce(
         (sum,value)=>sum+Math.max(0,Number(value)||0),0
       );
     }
 
-    // Merge each player's best score without replacing a stronger local row.
-    const localMvp=tbState.mvp||{};
-    const remoteMvp=remote?.mvp||{};
-    const mvpRoomIds=new Set([...Object.keys(localMvp),...Object.keys(remoteMvp)]);
-    for(const roomId of mvpRoomIds){
+    for(const [roomId,players] of Object.entries(remote?.mvp||{})){
       if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
       nextMvp[roomId]={};
-      const playerIds=new Set([
-        ...Object.keys(localMvp[roomId]||{}),
-        ...Object.keys(remoteMvp[roomId]||{})
-      ]);
-      for(const playerId of playerIds){
-        const localRow=localMvp?.[roomId]?.[playerId]||null;
-        const cloudRow=remoteMvp?.[roomId]?.[playerId]||null;
-        const localBest=Math.max(0,Number(localRow?.best)||0);
-        const cloudBest=Math.max(0,Number(cloudRow?.best)||0);
-        const preferred=cloudBest>localBest?cloudRow:(localRow||cloudRow);
-        if(!preferred)continue;
+      for(const [playerId,row] of Object.entries(players||{})){
         nextMvp[roomId][playerId]={
-          ...cloudRow,
-          ...localRow,
-          ...(preferred===cloudRow?cloudRow:localRow),
-          playerId,
-          best:Math.max(localBest,cloudBest),
-          games:Math.max(0,Number(localRow?.games)||0,Number(cloudRow?.games)||0)
+          ...row,
+          best:Math.max(0,Number(row?.best)||0),
+          games:Math.max(1,Number(row?.games)||1)
         };
       }
     }
@@ -9250,36 +9246,32 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbState.teamScores=nextTeamScores;
     tbState.mvp=nextMvp;
 
-    // Merge today's local pending mission completions with the server copy.
-    // Local completions stay visible until the server confirms their upload.
+    // Today's shared mission state also follows the cloud snapshot.
     const today=tbTodayKey();
-    const localDaily=tbState.jokerDaily||{};
-    const remoteDaily=remote?.jokerMissions||{};
     const nextDaily={};
-    for(const team of TB_CFG.teams){
-      const roomId=team.id;
-      const local=localDaily[roomId]?.date===today
-        ? (localDaily[roomId].completed||{}) : {};
-      const cloud=remoteDaily[roomId]?.date===today
-        ? (remoteDaily[roomId].completed||{}) : {};
+    for(const [roomId,remoteDaily] of Object.entries(remote?.jokerMissions||{})){
+      if(remoteDaily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
       const completed={};
-      for(const mascotId of new Set([...Object.keys(local),...Object.keys(cloud)])){
+      for(const [mascotId,record] of Object.entries(remoteDaily.completed||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
-        const localRecord=local[mascotId];
-        const cloudRecord=cloud[mascotId];
-        const record=cloudRecord||localRecord;
-        if(!record)continue;
         completed[mascotId]={
-          ...localRecord,
-          ...cloudRecord,
-          name:String(record.name||'ภารกิจสำเร็จ'),
-          completedAt:Number(record.completedAt)||Date.now(),
-          score:Number(record.score)||0,
-          highest:Number(record.highest)||0,
-          shared:!!cloudRecord
+          name:String(record?.name||'ภารกิจสำเร็จ'),
+          completedAt:Number(record?.completedAt)||Date.now(),
+          score:Number(record?.score)||0,
+          highest:Number(record?.highest)||0,
+          shared:true
         };
       }
-      if(Object.keys(completed).length)nextDaily[roomId]={date:today,completed};
+      nextDaily[roomId]={date:today,completed};
+    }
+
+    tbState.jokerDaily ||= {};
+    for(const team of TB_CFG.teams){
+      const local=tbState.jokerDaily[team.id];
+      if(local?.date===today && !nextDaily[team.id]){
+        // A local-only mission is not a shared unlock until the server confirms it.
+        nextDaily[team.id]={date:today,completed:{}};
+      }
     }
     tbState.jokerDaily=nextDaily;
     tbSave();
@@ -9374,43 +9366,30 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
   }
   function tbMigrateBestPerMascotScoring(){
-    // Version 3 keeps the old per-mascot score map instead of rebuilding it
-    // only from MVP rows (which could erase scores earned before MVP existed).
-    if(Number(tbState.roomScoringVersion)>=3)return;
-    const previousMascotScores=tbState.teamMascotScores||{};
+    if(Number(tbState.roomScoringVersion)>=2)return;
     const rebuilt={};
     const addBest=(roomId,mascotId,score)=>{
       const value=Math.max(0,Number(score)||0);
-      if(!TB_CFG.teams.some(team=>team.id===roomId) ||
-         !tbCloudAllowedMascot(roomId,mascotId) ||
-         !Number.isSafeInteger(value) || value<=0 || value>100000000)return;
+      if(!roomId||!mascotId||!value)return;
       rebuilt[roomId] ||= {};
       rebuilt[roomId][mascotId]=Math.max(Number(rebuilt[roomId][mascotId])||0,value);
     };
-    // First preserve the previous per-mascot best scores already stored locally.
-    for(const [roomId,scores] of Object.entries(previousMascotScores)){
-      for(const [mascotId,score] of Object.entries(scores||{})){
-        addBest(roomId,mascotId,score);
-      }
-    }
-    // Recover any higher result from saved player MVP records.
+    // Recover each mascot's highest completed result from the saved player MVP records.
     for(const [roomId,players] of Object.entries(tbState.mvp||{})){
       for(const row of Object.values(players||{})){
         addBest(roomId,row?.mascotId,row?.best);
       }
     }
-    // Include unfinished games saved before the migration.
+    // Include unfinished games that were saved before the migration.
     for(const session of Object.values(tbState.sessions||{})){
       addBest(session?.teamId,session?.isJoker?'lookkhunnoo':session?.selected,session?.score);
     }
     tbState.teamMascotScores=rebuilt;
     tbState.teamScores={};
     for(const [roomId,scores] of Object.entries(rebuilt)){
-      tbState.teamScores[roomId]=Object.values(scores).reduce(
-        (sum,value)=>sum+Math.max(0,Number(value)||0),0
-      );
+      tbState.teamScores[roomId]=Object.values(scores).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
     }
-    tbState.roomScoringVersion=3;
+    tbState.roomScoringVersion=2;
     tbSave();
   }
   tbMigrateBestPerMascotScoring();
@@ -9527,15 +9506,57 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   // Existing players already inside a live game are not interrupted.
   function openGate(){
     const gate=document.getElementById('tbMaintenanceGate');
+    const error=document.getElementById('tbAdminError');
+    const input=document.getElementById('tbAdminCode');
     if(gate)gate.hidden=false;
+    if(error)error.textContent='';
+    if(input)input.value='';
   }
   function closeGate(){
+    // "รับทราบ" only dismisses the announcement.
+    // It does NOT unlock Room Battle.
     const gate=document.getElementById('tbMaintenanceGate');
     if(gate)gate.hidden=true;
+    const input=document.getElementById('tbAdminCode');
+    if(input)input.value='';
+    const error=document.getElementById('tbAdminError');
+    if(error)error.textContent='';
   }
-  function checkCode(event){
+  async function checkCode(event){
     if(event)event.preventDefault();
-    openGate();
+    const input=document.getElementById('tbAdminCode');
+    const error=document.getElementById('tbAdminError');
+    const submit=document.querySelector('#tbAdminLoginForm button[type="submit"]');
+    const code=String(input?.value||'').trim();
+    if(!code){
+      if(error)error.textContent='กรุณากรอกรหัสผ่าน';
+      return false;
+    }
+    if(submit){submit.disabled=true;submit.textContent='กำลังตรวจสอบ...';}
+    if(error)error.textContent='';
+    try{
+      const response=await fetch('/api/leaderboard',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'adminVerify',code})
+      });
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok||!result.ok){
+        if(error)error.textContent=
+          result.error==='admin_not_configured'
+            ? 'ยังไม่ได้ตั้งค่ารหัสผู้ดูแลระบบใน Cloudflare'
+            : 'รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง';
+        if(input){input.value='';input.focus();}
+        return false;
+      }
+      tbUnlocked=true;
+      closeGate();
+      tbEnter();
+    }catch(e){
+      if(error)error.textContent='เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่';
+    }finally{
+      if(submit){submit.disabled=false;submit.textContent='เข้าสู่ระบบตรวจสอบ';}
+    }
     return false;
   }
   function close(){if(tbScreen==='game'){if(tbGameEnded){tbCommitScore();tbClearSession();void tbSyncCloudRoomState(true);}else tbCommitPartialScore();}$tb('bottomNav').classList.remove('hidden');tbUnlocked=true;showPage('home');}
@@ -9677,10 +9698,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(!tbMissionSatisfied(mission))return false;
     d.completed[tbSelected]={name:mission.title,completedAt:Date.now(),score:tbScore,highest:tbHighest};
     tbSave();
-    // Update the mission state immediately on the same move that satisfies it.
-    // Do not wait for the game-over screen or for the cloud request to finish.
-    if(tbTeam)tbRenderDailyMissions();
-    // Queue the completion for cloud sync; other players see it on their next refresh.
+    // Push the completion immediately; other players in this room receive it on their next sync.
     const completedRoomId=tbTeam.id;
     void tbSyncCloudRoomState(true).then(()=>{
       if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
@@ -9974,42 +9992,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbCommitPartialScore(){
     if(!tbTeam||tbSubmitted)return false;
     const mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
-    if(!mascotId||tbScore<=0){
-      tbPersistSession();
-      return false;
-    }
-    const roomId=tbTeam.id;
-    const mascotImproved=tbAddMascotScore(roomId,mascotId,tbScore);
-    const pid=tbPlayerId();
-    const avatar=save?.avatarMascot||'polcasan';
-    tbState.mvp ||= {};
-    tbState.mvp[roomId] ||= {};
-    const old=tbState.mvp[roomId][pid];
-    const oldBest=Math.max(0,Number(old?.best)||0);
-    const playerImproved=tbScore>oldBest;
-    if(!old){
-      tbState.mvp[roomId][pid]={
-        playerId:pid,name:tbPlayerName(),best:tbScore,games:0,
-        mascotId,avatarMascot:avatar
-      };
-    }else{
-      old.name=tbPlayerName();
-      old.avatarMascot=avatar;
-      if(playerImproved){
-        old.best=tbScore;
-        old.mascotId=mascotId;
-      }
-    }
-    const personalKey=tbPersonalBestKey();
-    tbState.personalBest[personalKey]=Math.max(
-      Number(tbState.personalBest[personalKey])||0,tbScore
-    );
+    const improved=tbScore>0&&tbAddMascotScore(tbTeam.id,mascotId,tbScore);
     tbCreditedScore=tbScore;
-    const improved=mascotImproved||playerImproved;
     if(improved){
       tbSave();
       tbRenderSelectRanking();
-      if(tbScreen==='detail')tbRenderDetail();
       void tbSyncCloudRoomState(true);
     }
     tbPersistSession();
@@ -10414,8 +10401,25 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       ขณะนี้ระบบห้องกำลังอยู่ระหว่างการปรับปรุง เรากำลังดำเนินการแก้ไขให้เร็วที่สุด
       ขออภัยที่ยังไม่สามารถเข้าเล่นได้ในขณะนี้ และขอขอบคุณทุกคนที่เข้าใจและรอคอยนะคะ
     </p>
-    <button type="button" class="tb-maintenance-primary" onclick="TeamBattle.closeGate()">รับทราบ</button>
-    <p class="tb-maintenance-foot">เราจะกลับมาเปิดให้เล่นอีกครั้งเมื่อระบบพร้อม</p>
+    <div class="tb-admin-access">
+      <div class="tb-admin-heading">สำหรับผู้ดูแลระบบ</div>
+      <form id="tbAdminLoginForm" onsubmit="return TeamBattle.checkCode(event)">
+        <input
+          id="tbAdminCode"
+          type="password"
+          inputmode="numeric"
+          maxlength="32"
+          autocomplete="off"
+          placeholder="กรอกรหัสผ่านผู้ดูแลระบบ"
+          aria-label="รหัสผ่านผู้ดูแลระบบ"
+          required
+        >
+        <p id="tbAdminError" class="tb-admin-error" role="alert"></p>
+        <button type="submit" class="tb-maintenance-primary">เข้าสู่ระบบตรวจสอบ</button>
+      </form>
+    </div>
+    <button type="button" class="tb-maintenance-ack" onclick="TeamBattle.closeGate()">รับทราบ</button>
+    <p class="tb-maintenance-foot">ผู้เล่นทั่วไปสามารถกดรับทราบเพื่อปิดประกาศได้ ส่วนผู้ดูแลระบบกรอกรหัสเพื่อเข้าตรวจสอบเกม</p>
   </div>
 </div>
 
