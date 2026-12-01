@@ -9050,10 +9050,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
     // Only sync this authenticated account's personal-best rows.
     for(const [roomId,players] of Object.entries(tbState.mvp||{})){
-      for(const row of Object.values(players||{})){
+      // Local MVP data may be stored as one object or an array of
+      // player+mascot rows. Flatten both shapes before comparing with D1.
+      const localRows=Object.values(players||{}).flatMap(value=>
+        Array.isArray(value)?value:(value?[value]:[])
+      );
+      for(const row of localRows){
         if(row?.playerId!==pid)continue;
         const score=Math.floor(Number(row.best)||0);
-        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}|${row.mascotId}`]?.best ?? remoteMvp?.[roomId]?.[pid]?.best)||0);
+        const cloudBest=Math.floor(Number(
+          remoteMvp?.[roomId]?.[`${pid}|${row.mascotId}`]?.best ??
+          remoteMvp?.[roomId]?.[pid]?.best
+        )||0);
         if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,row.mascotId)){
           playerScores.push({roomId,mascotId:row.mascotId,score});
         }
@@ -9086,8 +9094,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   function tbMergeCloudRoomState(remote){
-    // Merge local and online scores by MAX. A new/empty cloud response
-    // must never wipe higher scores already stored on this device.
+    // Merge local and online scores by MAX. Cloud MVP is keyed by
+    // `${player_id}|${mascot_id}`; local storage is grouped by player_id.
     const localMascots=tbState.teamMascotScores||{};
     const cloudMascots=remote?.teamMascotScores||{};
     const localMvp=tbState.mvp||{};
@@ -9113,30 +9121,43 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         (sum,id)=>sum+Math.max(0,Number(nextMascots[roomId][id])||0),0
       );
 
-      // MVP is one best score per player across every character,
-      // including the special character.
-      nextMvp[roomId]={};
-      const localPlayers=localMvp[roomId]||{};
-      const cloudPlayers=cloudMvp[roomId]||{};
-      const playerIds=new Set([
-        ...Object.keys(localPlayers),
-        ...Object.keys(cloudPlayers)
-      ]);
-      for(const playerId of playerIds){
-        const localRow=localPlayers[playerId]||null;
-        const cloudRow=cloudPlayers[playerId]||null;
-        const localBest=Math.max(0,Number(localRow?.best)||0);
-        const cloudBest=Math.max(0,Number(cloudRow?.best)||0);
-        const preferred=cloudBest>localBest?cloudRow:(localRow||cloudRow);
-        if(!preferred)continue;
-        nextMvp[roomId][playerId]={
-          ...(cloudRow||{}),
-          ...(localRow||{}),
+      // Normalize local and cloud rows to one row per player+mascot.
+      const byPlayerMascot=new Map();
+      const addRow=(row, fallbackPlayerId='')=>{
+        if(!row || typeof row!=='object')return;
+        const playerId=String(row.playerId||fallbackPlayerId||'');
+        const mascotId=String(row.mascotId||'');
+        if(!playerId || !allowedMascot(roomId,mascotId))return;
+        const key=`${playerId}|${mascotId}`;
+        const previous=byPlayerMascot.get(key);
+        const incomingBest=Math.max(0,Number(row.best)||0);
+        const previousBest=Math.max(0,Number(previous?.best)||0);
+        const preferred=incomingBest>previousBest?row:(previous||row);
+        byPlayerMascot.set(key,{
+          ...(previous||{}),
+          ...row,
           ...preferred,
           playerId,
-          best:Math.max(localBest,cloudBest),
-          games:Math.max(0,Number(localRow?.games)||0,Number(cloudRow?.games)||0)
-        };
+          mascotId,
+          best:Math.max(previousBest,incomingBest),
+          games:Math.max(0,Number(previous?.games)||0,Number(row.games)||0)
+        });
+      };
+
+      for(const [playerId,value] of Object.entries(localMvp[roomId]||{})){
+        for(const row of (Array.isArray(value)?value:(value?[value]:[]))){
+          addRow(row,playerId);
+        }
+      }
+      for(const [compositeKey,row] of Object.entries(cloudMvp[roomId]||{})){
+        const playerId=String(row?.playerId||compositeKey.split('|')[0]||'');
+        addRow(row,playerId);
+      }
+
+      nextMvp[roomId]={};
+      for(const row of byPlayerMascot.values()){
+        nextMvp[roomId][row.playerId] ||= [];
+        nextMvp[roomId][row.playerId].push(row);
       }
     }
 
@@ -9180,7 +9201,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbSave();
     return true;
   }
-
   function tbRefreshCloudRoomViews(){
     if($tb('teamPage')?.classList.contains('active')){
       if(tbScreen==='select'){tbRenderTeams();tbRenderSelectRanking();}
