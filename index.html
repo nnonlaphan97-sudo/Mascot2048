@@ -2678,67 +2678,24 @@ html[data-mode="dark"] .tb-joker-play-status{
 </style>
 
 
-<style id="tb-maintenance-gate-style">
-.tb-maintenance-gate{
-  position:fixed;inset:0;z-index:999999;display:flex;align-items:center;justify-content:center;
-  padding:20px;background:rgba(28,24,39,.62);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
-}
-.tb-maintenance-gate[hidden]{display:none!important}
-.tb-maintenance-card{
-  position:relative;width:min(100%,420px);padding:30px 25px 24px;border-radius:26px;
-  background:linear-gradient(155deg,#fff 0%,#fff8fc 58%,#f3f6ff 100%);
-  color:#493e54;text-align:center;box-shadow:0 24px 80px rgba(20,15,35,.28);
-  border:1px solid rgba(255,255,255,.85);
-}
-.tb-maintenance-close{
-  position:absolute;right:13px;top:11px;width:36px;height:36px;border:0;border-radius:50%;
-  background:#f0eaf4;color:#75677e;font-size:25px;line-height:1;cursor:pointer;
-}
-.tb-maintenance-icon{
-  width:68px;height:68px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;
-  color:#c58b50;background:linear-gradient(145deg,#fff2e8,#fff8ed);
-}
-.tb-maintenance-eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;color:#a08bb0}
-.tb-maintenance-card h2{font-size:21px;margin:13px 0 12px;color:#493e54}
-.tb-maintenance-message{font-size:14px;line-height:1.9;color:#796d83;margin:0}
-.tb-maintenance-primary{
-  display:block;width:100%;min-height:46px;margin-top:20px;padding:11px 16px;border:0;border-radius:13px;
-  background:linear-gradient(100deg,#a77dcc,#829bd0);color:white;font-size:14px;font-weight:800;cursor:pointer;
-}
-.tb-maintenance-foot{font-size:11px;color:#a398ad;line-height:1.6;margin:15px 0 0}
-@media(prefers-color-scheme:dark){
-  .tb-maintenance-card{background:linear-gradient(155deg,#242431,#30283a);color:#f4edf8;border-color:#51445c}
-  .tb-maintenance-card h2{color:#f4edf8}
-  .tb-maintenance-message{color:#c0b4c9}
-  .tb-maintenance-close{background:#44394e;color:#f3eafa}
-  .tb-maintenance-foot{color:#a99bb5}
-}
-
-.tb-admin-access{
-  margin-top:20px;padding:16px;border:1px solid #e8ddec;border-radius:17px;
-  background:rgba(246,240,250,.72);text-align:left;
-}
-.tb-admin-heading{
-  font-size:12px;font-weight:900;color:#786287;margin-bottom:9px;text-align:center;
-}
-.tb-admin-access input{
-  display:block;width:100%;height:46px;border:1px solid #ded2e8;border-radius:12px;
-  padding:0 13px;background:#fff;color:#493e54;font-size:14px;outline:none;
-}
-.tb-admin-access input:focus{border-color:#a77dcc;box-shadow:0 0 0 3px #a77dcc22}
-.tb-admin-error{min-height:17px;margin:5px 0 0;color:#c04f72;font-size:12px;text-align:left}
-.tb-admin-access .tb-maintenance-primary{margin-top:5px}
-.tb-maintenance-ack{
-  display:block;width:100%;min-height:42px;margin-top:10px;padding:9px 14px;
-  border:1px solid #e5dce9;border-radius:12px;background:transparent;
-  color:#766a80;font-size:13px;font-weight:800;cursor:pointer;
-}
-@media(prefers-color-scheme:dark){
-  .tb-admin-access{background:#292333;border-color:#51445c}
-  .tb-admin-heading{color:#d9c5e8}
-  .tb-admin-access input{background:#1d1c28;color:#fff;border-color:#574866}
-  .tb-maintenance-ack{border-color:#574866;color:#d4c7df}
-}
+<style id="room-battle-access-gate-style">
+.tb-access-gate{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(26,28,43,.68);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+.tb-access-gate[hidden]{display:none!important}
+.tb-access-card{position:relative;width:min(100%,410px);padding:28px 24px 22px;border-radius:25px;background:linear-gradient(155deg,#fff 0%,#fff8fc 58%,#f0f5ff 100%);color:#44394f;text-align:center;box-shadow:0 24px 80px rgba(20,15,35,.3);border:1px solid rgba(255,255,255,.9)}
+.tb-access-close{position:absolute;right:12px;top:10px;width:36px;height:36px;border:0;border-radius:50%;background:#f0eaf4;color:#75677e;font-size:25px;cursor:pointer}
+.tb-access-mark{width:64px;height:64px;margin:0 auto 12px;display:grid;place-items:center;border-radius:20px;background:#fff0d8;font-size:30px}
+.tb-access-eyebrow{font-size:10px;font-weight:900;letter-spacing:.14em;color:#9b83ad}
+.tb-access-card h2{font-size:21px;margin:10px 0;color:#493e54}
+.tb-access-card p{font-size:13px;line-height:1.7;color:#796d83;margin:0 0 18px}
+.tb-access-card form{text-align:left}
+.tb-access-card label{display:block;margin:0 0 7px;font-size:12px;font-weight:800}
+.tb-access-card input{display:block;width:100%;height:48px;border:1px solid #ded2e8;border-radius:12px;padding:0 14px;background:#fff;color:#493e54;font-size:16px;outline:none;box-sizing:border-box}
+.tb-access-card input:focus{border-color:#a77dcc;box-shadow:0 0 0 3px #a77dcc22}
+.tb-access-error{min-height:20px;margin:5px 0;color:#c04f72;font-size:12px}
+.tb-access-submit{display:block;width:100%;height:47px;border:0;border-radius:13px;background:linear-gradient(100deg,#a77dcc,#829bd0);color:#fff;font-size:14px;font-weight:850;cursor:pointer}
+.tb-access-submit:disabled{opacity:.65;cursor:wait}
+.tb-access-cancel{margin-top:12px;border:0;background:transparent;color:#8b7b98;font-size:12px;font-weight:750;cursor:pointer}
+@media(prefers-color-scheme:dark){.tb-access-card{background:linear-gradient(155deg,#242431,#30283a);color:#f4edf8;border-color:#51445c}.tb-access-card h2{color:#f4edf8}.tb-access-card p{color:#c0b4c9}.tb-access-close{background:#44394e;color:#f3eafa}.tb-access-card input{background:#1d1c28;color:#fff;border-color:#574866}}
 </style>
 
 </head>
@@ -2942,7 +2899,7 @@ html[data-mode="dark"] .tb-joker-play-status{
   <button type="button" class="tb-home-card" onclick="TeamBattle.openGate()" aria-label="เปิด Room Battle">
     <span class="tb-home-row">
       <span class="tb-home-icon tb-home-leader-cover"><img id="tbHomeLeaderCover" src="images/Team/8D5CB043-6BD2-45D5-85EC-53CA172F09B3.jpeg" alt="รูปปกห้องอันดับ 1"><b aria-hidden="true">1</b></span>
-      <span class="tb-grow"><span class="tb-home-kicker">ROOM BATTLE · อันดับ 1 ตอนนี้</span><span class="tb-home-title">พาห้องของหลานขึ้นเป็นที่ 1!</span><span id="tbHomeLeaderName" class="tb-home-sub">อันดับ 1 ตอนนี้ · ห้อง 1</span></span>
+      <span class="tb-grow"><span class="tb-home-kicker">ROOM BATTLE · อันดับ 1 ตอนนี้</span><span class="tb-home-title">พาห้องหลานขึ้นเป็นที่ 1!</span><span id="tbHomeLeaderName" class="tb-home-sub">อันดับ 1 ตอนนี้ · ห้อง 1</span></span>
       <span class="tb-home-cta">ลงสนาม <b aria-hidden="true">›</b></span>
     </span>
   </button>
@@ -3017,6 +2974,25 @@ html[data-mode="dark"] .tb-joker-play-status{
 
 
 <!-- ROOM BATTLE: gated mode integrated into the main app -->
+
+<!-- ROOM BATTLE ACCESS GATE -->
+<div id="tbAccessGate" class="tb-access-gate" hidden aria-hidden="true">
+  <div class="tb-access-card" role="dialog" aria-modal="true" aria-labelledby="tbAccessTitle">
+    <button type="button" class="tb-access-close" aria-label="ปิด" onclick="TeamBattle.closeGate()">×</button>
+    <div class="tb-access-mark">🏆</div>
+    <div class="tb-access-eyebrow">MY LITTLE GRANDKID 2048</div>
+    <h2 id="tbAccessTitle">เข้าสู่ระบบ Team Battle</h2>
+    <p>กรุณากรอกรหัสเพื่อเข้าสู่การแข่งขันระหว่าง 8 ห้อง</p>
+    <form id="tbAccessForm" onsubmit="return TeamBattle.checkCode(event)">
+      <label for="tbAccessCode">รหัสผ่าน</label>
+      <input id="tbAccessCode" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="กรอกรหัสผ่าน" required>
+      <div id="tbAccessError" class="tb-access-error" role="alert"></div>
+      <button id="tbAccessSubmit" class="tb-access-submit" type="submit">เข้าสู่ระบบทีม</button>
+    </form>
+    <button type="button" class="tb-access-cancel" onclick="TeamBattle.closeGate()">กลับหน้าหลัก</button>
+  </div>
+</div>
+
 <section id="teamPage" class="page">
   <div class="tb-shell">
     <div id="tbSelectScreen" class="tb-screen active">
@@ -3042,7 +3018,7 @@ html[data-mode="dark"] .tb-joker-play-status{
       <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')" aria-label="ย้อนกลับ">‹</button><div class="tb-grow"><div class="tb-eyebrow">ROOM BATTLE</div><div class="tb-title" id="tbTeamTitle">ห้อง</div></div></div>
       <div id="tbMvpHero" class="tb-mvp"></div>
       <div class="tb-total"><div class="tb-small">คะแนนสะสมของห้อง</div><strong id="tbTeamTotal">0</strong></div>
-<div class="tb-section">เลือกหลานที่ต้องการเล่น</div>
+      <div class="tb-section">เลือกหลานที่ต้องการเล่น</div>
       <div id="tbMemberGrid" class="tb-members"></div>
       <div class="tb-joker-panel">
         <div class="tb-joker">
@@ -3345,7 +3321,7 @@ html[data-mode="dark"] .tb-joker-play-status{
 
   <div id="rankingModeTabs" class="ranking-mode-tabs" role="tablist" aria-label="ประเภทอันดับ">
     <button type="button" class="active" data-ranking-mode="solo" onclick="setRankingMode('solo')">เดี่ยว</button>
-    <button type="button" data-ranking-mode="team" onclick="setRankingMode('team')">ห้อง</button>
+    <button type="button" data-ranking-mode="team" onclick="setRankingMode('team')">ทีม</button>
   </div>
   <div id="rankingSoloControls">
     <div class="search-box">
@@ -4371,7 +4347,7 @@ const MASCOTS = [
 {"id": "ceri", "name": "เซรี่", "en": "CERI", "color": "#9251A0", "birthday": {"th": "27 มิถุนายน 2568", "en": "27 June 2025"}, "surname": {"th": "เกียรตินิรันดร์จันทรวรกาญจน์", "en": "Kiatniran Chantharaworakarn"}, "parents": [{"role": "เดเด๋", "roleEn": "Dede", "name": "ธนบูรณ์ เกียรตินิรันดร์", "nameEn": "Thanaboon Kiatniran"}, {"role": "ลี", "roleEn": "Lee", "name": "ธราธร จันทรวรกาญจน์", "nameEn": "Tharatorn Chantharaworakarn"}], "decorations": []},
 {"id": "nilknhake", "name": "นิ้ลเน้ค", "en": "NILKNHAKE", "color": "#24294F", "birthday": {"th": "28 มิถุนายน 2568", "en": "28 June 2025"}, "surname": {"th": "เกิดพันธุ์", "en": "Kirdpan"}, "parents": [{"role": "ป๊า", "roleEn": "Pa", "name": "กรภัทร์ เกิดพันธุ์", "nameEn": "Korapat Kirdpan"}], "decorations": []},
 {"id": "rexxa", "name": "เร็กซ่า", "en": "REXXA", "color": "#69432E", "birthday": {"th": "6 เมษายน 2569", "en": "6 April 2026"}, "surname": {"th": "ศิลปสุนทรหรรษา", "en": "Silpasunthorn Hansa"}, "parents": [{"role": "ปู่ปู๊", "roleEn": "Pupu", "name": "พชร ศิลปสุนทร", "nameEn": "Phachara Silpasunthorn"}, {"role": "ปี่ปี๊", "roleEn": "Pipi", "name": "พบธรรม หรรษา", "nameEn": "Phoptham Hansa"}], "decorations": []},
-{"id": "vimmy", "name": "วิมมี่", "en": "VIMMY", "color": "#896B55", "birthday": {"th": "18 พฤษภาคม 2569", "en": "18 May 2026"}, "surname": {"th": "จินตานนท์วงศ์ทอง", "en": "Jintanont Wongthong"}, "parents": [{"role": "หม่ามี้", "roleEn": "Mommy", "name": "เบญญาภา จีนประสม", "nameEn": "Benyapa Chinprasom"}, {"role": "หมู่มู้", "roleEn": "Moomoo", "name": "รัตนวดี วงศ์ทอง", "nameEn": "Rattanawadee Wongthong"}], "decorations": []},
+{"id": "vimmy", "name": "วิมมี่", "en": "VIMMY", "color": "#896B55", "birthday": {"th": "18 พฤษภาคม 2569", "en": "18 May 2026"}, "surname": {"th": "จินตานนท์วงศ์ทอง", "en": "Jintanont Wongthong"}, "parents": [{"role": "หม่ามี้", "roleEn": "Mommy", "name": "เบญญาภา จินตานนท์", "nameEn": "Benyapa Jintanont"}, {"role": "หมู่มู้", "roleEn": "Moomoo", "name": "รัตนวดี วงศ์ทอง", "nameEn": "Rattanawadee Wongthong"}], "decorations": []},
 {"id": "jewel", "name": "เจเวล", "en": "JEWEL", "color": "#D71930", "birthday": {"th": "25 พฤษภาคม 2569", "en": "25 May 2026"}, "surname": {"th": "ศุภทรัพย์ยู", "en": "Supasap Yu"}, "parents": [{"role": "คุณม๊า", "roleEn": "Ma", "name": "พลอยชมพู ศุภทรัพย์", "nameEn": "Ployshompoo Supasap"}, {"role": "คุณมัม", "roleEn": "Mum", "name": "วริศรา ยู", "nameEn": "Warissara Yu"}], "decorations": []},
 {"id": "ponpon", "name": "ป้อนป้อน", "en": "PONPON", "color": "#A65D2C", "birthday": {"th": "10 มิถุนายน 2569", "en": "10 June 2026"}, "surname": {"th": "สุวรรณสถิตย์ธรรมสังคีติ", "en": "Suwansathit Thamsangkeeti"}, "parents": [{"role": "เฮียม่อน", "roleEn": "Hia Mon", "name": "ภูมิสุวรรณ สุวรรณสถิตย์", "nameEn": "Phumisuwan Suwansathit"}, {"role": "โบร๋เก้ด", "roleEn": "Bro Ged", "name": "ภาสวิชญ์ ธรรมสังคีติ", "nameEn": "Pasawit Thamsangkeeti"}], "decorations": []},
 {"id": "flarey", "name": "แฟลรี่", "en": "FLAERY", "color": "#24232E", "birthday": {"th": "18 มิถุนายน 2569", "en": "18 June 2026"}, "surname": {"th": "เลิศรัตน์โกสุมภ์ไอย์ดึนเกียรตินิรันดร์พงศ์สถาปัตย์", "en": "Lertratkosum Aydin Kiatniran Pongsathaporn"}, "parents": [{"role": "", "roleEn": "", "name": "ณราวิชญ์ เลิศรัตน์โกสุมภ์", "nameEn": "Naravit Lertratkosum"}, {"role": "", "roleEn": "", "name": "อาเชน ไอย์ดึน", "nameEn": "Archen Aydin"}, {"role": "", "roleEn": "", "name": "ธนบูรณ์ เกียรตินิรันดร์", "nameEn": "Thanaboon Kiatniran"}, {"role": "", "roleEn": "", "name": "พงศภัค พงศ์สถาปัตย์", "nameEn": "Phongphat Pongsathaporn"}], "decorations": []},
@@ -5210,7 +5186,7 @@ let onlineRefreshBusy = false;
 let onlineBusy = false;
 let profileBusy = false;
 function onlineSecret(){ if(!save.onlineSecret){save.onlineSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');persist();} return save.onlineSecret; }
-async function onlinePost(action,extra){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
+async function onlinePost(action,extra){const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra})});const b=await r.json();if(!r.ok)throw Error(b.error||'server');return b;}
 async function refreshOnline(force = true){
   if (onlineRefreshBusy) return false;
   onlineRefreshBusy = true;
@@ -5261,30 +5237,18 @@ async function syncAllCloudData(force=true){
   allCloudSyncBusy=true;
   let ok=true;
   try{
-    // Recover a pre-account local backup before cloud snapshots replace local room data.
-
-
-    // READ FIRST: public cloud rankings must render even if this device's
-    // authenticated score-upload session is expired or rejected.
+    if(save?.onlineRegistered){
+      const soloSaved=await syncOnline();
+      if(!soloSaved)ok=false;
+    }
     const soloLoaded=await refreshOnline(true);
     if(!soloLoaded)ok=false;
-
+    // Room leaderboard GET is public, just like the solo leaderboard.
+    // Guests can read cloud rankings; only authenticated players can POST scores.
     if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
       const roomLoaded=await window.TeamBattle.syncCloudRoomState(!!force);
       if(!roomLoaded)ok=false;
     }
-
-    // WRITE AFTER READ: upload this profile's local best scores only after
-    // the canonical cloud snapshot has already been requested.
-    if(save?.onlineRegistered){
-      const soloSaved=await syncOnline();
-      if(!soloSaved)ok=false;
-      else if(save.records?.some(r=>r.playerId===save.playerId)){
-        const refreshed=await refreshOnline(true);
-        if(!refreshed)ok=false;
-      }
-    }
-
     if(currentPage==='ranking'){
       if(rankingMode==='solo' && rankingPeriod!=='all'){
         rankingCache.delete(rankingPeriod);
@@ -7709,6 +7673,10 @@ function setRankingFilter(id) {
 
 function setRankingMode(mode) {
   if (!['solo','team'].includes(mode)) return;
+  if(mode==='team' && window.TeamBattle && !window.TeamBattle.isUnlocked()){
+    window.TeamBattle.openGate('ranking');
+    return;
+  }
   rankingMode = mode;
   document.querySelectorAll('#rankingModeTabs [data-ranking-mode]').forEach(btn => {
     const active = btn.dataset.rankingMode === mode;
@@ -7797,7 +7765,7 @@ function renderRanking() {
 
   }
 
-  stableHTML($("rankingList"), records.map((record,index) => `
+  stableHTML($("rankingList"), records.slice(0,3).map((record,index) => `
 
       <div class="ranking-row
         ${index === 0 ? "top" : ""}">
@@ -8320,255 +8288,17 @@ function openAccount(action){
  $('accountRecoveryRow').classList.toggle('hidden',action!=='recover');$('accountRecovery').required=action==='recover';
  $('accountError').textContent='';$('accountForm').classList.remove('hidden');$('accountCodeBox').classList.add('hidden');openModal('accountModal');
 }
-const LEGACY_CLOUD_IMPORT_KEY = SAVE_KEY + '_legacy_cloud_import_v1';
-const LEGACY_IMPORTED_PREFIX = SAVE_KEY + '_legacy_imported_';
-const LEGACY_ROOM_MEMBERS = {
-  team1:['lykyou','paody','rexxa','momo'],
-  team2:['avocean','ponpon','any','smyle'],
-  team3:['tomafox','neona','muvmuv','babii'],
-  team4:['polcasan','samruay','renjin','nongnooong'],
-  team5:['kingman','lunar','flarey','wesley'],
-  team6:['jummo','jewel','ceri','metaa'],
-  team7:['domaii','guinzly','vimmy','mrsaturnworld'],
-  team8:['permpoon','jaidee','nilknhake','yuzumumu']
-};
-
-function legacyReadRoomState(){
-  try{return JSON.parse(localStorage.getItem('mascot2048_team_battle_v1')||'{}')||{};}
-  catch(e){return {};}
-}
-function legacyAllowedRoomMascot(roomId,mascotId){
-  return !!LEGACY_ROOM_MEMBERS[roomId] &&
-    (mascotId==='lookkhunnoo' || LEGACY_ROOM_MEMBERS[roomId].includes(mascotId));
-}
-function legacyValidSoloScore(mascotId,score){
-  return MASCOTS.some(m=>m.id===mascotId) && Number.isSafeInteger(score) &&
-    score>0 && score<=100000000 && score%4===0;
-}
-function legacyHasImportableData(snapshot){
-  return !!snapshot && (
-    snapshot.soloScores.length ||
-    snapshot.roomMascotScores.length ||
-    snapshot.roomPlayerScores.length
-  );
-}
-function legacyBuildSnapshot(sourceSave,targetPlayerId){
-  if(!sourceSave || !sourceSave.playerId || !targetPlayerId)return null;
-  const sourcePlayerId=String(sourceSave.playerId);
-  const soloMap=new Map();
-  for(const row of Array.isArray(sourceSave.records)?sourceSave.records:[]){
-    if(row?.playerId!==sourcePlayerId)continue;
-    const score=Number(row.score);
-    if(!legacyValidSoloScore(row.mascotId,score))continue;
-    const old=soloMap.get(row.mascotId);
-    if(!old || score>old.score)soloMap.set(row.mascotId,{mascotId:row.mascotId,score});
-  }
-
-  const roomState=legacyReadRoomState();
-  const mascotMap=new Map();
-  for(const [roomId,scores] of Object.entries(roomState.teamMascotScores||{})){
-    for(const [mascotId,raw] of Object.entries(scores||{})){
-      const score=Math.floor(Number(raw)||0);
-      if(!legacyAllowedRoomMascot(roomId,mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)continue;
-      const key=roomId+'|'+mascotId;
-      const old=mascotMap.get(key);
-      if(!old||score>old.score)mascotMap.set(key,{roomId,mascotId,score});
-    }
-  }
-
-  const roomPlayerScores=[];
-  for(const [roomId,players] of Object.entries(roomState.mvp||{})){
-    const row=players?.[sourcePlayerId];
-    if(!row)continue;
-    const score=Math.floor(Number(row.best)||0);
-    const mascotId=String(row.mascotId||'');
-    if(!legacyAllowedRoomMascot(roomId,mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)continue;
-    roomPlayerScores.push({roomId,mascotId,score});
-    const key=roomId+'|'+mascotId;
-    const old=mascotMap.get(key);
-    if(!old||score>old.score)mascotMap.set(key,{roomId,mascotId,score});
-  }
-
-  const snapshot={
-    version:1,
-    targetPlayerId:String(targetPlayerId),
-    sourcePlayerId,
-    sourceName:[sourceSave.playerTitle,sourceSave.playerName].filter(Boolean).join(''),
-    createdAt:Date.now(),
-    soloScores:[...soloMap.values()],
-    roomMascotScores:[...mascotMap.values()].slice(0,40),
-    roomPlayerScores:roomPlayerScores.slice(0,8),
-    soloDone:false,
-    roomDone:false
-  };
-  return legacyHasImportableData(snapshot)?snapshot:null;
-}
-function legacyImportMarker(sourceId,targetId){return LEGACY_IMPORTED_PREFIX+sourceId+'_'+targetId;}
-function legacyMergeRecords(previousRecords,sourceSave,accountId,profile){
-  const best=new Map();
-  const add=(row,expectedId)=>{
-    if(!row || (expectedId && row.playerId!==expectedId))return;
-    const score=Number(row.score);
-    if(!legacyValidSoloScore(row.mascotId,score))return;
-    const old=best.get(row.mascotId);
-    if(!old || score>Number(old.score||0)){
-      best.set(row.mascotId,{
-        ...row,
-        playerId:accountId,
-        playerName:profile.playerName,
-        playerTitle:profile.playerTitle,
-        avatarMascot:profile.avatarMascot
-      });
-    }
-  };
-  for(const row of Array.isArray(previousRecords)?previousRecords:[])add(row,accountId);
-  if(sourceSave?.playerId){
-    for(const row of Array.isArray(sourceSave.records)?sourceSave.records:[])add(row,String(sourceSave.playerId));
-  }
-  for(const row of Array.isArray(profile.scores)?profile.scores:[]){
-    if(!legacyValidSoloScore(row.mascotId,Number(row.score)))continue;
-    const old=best.get(row.mascotId);
-    if(!old || Number(row.score)>Number(old.score||0)){
-      best.set(row.mascotId,{
-        ...row,playerId:accountId,
-        playerName:profile.playerName,
-        playerTitle:profile.playerTitle,
-        avatarMascot:profile.avatarMascot
-      });
-    }
-  }
-  return [...best.values()];
-}
-function legacyMergeProgress(a={},b={}){
-  const games={...(a.games||{}),...(b.games||{})};
-  const collections={};
-  for(const id of new Set([...Object.keys(a.collections||{}),...Object.keys(b.collections||{})])){
-    collections[id]=[...new Set([
-      ...((a.collections||{})[id]||[]),
-      ...((b.collections||{})[id]||[])
-    ])];
-  }
-  return {games,collections};
-}
-function legacyRemapRoomPlayer(sourceId,targetId,profile){
-  if(!sourceId||!targetId||sourceId===targetId)return;
-  const roomState=legacyReadRoomState();
-  let changed=false;
-  roomState.mvp ||= {};
-  for(const players of Object.values(roomState.mvp)){
-    if(!players || !players[sourceId])continue;
-    const old=players[sourceId];
-    const current=players[targetId];
-    const oldBest=Number(old.best)||0;
-    const currentBest=Number(current?.best)||0;
-    const winner=oldBest>currentBest?old:current||old;
-    players[targetId]={
-      ...winner,
-      playerId:targetId,
-      name:[profile.playerTitle,profile.playerName].filter(Boolean).join(''),
-      avatarMascot:profile.avatarMascot,
-      best:Math.max(oldBest,currentBest),
-      games:(Number(old.games)||0)+(Number(current?.games)||0)
-    };
-    delete players[sourceId];
-    changed=true;
-  }
-  if(changed){
-    try{localStorage.setItem('mascot2048_team_battle_v1',JSON.stringify(roomState));}
-    catch(e){console.warn('Could not remap legacy room profile',e);}
-  }
-}
-async function resumeLegacyCloudImport(options={}){
-  if(!save?.onlineRegistered || !save?.playerId || !save?.onlineSecret)return {found:false,complete:false};
-  let snapshot;
-  try{snapshot=JSON.parse(localStorage.getItem(LEGACY_CLOUD_IMPORT_KEY)||'null');}
-  catch(e){snapshot=null;}
-  if(!snapshot || snapshot.targetPlayerId!==save.playerId)return {found:false,complete:false};
-  try{
-    if(!snapshot.soloDone){
-      if(snapshot.soloScores?.length){
-        await onlinePost('score',{records:snapshot.soloScores});
-      }
-      snapshot.soloDone=true;
-      localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));
-    }
-    if(!snapshot.roomDone){
-      if(snapshot.roomMascotScores?.length || snapshot.roomPlayerScores?.length){
-        await onlinePost('roomSync',{
-          mascotScores:snapshot.roomMascotScores||[],
-          playerScores:snapshot.roomPlayerScores||[],
-          missionCompletions:[],
-          playerName:[save.playerTitle,save.playerName].filter(Boolean).join('')||'ผู้เล่น'
-        });
-      }
-      snapshot.roomDone=true;
-      localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));
-    }
-    localStorage.setItem(legacyImportMarker(snapshot.sourcePlayerId,snapshot.targetPlayerId),String(Date.now()));
-    localStorage.removeItem(LEGACY_CLOUD_IMPORT_KEY);
-    await refreshOnline(true);
-    if(window.TeamBattle?.syncCloudRoomState)await window.TeamBattle.syncCloudRoomState(true);
-    if(!options.silent){
-      alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${snapshot.soloScores.length} รายการ\nคะแนนห้อง ${snapshot.roomMascotScores.length} รายการ\nอันดับผู้เล่น ${snapshot.roomPlayerScores.length} รายการ`);
-    }
-    return {found:true,complete:true,snapshot};
-  }catch(error){
-    console.warn('Legacy score recovery pending:',error?.message||error);
-    try{localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(snapshot));}catch(e){}
-    return {found:true,complete:false,error:error?.message||'upload_failed',snapshot};
-  }
-}
 function archiveAccountSave(){const copy={...save};if(copy.accountUsername)delete copy.onlineSecret;localStorage.setItem(SAVE_KEY+'_backup_'+save.playerId,JSON.stringify(copy));}
-function installAccount(b,options={}){
- const sourceSave=options.importLegacy && save && !save.accountUsername ? JSON.parse(JSON.stringify(save)) : null;
+function installAccount(b){
  let previous=save.playerId===b.id?save:null;
  if(!previous){try{previous=JSON.parse(localStorage.getItem(SAVE_KEY+'_backup_'+b.id)||'null');}catch(e){}}
  const p=b.player;
- const legacySnapshot=options.importLegacy && sourceSave ? legacyBuildSnapshot(sourceSave,b.id) : null;
- if(legacySnapshot){
-   try{localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(legacySnapshot));}
-   catch(e){console.warn('Could not stage legacy score import',e);}
- }
- const records=legacyMergeRecords(previous?.records,sourceSave,b.id,{
-   playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,scores:b.scores||[]
- });
- const progress=legacyMergeProgress(sourceSave||{},previous||{});
- legacyRemapRoomPlayer(sourceSave?.playerId,b.id,p);
+ const records=(previous?.records||[]).filter(r=>r.playerId===b.id);
+ for(const r of b.scores||[]){const old=records.find(x=>x.mascotId===r.mascotId);if(!old||old.score<r.score){if(old)records.splice(records.indexOf(old),1);records.push({...r,playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot});}}
  clearTimeout(syncTimer);syncTimer=null;
- save={playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:progress.games,collections:progress.collections,records};
+ save={playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:previous?.games||{},collections:previous?.collections||{},records};
  persist();
 }
-function legacyFindBackupCandidates(){
- const candidates=[];
- const prefix=SAVE_KEY+'_backup_';
- for(let i=0;i<localStorage.length;i++){
-   const key=localStorage.key(i);
-   if(!key || !key.startsWith(prefix))continue;
-   let data;
-   try{data=JSON.parse(localStorage.getItem(key)||'null');}catch(e){continue;}
-   if(!data?.playerId || data.playerId===save.playerId)continue;
-
-   // Skip only completed imports. Older account-linked backups are included
-   // and shown for explicit user confirmation instead of being silently ignored.
-   const marker=localStorage.getItem(legacyImportMarker(data.playerId,save.playerId));
-   if(marker)continue;
-
-   const snapshot=legacyBuildSnapshot(data,save.playerId);
-   if(snapshot){
-     candidates.push({
-       key,
-       data,
-       snapshot,
-       marker,
-       accountUsername:String(data.accountUsername||'')
-     });
-   }
- }
- return candidates.sort((a,b)=>
-   Number(b.data.updatedAt||b.data.date||0)-Number(a.data.updatedAt||a.data.date||0)
- );
-}
-
 function signOutAccount(){
  if(accountBusy||onlineBusy||profileBusy)return;
  if(!confirm(accountText('ออกจากระบบ? คะแนนที่บันทึกบนเซิร์ฟเวอร์จะยังอยู่','Sign out? Server scores will be retained.')))return;
@@ -8579,16 +8309,14 @@ $('accountForm').addEventListener('submit',async e=>{
  const username=$('accountUser').value.trim().normalize('NFKC').toLowerCase();
  if(!/^[a-z0-9_.]{4,30}$/.test(username)){$('accountError').textContent=accountText('ชื่อผู้ใช้ต้องมี 4–30 ตัว','Username must contain 4–30 valid characters.');return;}
  if(accountAction==='recover'&&$('accountPass').value!==$('accountRecovery').value){$('accountError').textContent=accountText('รหัสผ่านไม่ตรงกัน','Passwords do not match');return;}
- if(accountAction==='login'){const localRoom=legacyReadRoomState();const hasLocal=!save.accountUsername&&((save.records||[]).some(r=>r.playerId===save.playerId&&Number(r.score)>0)||Object.keys(localRoom.teamMascotScores||{}).length>0||Object.values(localRoom.mvp||{}).some(players=>Number(players?.[save.playerId]?.best)>0));const prompt=hasLocal?accountText('ต้องการเข้าสู่ระบบและนำคะแนนเก่าจากอุปกรณ์นี้ไปรวมกับบัญชีนี้หรือไม่?','Sign in and import the old scores stored on this device into this account?'):accountText('เปลี่ยนไปใช้บัญชีนี้หรือไม่? ข้อมูลจากบัญชีอื่นที่เคยเข้าสู่ระบบจะไม่ถูกรวม','Switch to this account? Data from another signed-in account will not be merged.');if(!confirm(prompt))return;}
+ if(accountAction==='login'&&!confirm(accountText('เปลี่ยนไปใช้บัญชีนี้? คะแนนของโปรไฟล์เดิมจะไม่ถูกรวมเข้าบัญชีใหม่','Switch accounts? Scores from the current profile will not be merged.')))return;
  accountBusy=true;$('accountSubmit').disabled=true;$('accountCancel').disabled=true;$('accountError').textContent='';
  try{
   if(accountAction!=='register')archiveAccountSave();
   const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:accountAction,username,password:$('accountPass').value,id:save.playerId,secret:onlineSecret()})});
   const b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
-  let legacyImportResult=null;if(accountAction==='register'){save.accountUsername=b.username;persist();}else{installAccount(b,{importLegacy:accountAction==='login'});if(accountAction==='login')legacyImportResult=await resumeLegacyCloudImport({silent:true});}
+  if(accountAction==='register'){save.accountUsername=b.username;persist();}else installAccount(b);
   $('accountForm').reset();renderProfile();
-  if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
-  else if(legacyImportResult?.complete)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${legacyImportResult.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${legacyImportResult.snapshot.roomMascotScores.length} รายการ`);
   if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านแล้ว','Password changed'));
   closeModal('accountModal');location.reload();
  }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
@@ -8971,6 +8699,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   const tbFmt = n => Number(n||0).toLocaleString('en-US');
   const tbEsc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let tbUnlocked = false;
+  let tbGateReturn = 'team';
   let tbScreen = 'select';
   let tbTeam = null;
   let tbSelected = null;
@@ -9007,6 +8736,22 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbFireworksFrame = 0;
   try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
   tbState.teamScores ||= {}; tbState.teamMascotScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {}; tbState.dailyMissions ||= {}; tbState.jokerDaily ||= {}; tbState.jokerPlayDaily ||= {}; tbState.sessions ||= {};
+  // Upgrade legacy one-row-per-player MVP cache to one row per player + mascot.
+  // Existing rows are retained; this only changes the local object keys.
+  for (const [roomId, players] of Object.entries(tbState.mvp)) {
+    if (!players || typeof players !== 'object') continue;
+    const upgraded = {};
+    for (const [oldKey, row] of Object.entries(players)) {
+      if (!row || !row.playerId) continue;
+      const mascotId = row.mascotId || oldKey.split('|').pop();
+      const key = `${row.playerId}|${mascotId}`;
+      const previous = upgraded[key];
+      if (!previous || Number(row.best || 0) > Number(previous.best || 0)) {
+        upgraded[key] = {...row, playerId:row.playerId, mascotId};
+      }
+    }
+    tbState.mvp[roomId] = upgraded;
+  }
   const TB_COMPETITION_END_AT = Date.parse('2026-12-08T23:59:59+07:00');
   let tbEndAt = TB_COMPETITION_END_AT;
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
@@ -9048,12 +8793,13 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       }
     }
 
-    // Only sync this authenticated account's personal-best rows.
+    // Sync every character record owned by this account. One account may
+    // appear more than once in a room when it has played different mascots.
     for(const [roomId,players] of Object.entries(tbState.mvp||{})){
       for(const row of Object.values(players||{})){
         if(row?.playerId!==pid)continue;
         const score=Math.floor(Number(row.best)||0);
-        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}::${row.mascotId}`]?.best ?? remoteMvp?.[roomId]?.[pid]?.best)||0);
+        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}|${row.mascotId}`]?.best)||0);
         if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,row.mascotId)){
           playerScores.push({roomId,mascotId:row.mascotId,score});
         }
@@ -9086,94 +8832,66 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   function tbMergeCloudRoomState(remote){
-    // Merge local and online scores by MAX. A new/empty cloud response
-    // must never wipe higher scores already stored on this device.
-    const localMascots=tbState.teamMascotScores||{};
-    const cloudMascots=remote?.teamMascotScores||{};
-    const localMvp=tbState.mvp||{};
-    const cloudMvp=remote?.mvp||{};
-    const nextMascots={};
+    // Replace cached room score/MVP snapshots with the server snapshot.
+    // This prevents a stale browser's localStorage from masking newer cloud data.
+    const nextMascotScores={};
     const nextTeamScores={};
     const nextMvp={};
-    const allowedMascot=(roomId,mascotId)=>{
-      const room=TB_CFG.teams.find(team=>team.id===roomId);
-      return !!room && (mascotId==='lookkhunnoo'||room.members.includes(mascotId));
-    };
 
-    for(const team of TB_CFG.teams){
-      const roomId=team.id;
-      nextMascots[roomId]={};
-      for(const mascotId of [...team.members,'lookkhunnoo']){
-        const localScore=Math.max(0,Number(localMascots?.[roomId]?.[mascotId])||0);
-        const cloudScore=Math.max(0,Number(cloudMascots?.[roomId]?.[mascotId])||0);
-        const best=Math.max(localScore,cloudScore);
-        if(best>0)nextMascots[roomId][mascotId]=best;
+    for(const [roomId,scores] of Object.entries(remote?.teamMascotScores||{})){
+      if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
+      nextMascotScores[roomId]={};
+      for(const [mascotId,rawScore] of Object.entries(scores||{})){
+        if(!tbCloudAllowedMascot(roomId,mascotId))continue;
+        const score=Math.max(0,Number(rawScore)||0);
+        if(score>0)nextMascotScores[roomId][mascotId]=score;
       }
-      nextTeamScores[roomId]=[...team.members,'lookkhunnoo'].reduce(
-        (sum,id)=>sum+Math.max(0,Number(nextMascots[roomId][id])||0),0
+      nextTeamScores[roomId]=Object.values(nextMascotScores[roomId]).reduce(
+        (sum,value)=>sum+Math.max(0,Number(value)||0),0
       );
+    }
 
-      // MVP is one best score per player across every character,
-      // including the special character.
+    for(const [roomId,players] of Object.entries(remote?.mvp||{})){
+      if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
       nextMvp[roomId]={};
-      const localPlayers=localMvp[roomId]||{};
-      const cloudPlayers=cloudMvp[roomId]||{};
-      const playerIds=new Set([
-        ...Object.keys(localPlayers),
-        ...Object.keys(cloudPlayers)
-      ]);
-      for(const playerId of playerIds){
-        const localRow=localPlayers[playerId]||null;
-        const cloudRow=cloudPlayers[playerId]||null;
-        const localBest=Math.max(0,Number(localRow?.best)||0);
-        const cloudBest=Math.max(0,Number(cloudRow?.best)||0);
-        const preferred=cloudBest>localBest?cloudRow:(localRow||cloudRow);
-        if(!preferred)continue;
+      for(const [playerId,row] of Object.entries(players||{})){
         nextMvp[roomId][playerId]={
-          ...(cloudRow||{}),
-          ...(localRow||{}),
-          ...preferred,
-          playerId,
-          best:Math.max(localBest,cloudBest),
-          games:Math.max(0,Number(localRow?.games)||0,Number(cloudRow?.games)||0)
+          ...row,
+          best:Math.max(0,Number(row?.best)||0),
+          games:Math.max(1,Number(row?.games)||1)
         };
       }
     }
 
-    tbState.teamMascotScores=nextMascots;
+    tbState.teamMascotScores=nextMascotScores;
     tbState.teamScores=nextTeamScores;
     tbState.mvp=nextMvp;
 
-    // Preserve today's local mission completions while merging online
-    // completions. Local progress remains visible if the network is down.
+    // Today's shared mission state also follows the cloud snapshot.
     const today=tbTodayKey();
-    const localDaily=tbState.jokerDaily||{};
-    const cloudDaily=remote?.jokerMissions||{};
     const nextDaily={};
-    for(const team of TB_CFG.teams){
-      const roomId=team.id;
-      const local=localDaily[roomId]?.date===today
-        ? (localDaily[roomId].completed||{}) : {};
-      const cloud=cloudDaily[roomId]?.date===today
-        ? (cloudDaily[roomId].completed||{}) : {};
+    for(const [roomId,remoteDaily] of Object.entries(remote?.jokerMissions||{})){
+      if(remoteDaily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
       const completed={};
-      for(const mascotId of [...team.members]){
-        const localRecord=local[mascotId]||null;
-        const cloudRecord=cloud[mascotId]||null;
-        const record=cloudRecord||localRecord;
-        if(!record)continue;
+      for(const [mascotId,record] of Object.entries(remoteDaily.completed||{})){
+        if(!tbCloudAllowedMascot(roomId,mascotId))continue;
         completed[mascotId]={
-          ...localRecord,
-          ...cloudRecord,
-          name:String(record.name||'ภารกิจสำเร็จ'),
-          completedAt:Number(record.completedAt)||Date.now(),
-          score:Number(record.score)||0,
-          highest:Number(record.highest)||0,
-          shared:!!cloudRecord
+          name:String(record?.name||'ภารกิจสำเร็จ'),
+          completedAt:Number(record?.completedAt)||Date.now(),
+          score:Number(record?.score)||0,
+          highest:Number(record?.highest)||0,
+          shared:true
         };
       }
-      if(Object.keys(completed).length){
-        nextDaily[roomId]={date:today,completed};
+      nextDaily[roomId]={date:today,completed};
+    }
+
+    tbState.jokerDaily ||= {};
+    for(const team of TB_CFG.teams){
+      const local=tbState.jokerDaily[team.id];
+      if(local?.date===today && !nextDaily[team.id]){
+        // A local-only mission is not a shared unlock until the server confirms it.
+        nextDaily[team.id]={date:today,completed:{}};
       }
     }
     tbState.jokerDaily=nextDaily;
@@ -9222,7 +8940,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           return [...map.values()];
         };
         payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
-        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${pid}|${r.mascotId}`,'score').slice(0,40);
+        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}`,'score').slice(0,40);
         payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
         if(payload.mascotScores.length||payload.playerScores.length||payload.missionCompletions.length){
           try{localStorage.setItem(pendingKey,JSON.stringify(payload));}catch(e){}
@@ -9269,47 +8987,30 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
   }
   function tbMigrateBestPerMascotScoring(){
-    // V3 preserves the pre-existing per-mascot score map before rebuilding.
-    // Each room has five score contributors: four members + Look Khun Noo.
-    if(Number(tbState.roomScoringVersion)>=3)return;
-    const previous=tbState.teamMascotScores||{};
+    if(Number(tbState.roomScoringVersion)>=2)return;
     const rebuilt={};
-    const allowed=(roomId,mascotId)=>{
-      const room=TB_CFG.teams.find(team=>team.id===roomId);
-      return !!room && (mascotId==='lookkhunnoo'||room.members.includes(mascotId));
-    };
     const addBest=(roomId,mascotId,score)=>{
-      const value=Math.floor(Number(score)||0);
-      if(!allowed(roomId,mascotId)||!Number.isSafeInteger(value)||value<=0||value>100000000)return;
+      const value=Math.max(0,Number(score)||0);
+      if(!roomId||!mascotId||!value)return;
       rebuilt[roomId] ||= {};
       rebuilt[roomId][mascotId]=Math.max(Number(rebuilt[roomId][mascotId])||0,value);
     };
-    // Preserve all old mascot highs first; do not erase scores from the previous version.
-    for(const [roomId,scores] of Object.entries(previous)){
-      for(const [mascotId,score] of Object.entries(scores||{})){
-        addBest(roomId,mascotId,score);
-      }
-    }
-    // Recover any higher value from saved player MVP records.
+    // Recover each mascot's highest completed result from the saved player MVP records.
     for(const [roomId,players] of Object.entries(tbState.mvp||{})){
       for(const row of Object.values(players||{})){
         addBest(roomId,row?.mascotId,row?.best);
       }
     }
-    // Recover scores from games that were still in progress.
+    // Include unfinished games that were saved before the migration.
     for(const session of Object.values(tbState.sessions||{})){
       addBest(session?.teamId,session?.isJoker?'lookkhunnoo':session?.selected,session?.score);
     }
     tbState.teamMascotScores=rebuilt;
     tbState.teamScores={};
-    for(const team of TB_CFG.teams){
-      const scores=rebuilt[team.id]||{};
-      tbState.teamScores[team.id]=[
-        ...team.members,
-        'lookkhunnoo'
-      ].reduce((sum,id)=>sum+Math.max(0,Number(scores[id])||0),0);
+    for(const [roomId,scores] of Object.entries(rebuilt)){
+      tbState.teamScores[roomId]=Object.values(scores).reduce((sum,value)=>sum+Math.max(0,Number(value)||0),0);
     }
-    tbState.roomScoringVersion=3;
+    tbState.roomScoringVersion=2;
     tbSave();
   }
   tbMigrateBestPerMascotScoring();
@@ -9327,7 +9028,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
   function tbPersistSession(){
     if(!tbTeam || !tbBoard || tbBoard.length!==16)return;
-    if(!tbIsJoker && typeof tbRecordJokerMission==='function') tbRecordJokerMission();
     tbState.sessions ||= {};
     const key=tbSessionKey();
     if(!key)return;
@@ -9410,9 +9110,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
   function tbTeamScore(id){
     const scores=tbState.teamMascotScores?.[id]||{};
-    const total=tbRoomScoreMascots(id).reduce(
-      (sum,mascotId)=>sum+Math.max(0,Number(scores[mascotId])||0),0
-    );
+    const total=tbRoomScoreMascots(id).reduce((sum,mascotId)=>sum+Math.max(0,Number(scores[mascotId])||0),0);
     tbState.teamScores ||= {};
     tbState.teamScores[id]=total;
     return total;
@@ -9422,51 +9120,54 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const scores={...(tbState.teamMascotScores?.[tbTeam.id]||{})};
     const mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
     if(mascotId)scores[mascotId]=Math.max(Number(scores[mascotId])||0,Number(tbScore)||0);
-    return tbRoomScoreMascots(tbTeam.id).reduce(
-      (sum,id)=>sum+Math.max(0,Number(scores[id])||0),0
-    );
+    return tbRoomScoreMascots(tbTeam.id).reduce((sum,id)=>sum+Math.max(0,Number(scores[id])||0),0);
   }
-  function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).flatMap(x=>Array.isArray(x)?x:[x]).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
-  function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
+  function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th')||String(a.mascotId).localeCompare(String(b.mascotId)));}
+  function tbUpsertPlayerMascotBest(roomId,playerId,mascotId,score){
+    if(!roomId||!playerId||!mascotId||!(score>0))return false;
+    tbState.mvp ||= {};tbState.mvp[roomId] ||= {};
+    const key=`${playerId}|${mascotId}`;
+    const old=tbState.mvp[roomId][key];
+    const improved=!old||Number(score)>Number(old.best||0);
+    tbState.mvp[roomId][key]={
+      ...(old||{}),playerId,name:tbPlayerName(),
+      best:Math.max(Number(old?.best)||0,Number(score)||0),
+      games:Number(old?.games)||0,mascotId,
+      avatarMascot:save?.avatarMascot||old?.avatarMascot||'polcasan'
+    };
+    return improved;
+  }
+  function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId()+'|'+(tbIsJoker?'lookkhunnoo':(tbSelected||'none'));}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
   function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(true);window.scrollTo(0,0);}
   function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
-  // Temporary Room Battle maintenance announcement.
-  // Existing players already inside a live game are not interrupted.
-  function openGate(){
-    const gate=document.getElementById('tbMaintenanceGate');
-    const error=document.getElementById('tbAdminError');
-    const input=document.getElementById('tbAdminCode');
-    if(gate)gate.hidden=false;
+  // Only Room Battle is gated. Solo mode and its data remain available.
+  function openGate(returnTo='team'){
+    tbGateReturn=returnTo==='ranking'?'ranking':'team';
+    const gate=$tb('tbAccessGate');
+    const input=$tb('tbAccessCode');
+    const error=$tb('tbAccessError');
     if(error)error.textContent='';
     if(input)input.value='';
+    if(gate){gate.hidden=false;gate.setAttribute('aria-hidden','false');}
+    setTimeout(()=>input?.focus(),40);
   }
   function closeGate(){
-    // "รับทราบ" only dismisses the announcement.
-    // It does NOT unlock Room Battle.
-    const gate=document.getElementById('tbMaintenanceGate');
-    if(gate)gate.hidden=true;
-    const input=document.getElementById('tbAdminCode');
-    if(input)input.value='';
-    const error=document.getElementById('tbAdminError');
-    if(error)error.textContent='';
+    const gate=$tb('tbAccessGate');
+    if(gate){gate.hidden=true;gate.setAttribute('aria-hidden','true');}
+    if($tb('tbAccessCode'))$tb('tbAccessCode').value='';
+    if($tb('tbAccessError'))$tb('tbAccessError').textContent='';
   }
   async function checkCode(event){
     if(event)event.preventDefault();
-    const input=document.getElementById('tbAdminCode');
-    const error=document.getElementById('tbAdminError');
-    const submit=document.querySelector('#tbAdminLoginForm button[type="submit"]');
+    const input=$tb('tbAccessCode'),error=$tb('tbAccessError'),submit=$tb('tbAccessSubmit');
     const code=String(input?.value||'').trim();
-    if(!code){
-      if(error)error.textContent='กรุณากรอกรหัสผ่าน';
-      return false;
-    }
+    if(!code){if(error)error.textContent='กรุณากรอกรหัสผ่าน';return false;}
     if(submit){submit.disabled=true;submit.textContent='กำลังตรวจสอบ...';}
     if(error)error.textContent='';
     try{
       const response=await fetch('/api/leaderboard',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
+        method:'POST',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({action:'adminVerify',code})
       });
       const result=await response.json().catch(()=>({}));
@@ -9475,9 +9176,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         if(input){input.value='';input.focus();}
         return false;
       }
-      tbUnlocked=true;
-      closeGate();
-      tbEnter();
+      tbUnlocked=true;closeGate();
+      if(tbGateReturn==='ranking'){showPage('ranking');setRankingMode('team');}
+      else tbEnter();
     }catch(e){
       if(error)error.textContent='เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่';
     }finally{
@@ -9903,73 +9604,32 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   // Room score counts each mascot's single highest score only.
   // Replays can improve that mascot's contribution, but can never add another copy.
   function tbAddMascotScore(roomId,mascotId,score){
-    const value=Math.floor(Number(score)||0);
-    const allowed=tbRoomScoreMascots(roomId);
-    if(!allowed.includes(mascotId)||!Number.isSafeInteger(value)||value<=0||value>100000000)return false;
+    const value=Math.max(0,Number(score)||0);
+    if(!roomId||!mascotId||value<=0)return false;
     tbState.teamMascotScores ||= {};
     tbState.teamMascotScores[roomId] ||= {};
     const oldBest=Math.max(0,Number(tbState.teamMascotScores[roomId][mascotId])||0);
     if(value<=oldBest)return false;
     tbState.teamMascotScores[roomId][mascotId]=value;
     tbState.teamScores ||= {};
-    tbState.teamScores[roomId]=tbRoomScoreMascots(roomId).reduce(
-      (sum,id)=>sum+Math.max(0,Number(tbState.teamMascotScores[roomId][id])||0),0
-    );
+    tbState.teamScores[roomId]=Object.values(tbState.teamMascotScores[roomId])
+      .reduce((sum,item)=>sum+Math.max(0,Number(item)||0),0);
     return true;
   }
   function tbCommitPartialScore(){
-    if(!tbTeam||tbSubmitted)return false;
+    if(!tbTeam||tbSubmitted||tbScore<=0)return false;
     const mascotId=tbIsJoker?'lookkhunnoo':tbSelected;
-    if(!mascotId||tbScore<=0){
-      tbPersistSession();
-      return false;
+    const roomImproved=tbAddMascotScore(tbTeam.id,mascotId,tbScore);
+    const playerImproved=tbUpsertPlayerMascotBest(tbTeam.id,tbPlayerId(),mascotId,tbScore);
+    tbCreditedScore=Math.max(tbCreditedScore,tbScore);
+    if(roomImproved||playerImproved){
+      tbSave();
+      tbRenderSelectRanking();
+      if(tbScreen==='playerRanking')tbRenderPlayerRanking();
+      void tbSyncCloudRoomState(true);
     }
-
-    const roomId=tbTeam.id;
-    const mascotImproved=tbAddMascotScore(roomId,mascotId,tbScore);
-    const playerId=tbPlayerId();
-    const avatar=save?.avatarMascot||'polcasan';
-    tbState.mvp ||= {};
-    tbState.mvp[roomId] ||= {};
-    const old=tbState.mvp[roomId][playerId]||null;
-    const oldBest=Math.max(0,Number(old?.best)||0);
-    const playerImproved=tbScore>oldBest;
-
-    if(!old){
-      tbState.mvp[roomId][playerId]={
-        playerId,
-        name:tbPlayerName(),
-        best:tbScore,
-        games:1,
-        mascotId,
-        avatarMascot:avatar
-      };
-    }else{
-      old.name=tbPlayerName();
-      old.avatarMascot=avatar;
-      old.games=Math.max(1,Number(old.games)||0);
-      if(playerImproved){
-        old.best=tbScore;
-        old.mascotId=mascotId;
-      }
-    }
-
-    const personalKey=tbPersonalBestKey();
-    tbState.personalBest[personalKey]=Math.max(
-      Number(tbState.personalBest[personalKey])||0,
-      tbScore
-    );
-    tbCreditedScore=tbScore;
-
-    const improved=mascotImproved||playerImproved;
-    tbSave();
-    tbRenderSelectRanking();
-    if(tbScreen==='detail')tbRenderDetail();
-    if(tbScreen==='playerRanking')tbRenderPlayerRanking();
-
-    if(improved)void tbSyncCloudRoomState(true);
     tbPersistSession();
-    return improved;
+    return roomImproved||playerImproved;
   }
   function tbRoomRank(roomId){
     const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));
@@ -9983,9 +9643,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     ids.sort((a,b)=>Number(scores[b]||0)-Number(scores[a]||0));
     return ids.indexOf(mascotId)+1;
   }
-  function tbGrandmaRoomRank(roomId,playerId){
+  function tbGrandmaRoomRank(roomId,playerId,mascotId){
     const rows=tbMvpRows(roomId);
-    const index=rows.findIndex(r=>r.playerId===playerId);
+    const index=rows.findIndex(r=>r.playerId===playerId&&r.mascotId===mascotId);
     return index<0?'—':index+1;
   }
   function tbBuildRoomReport(data){
@@ -9997,7 +9657,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       score:data.score,highest:data.highest,
       roomRank:tbRoomRank(room.id),
       mascotRank:tbMascotRoomRank(room.id,data.playedMascot),
-      grandmaRank:tbGrandmaRoomRank(room.id,data.playerId),
+      grandmaRank:tbGrandmaRoomRank(room.id,data.playerId,data.playedMascot),
       roomCover:TB_CFG.gameCovers[room.id]||TB_CFG.teamCovers[room.id],
       date:Date.now()
     };
@@ -10005,23 +9665,21 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbCommitScore(){
     if(tbSubmitted||tbScore<=0)return null;
     const pid=tbPlayerId(),playedMascot=tbIsJoker?'lookkhunnoo':tbSelected;
+    const key=`${pid}|${playedMascot}`;
     const oldTop=tbMvpRows(tbTeam.id)[0];
+    const old=tbState.mvp[tbTeam.id]?.[key];
+    const oldBest=Number(old?.best||0);
     const profileAvatar=save?.avatarMascot||'polcasan';
     tbAddMascotScore(tbTeam.id,playedMascot,tbScore);
-    tbCreditedScore=tbScore;
+    tbCreditedScore=Math.max(tbCreditedScore,tbScore);
     tbSubmitted=true;
-    tbState.mvp[tbTeam.id] ||= {};
-    const rowKey=`${pid}::${playedMascot}`;
-    const old=tbState.mvp[tbTeam.id][rowKey];
-    const oldBest=Number(old?.best||0);
-    if(!old){
-      tbState.mvp[tbTeam.id][rowKey]={playerId:pid,name:tbPlayerName(),best:tbScore,games:1,mascotId:playedMascot,avatarMascot:profileAvatar};
-    }else{
-      old.games=(old.games||1)+1;old.name=tbPlayerName();old.avatarMascot=profileAvatar;
-      if(tbScore>Number(old.best||0))old.best=tbScore;
-    }
-    const key=tbPersonalBestKey();
-    tbState.personalBest[key]=Math.max(Number(tbState.personalBest[key]||0),tbScore);
+    tbUpsertPlayerMascotBest(tbTeam.id,pid,playedMascot,tbScore);
+    const savedRow=tbState.mvp[tbTeam.id][key];
+    savedRow.games=(Number(savedRow.games)||0)+1;
+    savedRow.name=tbPlayerName();
+    savedRow.avatarMascot=profileAvatar;
+    const personalKey=tbPersonalBestKey();
+    tbState.personalBest[personalKey]=Math.max(Number(tbState.personalBest[personalKey]||0),tbScore);
     const daily=tbEnsureDaily(tbTeam.id);
     daily.games=(daily.games||0)+1;daily.score=(daily.score||0)+tbScore;
     daily.maxTile=Math.max(daily.maxTile||0,tbHighest||0);
@@ -10031,7 +9689,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbRenderSelectRanking();
     tbRenderDetail();
     const newTop=tbMvpRows(tbTeam.id)[0];
-    const wonMvp=!!(newTop&&newTop.playerId===pid&&tbScore>oldBest);
+    const wonMvp=!!(newTop&&newTop.playerId===pid&&newTop.mascotId===playedMascot&&tbScore>oldBest);
     const report=tbBuildRoomReport({playerId:pid,playerName:tbPlayerName(),profileAvatar,playedMascot,score:tbScore,highest:tbHighest});
     tbLastRoomReport=report;
     return {report,wonMvp,missionCompleted,previousMvp:oldTop?.playerId||null,previousBest:oldBest};
@@ -10079,7 +9737,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       $tb('tbPlayerRanking').innerHTML='<div class="tb-empty">ยังไม่มีคะแนนผู้เล่นในห้องนี้</div>';
       return;
     }
-    $tb('tbPlayerRanking').innerHTML=rows.map((r,i)=>{
+    $tb('tbPlayerRanking').innerHTML=rows.slice(0,3).map((r,i)=>{
       const avatar=tbPlayerAvatarPath(r);
       return `<div class="tb-player-row ${i===0?'first':''}"><div class="tb-player-rank ${i===0?'is-mvp':''}">${i===0?'<span class="tb-rank-mvp-star">✦</span>':i+1}</div><img class="tb-player-avatar" src="${avatar}" alt="รูปโปรไฟล์ผู้เล่น" onerror="this.style.visibility='hidden'"><div class="tb-player-info"><b>${tbEsc(r.name||'ผู้เล่น')}</b><small>หลานที่เล่น: ${tbEsc(tbName(r.mascotId||tbTeam.members[0]))}</small>${i===0?'<div class="tb-mvp-tag">MVP</div>':''}</div><div class="tb-player-score-wrap"><small>คะแนน</small><strong>${tbFmt(r.best)}</strong></div></div>`;
     }).join('');
@@ -10094,8 +9752,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function openRanking(){tbShowScreen('ranking');}
   let tbPlayerRankingReturn='game';
   function openTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='ranking';if(tbTeam)tbShowScreen('playerRanking');}
-  function openMainTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='mainRanking';openGate();}
-  function openMainRankingGate(){openGate();}
+  function openMainTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='mainRanking';if(tbTeam){tbUnlocked=true;showPage('team');tbShowScreen('playerRanking');}}
+  function openMainRankingGate(){if(!tbUnlocked){openGate('ranking');return;}showPage('ranking');if(typeof setRankingMode==='function')setRankingMode('team');}
   function renderMainRanking(targetId,skipCloudSync=false){
     const host=document.getElementById(targetId);if(!host)return;
     if(!skipCloudSync)void syncAllCloudData(true);
@@ -10106,7 +9764,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
     // Use the exact same row structure/classes as the solo leaderboard:
     // rank number, circular image, name/subtitle, and score on the right.
-    host.innerHTML=sorted.map((room,index)=>{
+    host.innerHTML=sorted.slice(0,3).map((room,index)=>{
       const score=tbTeamScore(room.id);
       const cover=TB_CFG.gameCovers[room.id]||TB_CFG.teamCovers[room.id]||'';
       const name=tbEsc(room.name);
@@ -10168,7 +9826,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   tbRenderSelectRanking();
   setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},300000);
   // Room data is refreshed by the shared syncAllCloudData() scheduler.
-  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};tbState.jokerDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
+  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};for(const [roomId,players] of Object.entries(tbState.mvp)){const upgraded={};for(const [oldKey,row] of Object.entries(players||{})){if(!row?.playerId)continue;const key=`${row.playerId}|${row.mascotId||oldKey.split('|').pop()}`;const prior=upgraded[key];if(!prior||Number(row.best||0)>Number(prior.best||0))upgraded[key]={...row};}tbState.mvp[roomId]=upgraded;}tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};tbState.jokerDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
 
   function tbLoadImage(src){
     return new Promise(resolve=>{
@@ -10343,8 +10001,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const modal=$tb('tbMvpCelebrate');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');cancelAnimationFrame(tbFireworksFrame);
   }
   function tbOpenRoomReportFromMvp(){tbCloseMvpCelebration();tbOpenRoomReport();}
-
-  window.TeamBattle={openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking,syncCloudRoomState:tbSyncCloudRoomState};
+  window.TeamBattle={openGate,openMainRankingGate,closeGate,isUnlocked:()=>tbUnlocked,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking,syncCloudRoomState:tbSyncCloudRoomState};
 })();
 </script>
 
@@ -10356,46 +10013,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece.tb-no-motion{transition:none!important}
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece img,
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece span{transition:none!important;animation:none!important;opacity:1!important;filter:none!important}
-</style>
-
-<div id="tbMaintenanceGate" class="tb-maintenance-gate" hidden>
-  <div class="tb-maintenance-card" role="dialog" aria-modal="true" aria-labelledby="tbMaintenanceTitle">
-    <button type="button" class="tb-maintenance-close" onclick="TeamBattle.closeGate()" aria-label="ปิดประกาศ">×</button>
-    <div class="tb-maintenance-icon" aria-hidden="true">
-      <svg viewBox="0 0 48 48" width="42" height="42" fill="none">
-        <path d="M24 5 44 41H4L24 5Z" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/>
-        <path d="M24 17v11M24 34v.5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
-      </svg>
-    </div>
-    <div class="tb-maintenance-eyebrow">MY LITTLE GRANDKID · ROOM BATTLE</div>
-    <h2 id="tbMaintenanceTitle">ระบบทีมถูกล็อก</h2>
-    <p class="tb-maintenance-message">
-      กรุณากรอกรหัสผ่านเพื่อเข้าสู่ระบบทีม ก่อนเลือกห้องและเริ่มเล่น
-    </p>
-    <div class="tb-admin-access">
-      <div class="tb-admin-heading">กรอกรหัสผ่านเพื่อเข้าสู่ระบบทีม</div>
-      <form id="tbAdminLoginForm" onsubmit="return TeamBattle.checkCode(event)">
-        <input
-          id="tbAdminCode"
-          type="password"
-          inputmode="numeric"
-          maxlength="6"
-          pattern="[0-9]{6}"
-          autocomplete="off"
-          placeholder="กรอกรหัสผ่าน 6 หลัก"
-          aria-label="รหัสผ่านเข้าสู่ระบบทีม"
-          required
-        >
-        <p id="tbAdminError" class="tb-admin-error" role="alert"></p>
-        <button type="submit" class="tb-maintenance-primary">เข้าสู่ระบบทีม</button>
-      </form>
-    </div>
-  </div>
-</div>
-
-
-<style id="room-battle-selected-room-recovery">
-
 </style>
 </body>
 </html>
