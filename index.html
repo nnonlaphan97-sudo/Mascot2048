@@ -4953,7 +4953,7 @@ let periodStatus = "idle";
 let periodRequest = 0;
 let periodPending = false;
 
-// Ranking data is refreshed frequently and never relies on an old page cache.
+// Ranking data is public. Always fetch with no-cache and a bounded timeout.
 const rankingCache = new Map();
 const RANK_REFRESH_MS = 30000;
 async function getRankingData(period = 'all', force = false) {
@@ -4964,14 +4964,24 @@ async function getRankingData(period = 'all', force = false) {
 
   const entry = {time: Date.now(), promise: null};
   entry.promise = (async () => {
-    const response = await fetch(
-      '/api/leaderboard?period=' + encodeURIComponent(period) + '&_=' + Date.now(),
-      {cache: 'no-store', headers: {'Cache-Control': 'no-cache'}}
-    );
-    if (!response.ok) throw Error('offline');
-    const data = await response.json();
-    if (!Array.isArray(data.records)) throw Error('invalid');
-    return data;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(
+        '/api/leaderboard?period=' + encodeURIComponent(period) + '&_=' + Date.now(),
+        {
+          cache: 'no-store',
+          headers: {'Cache-Control': 'no-cache'},
+          signal: controller.signal
+        }
+      );
+      if (!response.ok) throw Error('leaderboard_http_' + response.status);
+      const data = await response.json();
+      if (!Array.isArray(data.records)) throw Error('invalid');
+      return data;
+    } finally {
+      clearTimeout(timeout);
+    }
   })();
 
   rankingCache.set(period, entry);
@@ -5146,7 +5156,24 @@ let onlineRefreshBusy = false;
 let onlineBusy = false;
 let profileBusy = false;
 function onlineSecret(){ if(!save.onlineSecret){save.onlineSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');persist();} return save.onlineSecret; }
-async function onlinePost(action,extra){const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra})});const b=await r.json();if(!r.ok)throw Error(b.error||'server');return b;}
+async function onlinePost(action,extra){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  try{
+    const r=await fetch('/api/leaderboard',{
+      method:'POST',
+      cache:'no-store',
+      headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},
+      body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),
+      signal:controller.signal
+    });
+    const b=await r.json();
+    if(!r.ok)throw Error(b.error||'server');
+    return b;
+  }finally{
+    clearTimeout(timeout);
+  }
+}
 async function refreshOnline(force = true){
   if (onlineRefreshBusy) return false;
   onlineRefreshBusy = true;
@@ -5191,24 +5218,36 @@ async function syncOnline(){
 }
 
 // One shared refresh path for solo scores, room scores, MVP and daily missions.
+// Always READ public cloud data before attempting authenticated writes. A stale
+// device session must never block the signed-in browser from displaying rankings.
 let allCloudSyncBusy=false;
 async function syncAllCloudData(force=true){
   if(allCloudSyncBusy)return false;
   allCloudSyncBusy=true;
   let ok=true;
   try{
-    if(save?.onlineRegistered){
-      const soloSaved=await syncOnline();
-      if(!soloSaved)ok=false;
-    }
+    // 1) Public solo leaderboard read first.
     const soloLoaded=await refreshOnline(true);
     if(!soloLoaded)ok=false;
-    // Room leaderboard GET is public, just like the solo leaderboard.
-    // Guests can read cloud rankings; only authenticated players can POST scores.
+
+    // 2) Public room leaderboard read. TeamBattle reads the cloud snapshot
+    // before attempting its optional authenticated upload.
     if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
       const roomLoaded=await window.TeamBattle.syncCloudRoomState(!!force);
       if(!roomLoaded)ok=false;
     }
+
+    // 3) Upload local solo best scores only after cloud reads have completed.
+    // A rejected/expired session affects writing only, not the public read.
+    if(save?.onlineRegistered){
+      const soloSaved=await syncOnline();
+      if(!soloSaved)ok=false;
+      else if(save.records?.some(r=>r.playerId===save.playerId)){
+        const reloaded=await refreshOnline(true);
+        if(!reloaded)ok=false;
+      }
+    }
+
     if(currentPage==='ranking'){
       if(rankingMode==='solo' && rankingPeriod!=='all'){
         rankingCache.delete(rankingPeriod);
@@ -8704,13 +8743,27 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbGetCloudRoomState(){
-    const response=await fetch('/api/leaderboard?scope=rooms&_='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
-    if(!response.ok)throw Error('room_leaderboard_unavailable');
-    const data=await response.json();
-    if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
-      throw Error('room_leaderboard_invalid');
+    const controller=new AbortController();
+    const timeout=setTimeout(()=>controller.abort(),10000);
+    try{
+      const response=await fetch(
+        '/api/leaderboard?scope=rooms&_='+Date.now(),
+        {
+          cache:'no-store',
+          headers:{'Cache-Control':'no-cache'},
+          signal:controller.signal
+        }
+      );
+      if(!response.ok)throw Error('room_leaderboard_http_'+response.status);
+      const data=await response.json();
+      if(!data || typeof data.teamMascotScores!=='object' ||
+         typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
+        throw Error('room_leaderboard_invalid');
+      }
+      return data;
+    }finally{
+      clearTimeout(timeout);
     }
-    return data;
   }
 
   function tbBuildCloudRoomPayload(remote){
