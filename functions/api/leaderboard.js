@@ -1,46 +1,29 @@
 
 const ids = [
-  "polcasan",
-  "nongnooong",
-  "mrsaturnworld",
-  "permpoon",
-  "yuzumumu",
-  "jaidee",
-  "tomafox",
-  "avocean",
-  "jummo",
-  "babii",
-  "lookkhunnoo",
-  "samruay",
-  "kingman",
-  "muvmuv",
-  "lykyou",
-  "paody",
-  "lunar",
-  "domaii",
-  "neona",
-  "smyle",
-  "wesley",
-  "metaa",
-  "any",
-  "guinzly",
-  "momo",
-  "ceri",
-  "nilknhake",
-  "rexxa",
-  "vimmy",
-  "jewel",
-  "ponpon",
-  "flarey",
-  "renjin"
+  "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
+  "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
+  "babii", "lookkhunnoo", "samruay", "kingman", "muvmuv",
+  "lykyou", "paody", "lunar", "domaii", "neona", "smyle",
+  "wesley", "metaa", "any", "guinzly", "momo", "ceri",
+  "nilknhake", "rexxa", "vimmy", "jewel", "ponpon",
+  "flarey", "renjin"
 ];
+
+const ROOM_MEMBERS = {
+  team1: ["lykyou", "paody", "rexxa", "momo"],
+  team2: ["avocean", "ponpon", "any", "smyle"],
+  team3: ["tomafox", "neona", "muvmuv", "babii"],
+  team4: ["polcasan", "samruay", "renjin", "nongnooong"],
+  team5: ["kingman", "lunar", "flarey", "wesley"],
+  team6: ["jummo", "jewel", "ceri", "metaa"],
+  team7: ["domaii", "guinzly", "vimmy", "mrsaturnworld"],
+  team8: ["permpoon", "jaidee", "nilknhake", "yuzumumu"]
+};
 
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
-    headers: {
-      "Cache-Control": "no-store"
-    }
+    headers: { "Cache-Control": "no-store" }
   });
 
 // ========================================
@@ -48,22 +31,13 @@ const reply = (data, status = 200) =>
 // ========================================
 
 function getPeriods(now = Date.now()) {
-
-  const thai = new Date(
-    now + 7 * 60 * 60 * 1000
-  );
-
+  const thai = new Date(now + 7 * 60 * 60 * 1000);
   const year = thai.getUTCFullYear();
-
-  const month = String(
-    thai.getUTCMonth() + 1
-  ).padStart(2, "0");
-
+  const month = String(thai.getUTCMonth() + 1).padStart(2, "0");
   const monday = new Date(thai);
 
   monday.setUTCDate(
-    thai.getUTCDate() -
-    ((thai.getUTCDay() + 6) % 7)
+    thai.getUTCDate() - ((thai.getUTCDay() + 6) % 7)
   );
 
   return {
@@ -83,14 +57,24 @@ function validScore(r) {
   );
 }
 
+function validRoomScore(roomId, mascotId, score) {
+  const members = ROOM_MEMBERS[roomId];
+
+  return !!(
+    members &&
+    (mascotId === "lookkhunnoo" || members.includes(mascotId)) &&
+    Number.isSafeInteger(score) &&
+    score > 0 &&
+    score <= 100000000
+  );
+}
+
 // ========================================
 // MAIN API
 // ========================================
 
 export async function onRequest({ request, env }) {
-
   try {
-
     const db = env.DB;
     const now = Date.now();
     const periods = getPeriods(now);
@@ -100,11 +84,87 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (request.method === "GET") {
-
       const url = new URL(request.url);
 
-      const period =
-        url.searchParams.get("period") || "all";
+      // ROOM BATTLE LEADERBOARD
+      if (url.searchParams.get("scope") === "rooms") {
+        const requestedRoom = url.searchParams.get("roomId");
+
+        if (requestedRoom && !ROOM_MEMBERS[requestedRoom]) {
+          return reply({ error: "invalid_room" }, 400);
+        }
+
+        const mascotQuery = requestedRoom
+          ? db.prepare(
+              `SELECT room_id, mascot_id, score
+               FROM room_mascot_scores
+               WHERE room_id = ?`
+            ).bind(requestedRoom)
+          : db.prepare(
+              `SELECT room_id, mascot_id, score
+               FROM room_mascot_scores`
+            );
+
+        const playerQuery = requestedRoom
+          ? db.prepare(
+              `SELECT room_id, player_id, player_name, best_score,
+                      mascot_id, avatar_mascot, updated_at
+               FROM room_player_scores
+               WHERE room_id = ?
+               ORDER BY best_score DESC, updated_at ASC`
+            ).bind(requestedRoom)
+          : db.prepare(
+              `SELECT room_id, player_id, player_name, best_score,
+                      mascot_id, avatar_mascot, updated_at
+               FROM room_player_scores
+               ORDER BY best_score DESC, updated_at ASC`
+            );
+
+        const [mascotResult, playerResult] = await Promise.all([
+          mascotQuery.all(),
+          playerQuery.all()
+        ]);
+
+        const teamMascotScores = {};
+        const teamScores = {};
+        const mvp = {};
+
+        for (const row of mascotResult.results || []) {
+          const roomId = row.room_id;
+
+          teamMascotScores[roomId] ||= {};
+          teamMascotScores[roomId][row.mascot_id] =
+            Number(row.score) || 0;
+
+          teamScores[roomId] ||= 0;
+          teamScores[roomId] += Number(row.score) || 0;
+        }
+
+        for (const row of playerResult.results || []) {
+          const roomId = row.room_id;
+          const playerId = row.player_id;
+
+          mvp[roomId] ||= {};
+
+          mvp[roomId][playerId] = {
+            playerId,
+            name: row.player_name,
+            best: Number(row.best_score) || 0,
+            games: 1,
+            mascotId: row.mascot_id,
+            avatarMascot: row.avatar_mascot
+          };
+        }
+
+        return reply({
+          teamMascotScores,
+          teamScores,
+          mvp,
+          updatedAt: now
+        });
+      }
+
+      const period = url.searchParams.get("period") || "all";
 
       if (!["all", "week", "month"].includes(period)) {
         return reply({ error: "invalid" }, 400);
@@ -113,7 +173,6 @@ export async function onRequest({ request, env }) {
       // ALL TIME
 
       if (period === "all") {
-
         const { results } = await db.prepare(
           `SELECT s.*, p.playerName,
            p.playerTitle, p.avatarMascot
@@ -127,7 +186,6 @@ export async function onRequest({ request, env }) {
           period: "all",
           periods
         });
-
       }
 
       // WEEKLY / MONTHLY
@@ -159,7 +217,6 @@ export async function onRequest({ request, env }) {
         periodKey,
         periods
       });
-
     }
 
     if (request.method !== "POST") {
@@ -205,7 +262,6 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (b.action === "profile") {
-
       const name = String(b.name || "").trim();
       const title = String(b.title || "").trim();
 
@@ -226,9 +282,7 @@ export async function onRequest({ request, env }) {
       }
 
       try {
-
         if (p) {
-
           await db.prepare(
             `UPDATE players
              SET name_key=?,
@@ -244,9 +298,7 @@ export async function onRequest({ request, env }) {
             b.id,
             hash
           ).run();
-
         } else {
-
           await db.prepare(
             `INSERT INTO players
              VALUES (?,?,?,?,?,?)`
@@ -258,24 +310,15 @@ export async function onRequest({ request, env }) {
             title,
             b.avatar
           ).run();
-
         }
-
       } catch (e) {
-
         if (String(e).includes("UNIQUE")) {
-          return reply(
-            { error: "duplicate" },
-            409
-          );
+          return reply({ error: "duplicate" }, 409);
         }
-
         throw e;
-
       }
 
       return reply({ ok: true });
-
     }
 
     if (!p) {
@@ -283,15 +326,155 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
+    // ROOM BATTLE SYNC
+    // ========================================
+
+    if (b.action === "roomSync") {
+      const mascotScores = Array.isArray(b.mascotScores)
+        ? b.mascotScores.slice(0, 40)
+        : [];
+
+      const playerScores = Array.isArray(b.playerScores)
+        ? b.playerScores.slice(0, 8)
+        : [];
+
+      if (
+        !Array.isArray(b.mascotScores) ||
+        !Array.isArray(b.playerScores) ||
+        b.mascotScores.length > 40 ||
+        b.playerScores.length > 8
+      ) {
+        return reply({ error: "invalid" }, 400);
+      }
+
+      const statements = [];
+      const seenMascots = new Set();
+      const seenRooms = new Set();
+
+      for (const row of mascotScores) {
+        const score = Number(row?.score);
+        const roomId = row?.roomId;
+        const mascotId = row?.mascotId;
+
+        if (!validRoomScore(roomId, mascotId, score)) {
+          return reply({ error: "invalid_room_score" }, 400);
+        }
+
+        const key = `${roomId}|${mascotId}`;
+
+        if (seenMascots.has(key)) continue;
+        seenMascots.add(key);
+
+        statements.push(
+          db.prepare(
+            `INSERT INTO room_mascot_scores
+               (room_id, mascot_id, score, player_id, updated_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(room_id, mascot_id)
+             DO UPDATE SET
+               score = excluded.score,
+               player_id = excluded.player_id,
+               updated_at = excluded.updated_at
+             WHERE excluded.score > room_mascot_scores.score`
+          ).bind(roomId, mascotId, score, b.id, now)
+        );
+      }
+
+      const playerName = String(
+        b.playerName ||
+        [p.playerTitle, p.playerName].filter(Boolean).join("")
+      ).trim().slice(0, 100);
+
+      const avatarMascot = ids.includes(p.avatarMascot)
+        ? p.avatarMascot
+        : "polcasan";
+
+      for (const row of playerScores) {
+        const score = Number(row?.score);
+        const roomId = row?.roomId;
+        const mascotId = row?.mascotId;
+
+        if (
+          !validRoomScore(roomId, mascotId, score) ||
+          seenRooms.has(roomId)
+        ) {
+          if (!validRoomScore(roomId, mascotId, score)) {
+            return reply({ error: "invalid_player_score" }, 400);
+          }
+          continue;
+        }
+
+        seenRooms.add(roomId);
+
+        statements.push(
+          db.prepare(
+            `INSERT INTO room_mascot_scores
+               (room_id, mascot_id, score, player_id, updated_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(room_id, mascot_id)
+             DO UPDATE SET
+               score = excluded.score,
+               player_id = excluded.player_id,
+               updated_at = excluded.updated_at
+             WHERE excluded.score > room_mascot_scores.score`
+          ).bind(roomId, mascotId, score, b.id, now)
+        );
+
+        statements.push(
+          db.prepare(
+            `INSERT INTO room_player_scores
+               (room_id, player_id, player_name, best_score,
+                mascot_id, avatar_mascot, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(room_id, player_id)
+             DO UPDATE SET
+               player_name = excluded.player_name,
+               avatar_mascot = excluded.avatar_mascot,
+               mascot_id = CASE
+                 WHEN excluded.best_score > room_player_scores.best_score
+                 THEN excluded.mascot_id
+                 ELSE room_player_scores.mascot_id
+               END,
+               best_score = MAX(
+                 room_player_scores.best_score,
+                 excluded.best_score
+               ),
+               updated_at = MAX(
+                 room_player_scores.updated_at,
+                 excluded.updated_at
+               )`
+          ).bind(
+            roomId,
+            b.id,
+            playerName || "ผู้เล่น",
+            score,
+            mascotId,
+            avatarMascot,
+            now
+          )
+        );
+      }
+
+      if (statements.length) {
+        await db.batch(statements);
+      }
+
+      return reply({
+        ok: true,
+        updated: statements.length,
+        updatedAt: now
+      });
+    }
+
+    // ========================================
     // SAVE ALL-TIME HIGH SCORE
-    // ORIGINAL SYSTEM
+    // ORIGINAL SOLO SYSTEM
     // ========================================
 
     if (
       b.action === "score" &&
       Array.isArray(b.records)
     ) {
-
       const statements = b.records
         .slice(0, ids.length)
         .filter(validScore)
@@ -316,7 +499,6 @@ export async function onRequest({ request, env }) {
       }
 
       return reply({ ok: true });
-
     }
 
     // ========================================
@@ -325,17 +507,13 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (b.action === "gameScore") {
-
       const r = {
         mascotId: b.mascotId,
         score: b.score
       };
 
       if (!validScore(r)) {
-        return reply(
-          { error: "invalid" },
-          400
-        );
+        return reply({ error: "invalid" }, 400);
       }
 
       const statements = [];
@@ -343,7 +521,6 @@ export async function onRequest({ request, env }) {
       // ALL TIME
 
       statements.push(
-
         db.prepare(
           `INSERT INTO scores
            VALUES (?,?,?,?)
@@ -358,15 +535,12 @@ export async function onRequest({ request, env }) {
           r.score,
           now
         )
-
       );
 
       // WEEKLY AND MONTHLY
 
       for (const type of ["week", "month"]) {
-
         statements.push(
-
           db.prepare(
             `INSERT INTO period_scores (
                period_type,
@@ -387,17 +561,14 @@ export async function onRequest({ request, env }) {
                score = excluded.score,
                date = excluded.date
              WHERE excluded.score > period_scores.score`
-          ).bind(
-            type,
-            periods[type],
-            b.id,
-            r.mascotId,
-            r.score,
-            now
-          )
-
-        );
-
+        ).bind(
+          type,
+          periods[type],
+          b.id,
+          r.mascotId,
+          r.score,
+          now
+        ));
       }
 
       await db.batch(statements);
@@ -406,18 +577,14 @@ export async function onRequest({ request, env }) {
         ok: true,
         periods
       });
-
     }
 
     return reply({ error: "invalid" }, 400);
 
   } catch (e) {
-
     return reply(
       { error: "server" },
       503
     );
-
   }
-
 }
