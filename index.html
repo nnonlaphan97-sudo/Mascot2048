@@ -3035,12 +3035,6 @@ html[data-mode="dark"] .tb-joker-play-status{
       </div>
       <div class="tb-section">เลือกห้องของคุณ</div>
       <div id="tbTeamGrid" class="tb-team-grid"></div>
-      <section class="tb-recovery-card" aria-label="กู้คืนคะแนนห้องเก่า">
-        <div class="tb-recovery-title">กู้คืนคะแนนห้องเก่าจากมือถือเครื่องนี้</div>
-        <p>ใช้บนมือถือและเบราว์เซอร์เดิมที่เคยเล่นก่อนเชื่อมออนไลน์ ระบบจะสำรองข้อมูลในเครื่องและส่งเฉพาะคะแนนระบบห้องขึ้นออนไลน์</p>
-        <button type="button" class="tb-recovery-button" onclick="TeamBattle.recoverOldRoomScores()">กู้คืนคะแนนเก่า</button>
-        <div id="tbRecoveryStatus" class="tb-recovery-status" role="status" aria-live="polite"></div>
-      </section>
       <button type="button" class="tb-primary" style="margin-top:16px" onclick="TeamBattle.openRanking()">ดูอันดับ 3 ห้องแรก</button>
     </div>
 
@@ -3048,6 +3042,12 @@ html[data-mode="dark"] .tb-joker-play-status{
       <div class="tb-top"><button class="tb-back" onclick="TeamBattle.show('select')" aria-label="ย้อนกลับ">‹</button><div class="tb-grow"><div class="tb-eyebrow">ROOM BATTLE</div><div class="tb-title" id="tbTeamTitle">ห้อง</div></div></div>
       <div id="tbMvpHero" class="tb-mvp"></div>
       <div class="tb-total"><div class="tb-small">คะแนนสะสมของห้อง</div><strong id="tbTeamTotal">0</strong></div>
+      <section class="tb-recovery-card" aria-label="กู้คืนคะแนนของห้องนี้">
+        <div class="tb-recovery-title">กู้คืนคะแนนเก่าของห้องนี้</div>
+        <p>ใช้บนมือถือและเบราว์เซอร์เดิมที่เคยเล่นห้องนี้ก่อนเชื่อมออนไลน์ ระบบจะส่งเฉพาะคะแนนของห้องนี้เท่านั้น</p>
+        <button type="button" class="tb-recovery-button" onclick="TeamBattle.recoverSelectedRoomScores()">กู้คืนคะแนนห้องนี้</button>
+        <div id="tbRecoveryStatus" class="tb-recovery-status" role="status" aria-live="polite"></div>
+      </section>
       <div class="tb-section">เลือกหลานที่ต้องการเล่น</div>
       <div id="tbMemberGrid" class="tb-members"></div>
       <div class="tb-joker-panel">
@@ -10458,174 +10458,154 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const modal=$tb('tbMvpCelebrate');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');cancelAnimationFrame(tbFireworksFrame);
   }
   function tbOpenRoomReportFromMvp(){tbCloseMvpCelebration();tbOpenRoomReport();}
-  let tbRecoveryBusy = false;
-  async function tbRecoverOldRoomScores(){
-    if(tbRecoveryBusy)return false;
-    const statusNodes=[$tb('tbRecoveryStatus'),$tb('tbMaintenanceRecoveryStatus')].filter(Boolean);
-    const setStatus=(message)=>{for(const node of statusNodes)node.textContent=message;};
-
-    // The old scores must be recovered on the same device/browser that stored them.
-    let raw='';
-    try{raw=localStorage.getItem(TB_STORAGE_KEY)||'';}catch(e){}
-    if(!raw){
-      setStatus('ไม่พบข้อมูลคะแนนห้องเก่าในเบราว์เซอร์นี้');
-      alert('ไม่พบข้อมูลคะแนนห้องเก่าในมือถือเครื่องนี้ กรุณาใช้มือถือและเบราว์เซอร์เดิมที่เคยเล่น');
+  // Recover only the room currently selected on this device.
+  // The local source is the existing Room Battle Local Storage key; solo scores are never read.
+  let tbRoomRecoveryBusy = false;
+  async function tbRecoverSelectedRoomScores(){
+    if(tbRoomRecoveryBusy)return false;
+    if(!tbTeam || !TB_CFG.teams.some(team=>team.id===tbTeam.id)){
+      tbShowToast('กรุณาเลือกห้องที่เคยเล่นก่อน');
+      return false;
+    }
+    if(!save?.onlineRegistered || !save?.playerId){
+      tbShowToast('กรุณาเข้าสู่ระบบออนไลน์ก่อนกู้คืน');
+      alert('กรุณาเข้าสู่ระบบออนไลน์บนมือถือเครื่องนี้ก่อน แล้วกลับมากดกู้คืนคะแนนห้องนี้อีกครั้ง');
       return false;
     }
 
+    const roomId=tbTeam.id;
+    const status=$tb('tbRecoveryStatus');
+    const setStatus=(message)=>{if(status)status.textContent=message;};
     let localState;
-    try{localState=JSON.parse(raw)||{};}catch(e){
-      setStatus('อ่านข้อมูลเก่าไม่สำเร็จ ข้อมูลเดิมยังไม่ถูกลบ');
-      alert('อ่านข้อมูลคะแนนเก่าไม่สำเร็จ ข้อมูลเดิมยังอยู่ในเครื่อง');
+    try{
+      const raw=localStorage.getItem(TB_STORAGE_KEY);
+      if(!raw){setStatus('ไม่พบข้อมูลเก่าของห้องนี้ในมือถือ');tbShowToast('ไม่พบข้อมูลคะแนนเก่าของห้องนี้');return false;}
+      localState=JSON.parse(raw)||{};
+    }catch(error){
+      setStatus('อ่านข้อมูลเดิมไม่สำเร็จ ข้อมูลยังไม่ถูกลบ');
+      tbShowToast('อ่านข้อมูลคะแนนเดิมไม่สำเร็จ');
       return false;
     }
 
-    if(!save?.onlineRegistered || !save?.playerId || !save?.onlineSecret){
-      setStatus('กรุณาเข้าสู่ระบบออนไลน์ก่อนกู้คืน');
-      alert('กรุณาสมัครหรือเข้าสู่ระบบออนไลน์บนมือถือเครื่องนี้ก่อน แล้วกลับมากดกู้คืนคะแนนห้องเก่าอีกครั้ง');
-      return false;
-    }
-
-    const allowed=(roomId,mascotId)=>{
-      const room=TB_CFG.teams.find(t=>t.id===roomId);
-      return !!room && (mascotId==='lookkhunnoo'||room.members.includes(mascotId));
-    };
+    const allowed=(mascotId)=>tbCloudAllowedMascot(roomId,String(mascotId||''));
     const bestByMascot=new Map();
-    const addMascot=(roomId,mascotId,rawScore)=>{
+    const addMascot=(mascotId,rawScore)=>{
       const score=Math.floor(Number(rawScore)||0);
-      if(!allowed(roomId,mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)return;
-      const key=roomId+'|'+mascotId;
-      const old=bestByMascot.get(key);
-      if(!old||score>old.score)bestByMascot.set(key,{roomId,mascotId,score});
+      if(!allowed(mascotId)||!Number.isSafeInteger(score)||score<=0||score>100000000)return;
+      const old=bestByMascot.get(mascotId)||0;
+      if(score>old)bestByMascot.set(mascotId,score);
     };
 
-    // Recover the saved best score for each mascot in each room.
-    for(const [roomId,scores] of Object.entries(localState.teamMascotScores||{})){
-      for(const [mascotId,score] of Object.entries(scores||{}))addMascot(roomId,mascotId,score);
+    // Read only the selected room's saved mascot scores (four room members + special mascot).
+    const roomScores=localState.teamMascotScores?.[roomId]||{};
+    for(const [mascotId,score] of Object.entries(roomScores))addMascot(mascotId,score);
+
+    // This phone belongs to one player. Map that player's old local MVP row to the current online account.
+    // If there are multiple legacy profiles in this room, do not guess which one owns the phone.
+    const oldPlayers=localState.mvp?.[roomId]||{};
+    const entries=Object.entries(oldPlayers).filter(([,row])=>
+      row && allowed(row.mascotId) &&
+      Number.isSafeInteger(Math.floor(Number(row.best)||0)) &&
+      Math.floor(Number(row.best)||0)>0 && Math.floor(Number(row.best)||0)<=100000000
+    );
+    let chosen=oldPlayers[save.playerId] ? [save.playerId,oldPlayers[save.playerId]] : null;
+    if(!chosen && entries.length===1)chosen=entries[0];
+    if(!chosen && entries.length>1){
+      setStatus('พบข้อมูลหลายโปรไฟล์ในห้องนี้ จึงยังไม่จับคู่ MVP เพื่อป้องกันการย้ายผิดคน');
     }
 
-    // Recover each phone owner's MVP row. If the current online ID differs
-    // from the old local ID, this phone's sole legacy row is mapped to the
-    // currently signed-in player (one player uses their own phone).
     const playerScores=[];
-    let ambiguousMvpRooms=0;
-    for(const [roomId,players] of Object.entries(localState.mvp||{})){
-      const entries=Object.entries(players||{}).filter(([,row])=>
-        row && allowed(roomId,String(row.mascotId||'')) &&
-        Number.isSafeInteger(Math.floor(Number(row.best)||0)) &&
-        Math.floor(Number(row.best)||0)>0 &&
-        Math.floor(Number(row.best)||0)<=100000000
-      );
-      if(!entries.length)continue;
-      let chosen=players[save.playerId] ? [save.playerId,players[save.playerId]] : null;
-      if(!chosen && entries.length===1)chosen=entries[0];
-      if(!chosen && entries.length>1){
-        ambiguousMvpRooms++;
-        continue;
-      }
+    if(chosen){
       const row=chosen[1];
       const mascotId=String(row.mascotId||'');
       const score=Math.floor(Number(row.best)||0);
-      addMascot(roomId,mascotId,score);
+      addMascot(mascotId,score);
       playerScores.push({roomId,mascotId,score});
     }
 
-    const mascotScores=[...bestByMascot.values()].slice(0,40);
-    const uniquePlayerScores=[];
-    const seenRooms=new Set();
-    for(const row of playerScores){
-      if(seenRooms.has(row.roomId))continue;
-      seenRooms.add(row.roomId);
-      uniquePlayerScores.push(row);
-    }
-
-    if(!mascotScores.length && !uniquePlayerScores.length){
-      setStatus('พบ Local Storage แต่ไม่พบคะแนนหลานหรือลูกคุณหนูที่กู้ได้');
-      alert('พบข้อมูลระบบห้องในมือถือ แต่ไม่พบคะแนนที่สามารถกู้ได้ ข้อมูลเดิมยังไม่ถูกลบ');
+    const mascotScores=[...bestByMascot.entries()].map(([mascotId,score])=>({roomId,mascotId,score}));
+    if(!mascotScores.length && !playerScores.length){
+      setStatus('ไม่พบคะแนนเก่าของ '+tbTeam.name+' ในมือถือเครื่องนี้');
+      alert('ไม่พบคะแนนเก่าของห้อง '+tbTeam.name+' ในมือถือเครื่องนี้\n\nกรุณาตรวจด้วยมือถือและเบราว์เซอร์เดิมที่เคยเล่นห้องนี้ และอย่าล้างข้อมูลเว็บไซต์');
       return false;
     }
 
-    // Make a durable local backup before sending anything to Cloudflare.
-    const backupKey=TB_STORAGE_KEY+'_recovery_backup_'+save.playerId;
+    const backupKey=TB_STORAGE_KEY+'_room_recovery_'+roomId+'_'+save.playerId;
     try{
       if(!localStorage.getItem(backupKey)){
         localStorage.setItem(backupKey,JSON.stringify({
           savedAt:new Date().toISOString(),
+          roomId,
           playerId:save.playerId,
           state:localState
         }));
       }
-    }catch(e){
-      setStatus('สำรองข้อมูลในเครื่องไม่สำเร็จ จึงยังไม่ส่งข้อมูล');
-      alert('พื้นที่จัดเก็บในมือถือไม่เพียงพอ ระบบจึงหยุดก่อนส่งคะแนนเพื่อความปลอดภัย กรุณาอย่าล้างข้อมูลเว็บไซต์');
+    }catch(error){
+      setStatus('สำรองข้อมูลในมือถือไม่สำเร็จ จึงหยุดก่อนส่งคะแนน');
+      alert('สำรองข้อมูลก่อนกู้คืนไม่สำเร็จ ข้อมูลเดิมยังไม่ถูกแก้ไข กรุณาอย่าล้างข้อมูลเว็บไซต์');
       return false;
     }
 
-    const roomCount=new Set(mascotScores.map(x=>x.roomId)).size;
-    const confirmText=
-      'พบคะแนนห้องเก่าในมือถือเครื่องนี้\n\n'+
-      'คะแนนตัวละคร: '+mascotScores.length+' รายการ\n'+
-      'จำนวนห้องที่พบคะแนน: '+roomCount+' ห้อง\n'+
-      'อันดับผู้เล่น/MVP: '+uniquePlayerScores.length+' รายการ\n'+
-      (ambiguousMvpRooms?'ห้องที่มีข้อมูลผู้เล่นหลายโปรไฟล์และข้ามการจับคู่: '+ambiguousMvpRooms+' ห้อง\n':'')+
-      '\nระบบจะส่งเฉพาะคะแนน ROOM BATTLE ไม่ส่งคะแนนเกมเดี่ยว และจะเก็บคะแนนสูงสุดใน Cloudflare\n\nต้องการดำเนินการหรือไม่?';
-    if(!confirm(confirmText)){
-      setStatus('ยกเลิกแล้ว ข้อมูลเก่ายังคงอยู่ในมือถือ');
+    const roomName=tbTeam.name;
+    const detail=mascotScores.map(row=>`${tbName(row.mascotId)} ${tbFmt(row.score)}`).join('\n');
+    const promptText=`พบคะแนนเก่าของ ${roomName} ในมือถือเครื่องนี้\n\n${detail}\n\nอันดับผู้เล่นที่จับคู่ได้: ${playerScores.length} รายการ\n\nระบบจะส่งเฉพาะห้อง ${roomName} ไม่ส่งคะแนนห้องอื่นและไม่แตะคะแนนเกมเดี่ยว\n\nต้องการกู้คืนหรือไม่?`;
+    if(!confirm(promptText)){
+      setStatus('ยกเลิกแล้ว คะแนนเดิมยังอยู่ในมือถือ');
       return false;
     }
 
-    tbRecoveryBusy=true;
-    setStatus('กำลังสำรองและส่งคะแนนห้องเก่าขึ้นออนไลน์…');
-    const buttons=[...document.querySelectorAll('.tb-recovery-button,.tb-maintenance-recovery-button')];
-    buttons.forEach(button=>button.disabled=true);
+    tbRoomRecoveryBusy=true;
+    const button=document.querySelector('#tbDetailScreen .tb-recovery-button');
+    if(button){button.disabled=true;button.textContent='กำลังกู้คืน…';}
+    setStatus('กำลังส่งคะแนนของ '+roomName+' ขึ้นออนไลน์…');
     try{
-      // Verify that the online room endpoint is available before upload.
-      await tbGetCloudRoomState();
-      await onlinePost('roomSync',{
-        mascotScores,
-        playerScores:uniquePlayerScores,
-        missionCompletions:[],
-        playerName:tbPlayerName()
-      });
+      // Verify the current room endpoint first.
+      const before=await tbGetCloudRoomState();
+      const remoteScores=before.teamMascotScores?.[roomId]||{};
+      const uploadMascots=mascotScores.filter(row=>row.score>Math.floor(Number(remoteScores[row.mascotId])||0));
+      const remotePlayer=before.mvp?.[roomId]?.[save.playerId];
+      const uploadPlayers=playerScores.filter(row=>row.score>Math.floor(Number(remotePlayer?.best)||0));
 
-      // Read the server back and verify that every submitted mascot score exists.
-      const remote=await tbGetCloudRoomState();
-      const remoteMascots=remote.teamMascotScores||{};
+      if(uploadMascots.length||uploadPlayers.length){
+        await onlinePost('roomSync',{
+          mascotScores:uploadMascots,
+          playerScores:uploadPlayers,
+          missionCompletions:[],
+          playerName:tbPlayerName()
+        });
+      }
+
+      const after=await tbGetCloudRoomState();
+      const cloudScores=after.teamMascotScores?.[roomId]||{};
       const confirmed=mascotScores.filter(row=>
-        Math.floor(Number(remoteMascots?.[row.roomId]?.[row.mascotId])||0)>=row.score
+        Math.floor(Number(cloudScores[row.mascotId])||0)>=row.score
       ).length;
-      tbMergeCloudRoomState(remote);
+      const playerConfirmed=!playerScores.length ||
+        Math.floor(Number(after.mvp?.[roomId]?.[save.playerId]?.best)||0)>=playerScores[0].score;
+
+      // Merge the server snapshot locally; it does not upload any other local room.
+      tbMergeCloudRoomState(after);
       tbCloudLastSync=Date.now();
       tbRefreshCloudRoomViews();
 
-      if(confirmed!==mascotScores.length){
-        throw Error('ยืนยันคะแนนบนเซิร์ฟเวอร์ได้ '+confirmed+'/'+mascotScores.length+' รายการ');
+      if(confirmed!==mascotScores.length || !playerConfirmed){
+        throw Error(`ยืนยันคะแนนห้องนี้ได้ ${confirmed}/${mascotScores.length} รายการ`);
       }
-      setStatus('กู้คืนสำเร็จ: '+confirmed+' คะแนนตัวละคร · '+uniquePlayerScores.length+' อันดับผู้เล่น');
-      alert(
-        'กู้คืนคะแนนระบบห้องสำเร็จ!\n\n'+
-        'คะแนนตัวละครที่ยืนยันบน Cloudflare: '+confirmed+' รายการ\n'+
-        'อันดับผู้เล่นที่ส่ง: '+uniquePlayerScores.length+' รายการ\n\n'+
-        'คะแนนเกมเดี่ยวไม่ได้ถูกส่งหรือแก้ไข'
-      );
+      setStatus(`กู้คืน ${roomName} สำเร็จ · คะแนนหลาน/ลูกคุณหนู ${confirmed} รายการ · MVP ${playerConfirmed&&playerScores.length?1:0} รายการ`);
+      alert(`กู้คืนคะแนน ${roomName} สำเร็จ!\n\nยืนยันคะแนนตัวละคร: ${confirmed} รายการ\nอันดับผู้เล่น/MVP: ${playerScores.length} รายการ\n\nห้องอื่นและคะแนนเกมเดี่ยวไม่ได้ถูกส่งหรือแก้ไข`);
       return true;
     }catch(error){
-      console.error('Room-only recovery failed:',error);
-      setStatus('ส่งไม่สำเร็จ ข้อมูลสำรองยังอยู่ในเครื่อง: '+(error?.message||'unknown error'));
-      alert(
-        'ยังส่งคะแนนขึ้นออนไลน์ไม่สำเร็จ\n\n'+
-        'ข้อมูลเก่ายังอยู่ในมือถือและมีไฟล์สำรองใน Local Storage แล้ว\n'+
-        'สาเหตุ: '+(error?.message||'ตรวจสอบ API / Session / D1')+'\n\n'+
-        'อย่าล้างข้อมูลเว็บไซต์ และลองอีกครั้งภายหลัง'
-      );
+      console.error('Selected room recovery failed:',error);
+      setStatus('กู้คืนไม่สำเร็จ ข้อมูลสำรองยังอยู่ในมือถือ: '+(error?.message||'unknown error'));
+      alert('ยังส่งคะแนนห้องนี้ขึ้นออนไลน์ไม่สำเร็จ\n\nข้อมูลเดิมยังอยู่ในมือถือและมีสำรองไว้แล้ว\nสาเหตุ: '+(error?.message||'ตรวจสอบ API / บัญชีออนไลน์ / D1')+'\n\nอย่าล้างข้อมูลเว็บไซต์');
       return false;
     }finally{
-      tbRecoveryBusy=false;
-      buttons.forEach(button=>button.disabled=false);
+      tbRoomRecoveryBusy=false;
+      if(button){button.disabled=false;button.textContent='กู้คืนคะแนนห้องนี้';}
     }
   }
 
-  window.TeamBattle={recoverOldRoomScores:tbRecoverOldRoomScores,openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking,syncCloudRoomState:tbSyncCloudRoomState};
+  window.TeamBattle={recoverSelectedRoomScores:tbRecoverSelectedRoomScores,openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking,syncCloudRoomState:tbSyncCloudRoomState};
 })();
 </script>
 
@@ -10637,15 +10617,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece.tb-no-motion{transition:none!important}
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece img,
 #teamPage #tbGameScreen #tbBoard>.tb-piece-layer>.tb-piece span{transition:none!important;animation:none!important;opacity:1!important;filter:none!important}
-</style>
-
-<style id="room-battle-local-recovery">
-.tb-recovery-card{margin:18px 0 4px;padding:15px;border:1px solid rgba(143,122,82,.24);border-radius:18px;background:var(--card,#fff);box-shadow:0 5px 18px rgba(30,40,50,.06)}
-.tb-recovery-title{font-weight:800;font-size:15px;color:var(--text,#263238);margin-bottom:5px}
-.tb-recovery-card p{font-size:12px;line-height:1.55;color:var(--muted,#718096);margin:0 0 12px}
-.tb-recovery-button{width:100%;min-height:46px;border:0;border-radius:13px;background:linear-gradient(135deg,#426d91,#315675);color:#fff;font-size:14px;font-weight:800;padding:11px 16px;cursor:pointer}
-.tb-recovery-button:disabled{opacity:.6;cursor:wait}
-.tb-recovery-status{min-height:16px;margin-top:9px;font-size:11px;line-height:1.4;color:var(--muted,#718096);overflow-wrap:anywhere}
 </style>
 
 <div id="tbMaintenanceGate" class="tb-maintenance-gate" hidden>
@@ -10663,10 +10634,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       ขณะนี้ระบบห้องกำลังอยู่ระหว่างการปรับปรุง เรากำลังดำเนินการแก้ไขให้เร็วที่สุด
       ขออภัยที่ยังไม่สามารถเข้าเล่นได้ในขณะนี้ และขอขอบคุณทุกคนที่เข้าใจและรอคอยนะคะ
     </p>
-    <div class="tb-maintenance-recovery">
-      <button type="button" class="tb-maintenance-primary tb-maintenance-recovery-button" onclick="TeamBattle.recoverOldRoomScores()">กู้คืนคะแนนห้องเก่าจากมือถือเครื่องนี้</button>
-      <p id="tbMaintenanceRecoveryStatus" class="tb-maintenance-foot" role="status" aria-live="polite">สำหรับผู้ที่เคยเล่นก่อนเชื่อมออนไลน์ ต้องใช้มือถือและเบราว์เซอร์เดิม และเข้าสู่ระบบออนไลน์ก่อน</p>
-    </div>
     <div class="tb-admin-access">
       <div class="tb-admin-heading">สำหรับผู้ดูแลระบบ</div>
       <form id="tbAdminLoginForm" onsubmit="return TeamBattle.checkCode(event)">
@@ -10685,17 +10652,21 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       </form>
     </div>
     <button type="button" class="tb-maintenance-ack" onclick="TeamBattle.closeGate()">รับทราบ</button>
-    <p class="tb-maintenance-foot">ผู้เล่นทั่วไปสามารถกดรับทราบเพื่อปิดประกาศได้</p>
+    <p class="tb-maintenance-foot">ผู้เล่นทั่วไปสามารถกดรับทราบเพื่อปิดประกาศได้ ส่วนผู้ดูแลระบบกรอกรหัสเพื่อเข้าตรวจสอบเกม</p>
   </div>
 </div>
 
 
-<style id="room-battle-maintenance-recovery">
-.tb-maintenance-recovery{margin:16px 0 4px;padding:13px;border:1px solid rgba(143,122,82,.22);border-radius:15px;background:rgba(255,255,255,.55)}
-.tb-maintenance-recovery-button{width:100%;min-height:46px;white-space:normal;line-height:1.35}
-.tb-maintenance-recovery .tb-maintenance-foot{margin:8px 0 0;text-align:center}
-@media(prefers-color-scheme:dark){.tb-maintenance-recovery{background:rgba(255,255,255,.04)}}
+<style id="room-battle-selected-room-recovery">
+.tb-recovery-card{margin:13px 0 4px;padding:14px;border:1px solid #dfe7ef;border-radius:16px;background:#f8fbff;box-shadow:0 3px 12px rgba(30,50,70,.05)}
+.tb-recovery-title{font-weight:850;font-size:14px;color:#456987;margin-bottom:5px}
+.tb-recovery-card p{font-size:11px;line-height:1.5;color:#7a8da2;margin:0 0 10px}
+.tb-recovery-button{width:100%;min-height:44px;border:0;border-radius:12px;background:linear-gradient(135deg,#426d91,#315675);color:#fff;font-size:13px;font-weight:850;padding:10px 14px;cursor:pointer}
+.tb-recovery-button:disabled{opacity:.6;cursor:wait}
+.tb-recovery-status{min-height:16px;margin-top:8px;font-size:10px;line-height:1.45;color:#718096;overflow-wrap:anywhere}
+html[data-mode="dark"] #teamPage .tb-recovery-card{background:#303844;border-color:#4a5665;box-shadow:none}
+html[data-mode="dark"] #teamPage .tb-recovery-title{color:#d8e8f7}
+html[data-mode="dark"] #teamPage .tb-recovery-card p,html[data-mode="dark"] #teamPage .tb-recovery-status{color:#afbdce}
 </style>
-
 </body>
 </html>
