@@ -8608,7 +8608,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const response=await fetch('/api/leaderboard?scope=rooms',{cache:'no-store'});
     if(!response.ok)throw Error('room_leaderboard_unavailable');
     const data=await response.json();
-    if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object'){
+    if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
       throw Error('room_leaderboard_invalid');
     }
     return data;
@@ -8619,7 +8619,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const remoteMvp=remote?.mvp||{};
     const mascotScores=[];
     const playerScores=[];
+    const missionCompletions=[];
     const pid=tbPlayerId();
+    const today=tbTodayKey();
 
     for(const [roomId,scores] of Object.entries(tbState.teamMascotScores||{})){
       for(const [mascotId,rawScore] of Object.entries(scores||{})){
@@ -8642,7 +8644,29 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       }
     }
 
-    return {mascotScores:mascotScores.slice(0,40),playerScores:playerScores.slice(0,8)};
+    // Share each mascot's daily mission completion with the whole room.
+    // The server accepts only the first completion for each room/day/mascot.
+    for(const [roomId,daily] of Object.entries(tbState.jokerDaily||{})){
+      if(daily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
+      const remoteDaily=remote?.jokerMissions?.[roomId];
+      for(const [mascotId,record] of Object.entries(daily.completed||{})){
+        if(!tbCloudAllowedMascot(roomId,mascotId))continue;
+        if(remoteDaily?.date===today && remoteDaily?.completed?.[mascotId])continue;
+        missionCompletions.push({
+          roomId,mascotId,
+          missionName:String(record?.name||'ภารกิจประจำวัน').slice(0,100),
+          score:Math.max(0,Math.floor(Number(record?.score)||0)),
+          highest:Math.max(0,Math.floor(Number(record?.highest)||0)),
+          completedAt:Math.max(0,Math.floor(Number(record?.completedAt)||Date.now()))
+        });
+      }
+    }
+
+    return {
+      mascotScores:mascotScores.slice(0,40),
+      playerScores:playerScores.slice(0,8),
+      missionCompletions:missionCompletions.slice(0,32)
+    };
   }
 
   function tbMergeCloudRoomState(remote){
@@ -8685,6 +8709,32 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
             tbState.mvp[roomId][playerId]=merged;
             changed=true;
           }
+        }
+      }
+    }
+
+    const today=tbTodayKey();
+    for(const [roomId,remoteDaily] of Object.entries(remote.jokerMissions||{})){
+      if(remoteDaily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
+      tbState.jokerDaily ||= {};
+      let localDaily=tbState.jokerDaily[roomId];
+      if(!localDaily || localDaily.date!==today){
+        localDaily={date:today,completed:{}};
+        tbState.jokerDaily[roomId]=localDaily;
+        changed=true;
+      }
+      localDaily.completed ||= {};
+      for(const [mascotId,record] of Object.entries(remoteDaily.completed||{})){
+        if(!tbCloudAllowedMascot(roomId,mascotId))continue;
+        if(!localDaily.completed[mascotId]){
+          localDaily.completed[mascotId]={
+            name:String(record?.name||'ภารกิจสำเร็จ'),
+            completedAt:Number(record?.completedAt)||Date.now(),
+            score:Number(record?.score)||0,
+            highest:Number(record?.highest)||0,
+            shared:true
+          };
+          changed=true;
         }
       }
     }
@@ -8871,7 +8921,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
   function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
-  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','ranking','playerRanking'].includes(screen))void tbSyncCloudRoomState();window.scrollTo(0,0);}
+  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void tbSyncCloudRoomState();window.scrollTo(0,0);}
   function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
   // Room Battle is open to everyone; no access code or password modal is required.
   function openGate(){tbUnlocked=true;tbEnter();}
@@ -9005,7 +9055,29 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
   function tbJokerUnlocked(teamId){const team=TB_CFG.teams.find(t=>t.id===teamId);if(!team)return false;const d=tbEnsureJokerDaily(teamId);return team.members.every(id=>!!d.completed[id]);}
   function tbMissionSatisfied(m){switch(m.type){case'tile':return tbHighest>=m.target;case'score':return tbScore>=m.target;case'merges':return tbMergeCount>=m.target;case'tileNoUndo':return tbHighest>=m.target&&tbUndoUsed===0;case'tileMoves':return tbHighest>=m.target&&tbMoveCount<=m.moves;case'double256':return tbHadDouble256;case'double512':return tbHadDouble512;case'tileNoUndoMerges':return tbHighest>=m.target&&tbUndoUsed===0&&tbMergeCount>=m.merges;case'tileScore':return tbHighest>=m.target&&tbScore>=m.score;default:return false;}}
-  function tbRecordJokerMission(){if(tbIsJoker||!tbTeam||!tbSelected)return false;const d=tbEnsureJokerDaily(tbTeam.id);if(d.completed[tbSelected])return false;const memberOrder=tbOrdered(tbTeam);const slot=memberOrder.indexOf(tbSelected);if(slot<0)return false;const mission=tbCurrentJokerMissions()[slot];if(!tbMissionSatisfied(mission))return false;d.completed[tbSelected]={name:mission.title,completedAt:Date.now(),score:tbScore,highest:tbHighest};tbSave();return true;}
+  function tbRecordJokerMission(){
+    if(tbIsJoker||!tbTeam||!tbSelected)return false;
+    const d=tbEnsureJokerDaily(tbTeam.id);
+    if(d.completed[tbSelected])return false;
+    const memberOrder=tbOrdered(tbTeam);
+    const slot=memberOrder.indexOf(tbSelected);
+    if(slot<0)return false;
+    const mission=tbCurrentJokerMissions()[slot];
+    if(!tbMissionSatisfied(mission))return false;
+    d.completed[tbSelected]={name:mission.title,completedAt:Date.now(),score:tbScore,highest:tbHighest};
+    tbSave();
+    // Push the completion immediately; other players in this room receive it on their next sync.
+    const completedRoomId=tbTeam.id;
+    void tbSyncCloudRoomState(true).then(()=>{
+      if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
+    });
+    if(tbTeam.members.every(id=>!!d.completed[id])){
+      tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
+    }else{
+      tbShowToast(`ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · แชร์ให้ทั้งห้องแล้ว`);
+    }
+    return true;
+  }
   function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/7 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
 
   function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));
@@ -9228,6 +9300,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbHighest=Math.max(tbHighest,...tbBoard);
     tbHadDouble256=tbHadDouble256||tbBoard.filter(v=>v===256).length>=2;
     tbHadDouble512=tbHadDouble512||tbBoard.filter(v=>v===512).length>=2;
+    // Mission checks happen during play, not only when the board ends.
+    if(!tbIsJoker)tbRecordJokerMission();
     tbDraw(true);
     tbPersistSession();
 
@@ -9498,7 +9572,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   },30000);
   window.addEventListener('online',()=>void tbSyncCloudRoomState(true));
   window.addEventListener('focus',()=>void tbSyncCloudRoomState());
-  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
+  window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};tbState.jokerDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
 
   function tbLoadImage(src){
     return new Promise(resolve=>{
