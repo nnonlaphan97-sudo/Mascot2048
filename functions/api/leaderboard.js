@@ -9,6 +9,10 @@ const ids = [
   "flarey", "renjin"
 ];
 
+// ========================================
+// ACTUAL ROOM MEMBERS FROM V25
+// ========================================
+
 const ROOM_MEMBERS = {
   team1: ["lykyou", "paody", "rexxa", "momo"],
   team2: ["avocean", "ponpon", "any", "smyle"],
@@ -118,6 +122,10 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const url = new URL(request.url);
 
+      // ----------------------------------------
+      // ROOM LEADERBOARD
+      // ----------------------------------------
+
       if (url.searchParams.get("scope") === "rooms") {
         const requestedRoom = url.searchParams.get("roomId");
 
@@ -210,7 +218,7 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
-        // BEST SCORE PER MASCOT
+        // Highest score of each mascot
         for (const row of mascotResult.results || []) {
           teamMascotScores[row.room_id] ||= {};
 
@@ -223,12 +231,11 @@ export async function onRequest({ request, env }) {
             Number(row.score) || 0;
         }
 
-        // BEST SCORE PER ACCOUNT + MASCOT
+        // Highest score of each player
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
           const rowKey = `${row.player_id}|${row.mascot_id}`;
-
           mvp[row.room_id][rowKey] = {
             playerId: row.player_id,
             name: row.player_name,
@@ -239,7 +246,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // DAILY SHARED MISSIONS
+        // Daily shared Joker missions
         for (const row of missionResult.results || []) {
           jokerMissions[row.room_id] ||= {
             date: todayKey,
@@ -256,7 +263,7 @@ export async function onRequest({ request, env }) {
           };
         }
 
-        // UNLOCK WHEN ALL FOUR MEMBERS COMPLETE
+        // Unlock when all 4 members complete
         for (const [roomId, daily] of Object.entries(jokerMissions)) {
           daily.unlocked = ROOM_MEMBERS[roomId].every(
             mascotId => !!daily.completed[mascotId]
@@ -272,9 +279,9 @@ export async function onRequest({ request, env }) {
         });
       }
 
-      // ========================================
+      // ----------------------------------------
       // SOLO LEADERBOARD
-      // ========================================
+      // ----------------------------------------
 
       const period =
         url.searchParams.get("period") || "all";
@@ -351,28 +358,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // ROOM ADMIN PASSWORD
-    // ========================================
-
-    if (b.action === "adminVerify") {
-      const supplied = String(b.code || "");
-
-      if (
-        !supplied ||
-        supplied.length > 32 ||
-        supplied !== "894567"
-      ) {
-        return reply({ error: "wrong_code" }, 403);
-      }
-
-      return reply({
-        ok: true,
-        role: "room_admin"
-      });
-    }
-
-    // ========================================
-    // VALIDATE PLAYER
+    // VALIDATE ID AND SECRET
     // ========================================
 
     if (
@@ -407,6 +393,7 @@ export async function onRequest({ request, env }) {
     let authenticated = false;
 
     if (p) {
+      // New session for this device
       const session = await db.prepare(`
         SELECT secret_hash
         FROM player_sessions
@@ -425,11 +412,17 @@ export async function onRequest({ request, env }) {
         `).bind(now, b.id, hash).run();
 
       } else if (p.secret_hash === hash) {
+        // Migrate an existing legacy device token
         await db.prepare(`
           INSERT OR IGNORE INTO player_sessions
             (secret_hash, player_id, created_at, last_seen)
           VALUES (?, ?, ?, ?)
-        `).bind(hash, b.id, now, now).run();
+        `).bind(
+          hash,
+          b.id,
+          now,
+          now
+        ).run();
 
         authenticated = true;
       }
@@ -465,6 +458,9 @@ export async function onRequest({ request, env }) {
 
       try {
         if (p) {
+          // Auth already verified above.
+          // Do not compare a new session token with the old
+          // players.secret_hash.
           await db.prepare(`
             UPDATE players
             SET name_key = ?,
@@ -540,7 +536,10 @@ export async function onRequest({ request, env }) {
       const seenPlayerMascots = new Set();
       const seenMissions = new Set();
 
-      // SAVE BEST SCORE PER MASCOT
+      // ----------------------------------------
+      // BEST SCORE PER MASCOT
+      // ----------------------------------------
+
       for (const row of mascotScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -585,7 +584,10 @@ export async function onRequest({ request, env }) {
         ? p.avatarMascot
         : "polcasan";
 
-      // SAVE BEST SCORE PER ACCOUNT + MASCOT
+      // ----------------------------------------
+      // BEST SCORE PER PLAYER
+      // ----------------------------------------
+
       for (const row of playerScores) {
         const roomId = row?.roomId;
         const mascotId = row?.mascotId;
@@ -596,11 +598,10 @@ export async function onRequest({ request, env }) {
         }
 
         const playerMascotKey = `${roomId}|${mascotId}`;
-
         if (seenPlayerMascots.has(playerMascotKey)) continue;
         seenPlayerMascots.add(playerMascotKey);
 
-        // UPDATE SHARED ROOM MASCOT SCORE
+        // Keep mascot best score in the room
         statements.push(
           db.prepare(`
             INSERT INTO room_mascot_scores
@@ -621,12 +622,12 @@ export async function onRequest({ request, env }) {
           )
         );
 
-        // UPDATE PERSONAL SCORE PER MASCOT
+        // Keep personal best score for MVP
         statements.push(
           db.prepare(`
             INSERT INTO room_player_mascot_scores
-              (room_id, player_id, mascot_id, player_name,
-               best_score, avatar_mascot, updated_at)
+              (room_id, player_id, mascot_id, player_name, best_score,
+               avatar_mascot, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(room_id, player_id, mascot_id)
             DO UPDATE SET
@@ -652,9 +653,9 @@ export async function onRequest({ request, env }) {
         );
       }
 
-      // ========================================
-      // DAILY JOKER MISSIONS
-      // ========================================
+      // ----------------------------------------
+      // SHARED DAILY JOKER MISSIONS
+      // ----------------------------------------
 
       const todayKey = getBangkokDateKey(now);
 
@@ -770,6 +771,7 @@ export async function onRequest({ request, env }) {
 
       const statements = [];
 
+      // All-time best
       statements.push(
         db.prepare(`
           INSERT INTO scores
@@ -787,6 +789,7 @@ export async function onRequest({ request, env }) {
         )
       );
 
+      // Weekly and monthly best
       for (const type of ["week", "month"]) {
         statements.push(
           db.prepare(`
