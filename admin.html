@@ -191,39 +191,6 @@ select { font: inherit; color: #34465e; background: #edf3fb; border: 0; border-r
 .score { white-space: nowrap; }
 @media(max-width: 420px) { .header h1 { font-size: 23px; } .number { font-size: 26px; } .card { padding: 15px; } }
 
-/* TEAM BATTLE ADMIN PREVIEW */
-.team-admin-nav{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
-.team-admin-nav button{background:#dce9f8;color:#456486}
-.team-admin-nav button.active{background:#638ab9;color:#fff}
-.team-preview-wrap{margin-top:16px}
-.team-cover-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.team-cover-card{background:#f5f8fd;border:2px solid transparent;border-radius:18px;padding:10px;text-align:left;color:#34465e;min-width:0}
-.team-cover-card.selected{border-color:#638ab9;background:#eaf3ff;box-shadow:0 0 0 2px #c7ddf6}
-.team-cover-card img{display:block;width:100%;aspect-ratio:1.5;object-fit:cover;border-radius:12px;background:#e4ebf4}
-.team-cover-card strong{display:block;margin-top:8px;font-size:16px}
-.team-cover-card small{display:block;margin-top:3px}
-.team-members-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.team-member-card{border:2px solid #e6edf6;border-radius:16px;background:#fff;padding:9px;text-align:center;color:#34465e;min-width:0}
-.team-member-card.selected{border-color:#638ab9;background:#edf5ff}
-.team-member-card img{width:100%;aspect-ratio:1/1.18;object-fit:cover;border-radius:10px;background:#edf3fb}
-.team-member-card strong{display:block;font-size:14px;margin:7px 0 2px;overflow-wrap:anywhere}
-.team-member-card small{display:block;font-size:11px}
-.team-birthday{margin-top:7px!important;padding:7px!important;font-size:13px!important}
-.team-battle-note{background:#f4f7fc;border-radius:14px;padding:12px;color:#6f829a;font-size:13px;line-height:1.7;margin:12px 0}
-.team-joker{display:flex;align-items:center;gap:12px;background:#fff8e8;border:1px solid #f4dfaa;border-radius:15px;padding:12px;margin-top:14px}
-.team-joker-avatar{width:64px;height:64px;display:grid;place-items:center;border-radius:12px;background:#f5dfaa;color:#8b6a2c;font-size:12px;font-weight:bold;flex:0 0 64px}
-.team-joker label{display:flex;align-items:center;gap:8px;font-size:14px}
-.team-joker input{width:18px;height:18px}
-.team-selection-summary{background:#eaf3ff;border-radius:16px;padding:14px;margin-top:14px;line-height:1.8}
-.team-sample-board{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
-.team-sample-tile{background:#edf3fb;border-radius:12px;padding:6px;text-align:center;min-width:0}
-.team-sample-tile img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
-.team-sample-tile b{display:block;font-size:12px;margin-top:4px}
-.team-preview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.team-preview-actions button{flex:1;min-width:120px}
-.team-muted{font-size:12px;color:#8498b2;line-height:1.6}
-@media(max-width:360px){.team-cover-grid{gap:8px}.team-members-grid{gap:7px}.team-member-card{padding:6px}}
-
 </style>
 </head>
 
@@ -231,189 +198,138 @@ select { font: inherit; color: #34465e; background: #edf3fb; border: 0; border-r
 
 <main>
 
-<section id="loginPage" class="card login">
+<section id="loginPage" class="card login admin-login-card">
 
-  <small>BLUE KINDERGARTEN</small>
-
+  <div class="login-mark">MLG</div>
+  <small class="login-kicker">BLUE KINDERGARTEN</small>
   <h1>My Little Grandkid 2048</h1>
+  <p class="login-subtitle">ระบบจัดการและดูข้อมูลหลังบ้าน</p>
 
-  <h2>ระบบหลังบ้าน</h2>
-
-  <form id="loginForm">
-
+  <form id="loginForm" autocomplete="off">
+    <label class="login-label" for="password">รหัสผ่านผู้ดูแล</label>
     <input
       id="password"
       type="password"
-      placeholder="รหัสผ่านเจ้าของเกม"
-      autocomplete="current-password"
+      placeholder="กรอกรหัสผ่านเพื่อเข้าสู่ระบบ"
+      autocomplete="new-password"
+      autocapitalize="off"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore="true"
       required
     >
-
-    <button type="submit" id="loginButton">
-      เข้าสู่ระบบ
-    </button>
-
+    <button type="submit" id="loginButton">เข้าสู่ระบบ</button>
   </form>
 
+  <p class="login-security-note">ระบบจะไม่บันทึกรหัสผ่านไว้ในเว็บไซต์ เมื่อออกจากระบบหรือปิดหน้านี้จะต้องเข้าสู่ระบบใหม่</p>
   <div id="loginError" class="error"></div>
 
 </section>
 
 
-<section id="dashboard" hidden>
+<section id="dashboard" hidden class="admin-dashboard">
 
-  <div class="header">
-
-    <div>
-      <small>ADMIN DASHBOARD</small>
-      <h1>โรงเรียนอนุบาลสีฟ้า</h1>
+  <header class="admin-header">
+    <div class="admin-brand">
+      <div class="admin-brand-mark">MLG</div>
+      <div>
+        <small>ADMIN DASHBOARD</small>
+        <h1>โรงเรียนอนุบาลสีฟ้า</h1>
+        <p id="updatedAt">กำลังโหลดข้อมูล...</p>
+      </div>
     </div>
+    <button id="logoutButton" class="logout-button" type="button">ออกจากระบบ</button>
+  </header>
 
-    <button id="logoutButton">
-      ออกจากระบบ
+  <div id="dashboardError" class="error admin-error"></div>
+
+  <nav class="admin-tabs" aria-label="เมนูระบบหลังบ้าน">
+    <button type="button" class="admin-tab active" data-admin-tab="overview" aria-selected="true">
+      <span>01</span> ภาพรวม
     </button>
+    <button type="button" class="admin-tab" data-admin-tab="ranking" aria-selected="false">
+      <span>02</span> คะแนนและอันดับ
+    </button>
+    <button type="button" class="admin-tab" data-admin-tab="players" aria-selected="false">
+      <span>03</span> ผู้เล่น
+    </button>
+  </nav>
 
-  </div>
-
-  <p id="updatedAt">
-    กำลังโหลดข้อมูล...
-  </p>
-
-  <div id="dashboardError" class="error"></div>
-
-  <div class="grid">
-
-    <div class="stat">
-      <small>ผู้เข้าชมไม่ซ้ำ (เบราว์เซอร์)</small>
-      <div class="number" id="visitors">0</div>
+  <!-- OVERVIEW -->
+  <section class="admin-tab-panel" id="adminTabOverview">
+    <div class="panel-heading">
+      <div><small>OVERVIEW</small><h2>ภาพรวมของเกม</h2></div>
+      <p>สรุปข้อมูลการใช้งานทั้งหมด</p>
     </div>
 
-    <div class="stat">
-      <small>ผู้ลงทะเบียน</small>
-      <div class="number" id="players">0</div>
+    <div class="admin-stats-grid">
+      <article class="admin-stat-card"><span>ผู้เข้าชมไม่ซ้ำ</span><strong id="visitors">0</strong><small>นับตามเบราว์เซอร์</small></article>
+      <article class="admin-stat-card"><span>ผู้ลงทะเบียน</span><strong id="players">0</strong><small>บัญชีผู้เล่น</small></article>
+      <article class="admin-stat-card"><span>กำลังออนไลน์</span><strong id="online" class="online">0</strong><small>ในช่วงเวลาล่าสุด</small></article>
+      <article class="admin-stat-card"><span>จำนวนรอบที่เล่น</span><strong id="games">0</strong><small>เกมทั้งหมด</small></article>
+      <article class="admin-stat-card admin-stat-wide"><span>จำนวนครั้งที่เข้าชมทั้งหมด</span><strong id="visits">0</strong><small>รวมการเข้าชมทุกครั้ง</small></article>
     </div>
 
-    <div class="stat">
-      <small>กำลังออนไลน์</small>
-      <div class="number online" id="online">0</div>
+    <div class="admin-content-grid">
+      <section class="admin-content-card">
+        <div class="panel-heading compact"><div><small>CHAMPIONS</small><h3>แชมป์ประจำช่วงเวลา</h3></div></div>
+        <div id="champions"></div>
+      </section>
+      <section class="admin-content-card">
+        <div class="panel-heading compact"><div><small>POPULAR MASCOTS</small><h3>หลานยอดนิยม</h3></div></div>
+        <p class="details">จำนวนผู้เล่นที่มีคะแนนสะสมของหลานแต่ละตัว</p>
+        <div id="popularity"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- RANKING -->
+  <section class="admin-tab-panel" id="adminTabRanking" hidden>
+    <div class="panel-heading">
+      <div><small>LEADERBOARD</small><h2>คะแนนและอันดับ</h2></div>
+      <p>เลือกช่วงเวลาและกรองตามตัวละคร</p>
     </div>
 
-    <div class="stat">
-      <small>จำนวนรอบที่เล่น</small>
-      <div class="number" id="games">0</div>
-    </div>
-
-  </div>
-
-
-  <div class="section">
-    <div class="stat"><small>จำนวนครั้งที่เข้าชมทั้งหมด</small><div class="number" id="visits">0</div></div>
-  </div>
-  <div class="section">
-    <h2>แชมป์ประจำช่วงเวลา</h2>
-    <div class="card" id="champions"></div>
-  </div>
-  <div class="section">
-    <h2>ตารางจัดอันดับ</h2>
-    <div class="card">
+    <section class="admin-content-card">
+      <h3>ตารางจัดอันดับ</h3>
       <div class="period-tabs" id="periodTabs">
         <button type="button" data-period="week" aria-pressed="true">สัปดาห์</button>
         <button type="button" data-period="month" aria-pressed="false">เดือน</button>
         <button type="button" data-period="all" aria-pressed="false">ตลอดกาล</button>
       </div>
       <p class="details" id="periodLabel"></p>
+      <label class="admin-field-label" for="mascotFilter">กรองตามตัวละคร</label>
       <select id="mascotFilter" aria-label="เลือกหลาน"><option value="all">หลานทุกตัว</option></select>
       <div id="rankingList"></div>
+    </section>
+
+    <div class="panel-heading history-heading"><div><small>PAST RESULTS</small><h3>ประวัติแชมป์ย้อนหลัง</h3></div></div>
+    <div class="admin-content-grid history-grid">
+      <section class="admin-content-card"><h3>แชมป์ประจำสัปดาห์</h3><div id="weeklyHistory"></div></section>
+      <section class="admin-content-card"><h3>แชมป์ประจำเดือน</h3><div id="monthlyHistory"></div></section>
     </div>
-  </div>
-  <div class="section">
-    <h2>ประวัติแชมป์ย้อนหลัง</h2>
-    <div class="card"><h3>ประจำสัปดาห์</h3><div id="weeklyHistory"></div></div>
-    <div class="card"><h3>ประจำเดือน</h3><div id="monthlyHistory"></div></div>
-  </div>
-  <div class="section">
+  </section>
 
-    <h2>หลานยอดนิยม</h2>
-    <p class="details">จำนวนผู้เล่นที่มีคะแนนสะสมของหลานแต่ละตัว</p>
-
-    <div class="card" id="popularity"></div>
-
-  </div>
-
-
-  <div class="section">
-
-    <h2>รายชื่อผู้เล่นทั้งหมด</h2>
-
-    <input
-      id="search"
-      placeholder="ค้นหาชื่ออุนยาย น้องยาย แกรนนี่"
-    >
-
-    <br><br>
-
-    <div class="card" id="playerList"></div>
-
-  </div>
-
-
-  <div class="section">
-
-    <h2>ผู้เข้าชมล่าสุด</h2>
-
-    <div class="card" id="recent"></div>
-
-  </div>
-
-
-  <div class="section">
-    <h2>Team Battle</h2>
-    <p class="details">ทดลองเลือกทีมและสมาชิก โดยยังไม่กระทบคะแนนหรือข้อมูลผู้เล่นจริง</p>
-    <div class="card">
-      <div class="team-admin-nav">
-        <button type="button" id="teamStepTeams" class="active">1. เลือกทีม</button>
-        <button type="button" id="teamStepMembers">2. เลือกหลาน</button>
-        <button type="button" id="teamStepPreview">3. ทดลองเล่น</button>
-      </div>
-      <div id="teamStageTeams" class="team-preview-wrap">
-        <div class="team-cover-grid" id="teamCoverGrid"></div>
-      </div>
-      <div id="teamStageMembers" class="team-preview-wrap" hidden>
-        <div class="header">
-          <div><h3 id="teamMemberTitle">สมาชิกในทีม</h3><p class="team-muted">กดเลือกสมาชิกที่ต้องการเริ่มเล่น</p></div>
-          <button type="button" id="teamBackTeams">ย้อนกลับ</button>
-        </div>
-        <div class="team-members-grid" id="teamMembersGrid"></div>
-        <div class="team-joker">
-          <div class="team-joker-avatar" aria-hidden="true">JOKER</div>
-          <div style="flex:1">
-            <strong>ลูกคุณหนู · Joker</strong>
-            <div class="team-muted">เลือกให้เป็นตัวสนับสนุนของทีมนี้ได้</div>
-            <label><input type="checkbox" id="teamJokerToggle"> เพิ่มลูกคุณหนูเป็น Joker</label>
-          </div>
-        </div>
-        <div class="team-battle-note">
-          ตั้งวันเกิดของสมาชิกแต่ละคนได้ที่ช่องวันที่ ระบบตัวอย่างจะเรียงสมาชิกตามวันเกิดจากเก่าไปใหม่
-          หากยังไม่กรอกวันเกิด จะคงลำดับสมาชิกตามรายชื่อทีมที่กำหนดไว้ก่อน
-        </div>
-      </div>
-      <div id="teamStagePreview" class="team-preview-wrap" hidden>
-        <div class="header">
-          <div><h3>ตัวอย่างการหมุนสมาชิก</h3><p class="team-muted">จำลองภาพ tile 2, 4, 8, 16 และ 32</p></div>
-          <button type="button" id="teamBackMembers">ย้อนกลับ</button>
-        </div>
-        <div id="teamSelectionSummary" class="team-selection-summary"></div>
-        <div id="teamSampleBoard" class="team-sample-board"></div>
-        <div class="team-battle-note">
-          นี่เป็นหน้าทดลองในระบบแอดมินเท่านั้น ยังไม่เริ่มเกมจริงและยังไม่ส่งคะแนนเข้า Leaderboard
-        </div>
-      </div>
+  <!-- PLAYERS -->
+  <section class="admin-tab-panel" id="adminTabPlayers" hidden>
+    <div class="panel-heading">
+      <div><small>PLAYER MANAGEMENT</small><h2>ข้อมูลผู้เล่น</h2></div>
+      <p>ค้นหาและตรวจสอบสถานะผู้เล่น</p>
     </div>
-  </div>
 
-  <p style="text-align:center;color:#8498b2">
-    ออกแบบโดย ปังปุง
-  </p>
+    <section class="admin-content-card">
+      <div class="panel-heading compact"><div><h3>รายชื่อผู้เล่นทั้งหมด</h3><p class="details">ค้นหาจากชื่อที่ใช้ลงทะเบียน</p></div></div>
+      <input id="search" class="admin-search" placeholder="ค้นหาชื่อผู้เล่น..." autocomplete="off">
+      <div id="playerList"></div>
+    </section>
+
+    <section class="admin-content-card admin-recent-card">
+      <div class="panel-heading compact"><div><h3>ผู้เข้าชมล่าสุด</h3><p class="details">รายการกิจกรรมการเข้าชมล่าสุด</p></div></div>
+      <div id="recent"></div>
+    </section>
+  </section>
+
+  <footer class="admin-footer">My Little Grandkid 2048 · Admin</footer>
 
 </section>
 
@@ -515,6 +431,27 @@ function playerName(p) {
   ).trim() || "ผู้เข้าชมทั่วไป";
 }
 
+
+// ADMIN DASHBOARD NAVIGATION
+function adminShowTab(tabName){
+  const allowed=["overview","ranking","players"];
+  const active=allowed.includes(tabName)?tabName:"overview";
+  allowed.forEach(name=>{
+    const panel=$("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));
+    const button=document.querySelector(`[data-admin-tab="${name}"]`);
+    if(panel) panel.hidden=name!==active;
+    if(button){
+      button.classList.toggle("active",name===active);
+      button.setAttribute("aria-selected",String(name===active));
+    }
+  });
+  try{history.replaceState(null,"",`#${active}`);}catch{}
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-admin-tab]").forEach(button=>{
+  button.addEventListener("click",()=>adminShowTab(button.dataset.adminTab));
+});
+
 async function loadDashboard() {
 
   if (!adminPassword || loading || document.hidden) return;
@@ -555,6 +492,7 @@ async function loadDashboard() {
 
     $("loginPage").hidden = true;
     $("dashboard").hidden = false;
+    adminShowTab("overview");
 
     $("dashboardError").textContent = "";
     $("loginError").textContent = "";
@@ -883,105 +821,6 @@ $("search").addEventListener(
   renderPlayers
 );
 
-
-// ---------------- TEAM BATTLE ADMIN PREVIEW ----------------
-const teamBattleData = {"teams": [{"id": 1, "name": "ทีม 1", "cover": "images/Team/IMG_8071.jpeg", "members": ["LYKYOU", "PAODY", "REXXA", "MOMO"]}, {"id": 2, "name": "ทีม 2", "cover": "images/Team/IMG_8075.jpeg", "members": ["AVOCEAN", "PONPON", "ANY", "SMYLE"]}, {"id": 3, "name": "ทีม 3", "cover": "images/Team/IMG_8070.jpeg", "members": ["TOMAFOX", "NEONA", "MUVMUV", "BABII"]}, {"id": 4, "name": "ทีม 4", "cover": "images/Team/IMG_8074.jpeg", "members": ["POLCASAN", "SAMRUAY", "RENJIN", "NONG NOOONG"]}, {"id": 5, "name": "ทีม 5", "cover": "images/Team/IMG_8069.jpeg", "members": ["KING MAN", "LUNAR", "FLAREY", "WESLEY"]}, {"id": 6, "name": "ทีม 6", "cover": "images/Team/IMG_8073.jpeg", "members": ["JUMMO", "JEWEL", "CERI", "METAA"]}, {"id": 7, "name": "ทีม 7", "cover": "images/Team/IMG_8068.jpeg", "members": ["DOMIIA", "GUINZLY", "VIMMY", "MR. SATURNWORLD"]}, {"id": 8, "name": "ทีม 8", "cover": "images/Team/IMG_8072.jpeg", "members": ["PERMPOON", "JAIDEE", "NILKNHAKE", "YUZU MUMU"]}], "members": [{"name": "LYKYOU", "image": "images/Team/IMG_8077.jpeg"}, {"name": "PAODY", "image": "images/Team/IMG_8102.jpeg"}, {"name": "REXXA", "image": "images/Team/IMG_8081.jpeg"}, {"name": "MOMO", "image": "images/Team/IMG_8079.jpeg"}, {"name": "AVOCEAN", "image": "images/Team/IMG_8104.jpeg"}, {"name": "PONPON", "image": "images/Team/IMG_8084.jpeg"}, {"name": "ANY", "image": "images/Team/IMG_8106.jpeg"}, {"name": "SMYLE", "image": "images/Team/IMG_8100.jpeg"}, {"name": "TOMAFOX", "image": "images/Team/IMG_8088.jpeg"}, {"name": "NEONA", "image": "images/Team/IMG_8099.jpeg"}, {"name": "MUVMUV", "image": "images/Team/4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg"}, {"name": "BABII", "image": "images/Team/IMG_8091.jpeg"}, {"name": "POLCASAN", "image": "images/Team/IMG_8097.jpeg"}, {"name": "SAMRUAY", "image": "images/Team/IMG_8103.jpeg"}, {"name": "RENJIN", "image": "images/Team/IMG_8086.jpeg"}, {"name": "NONG NOOONG", "image": "images/Team/IMG_8076.jpeg"}, {"name": "KING MAN", "image": "images/Team/IMG_8092.jpeg"}, {"name": "LUNAR", "image": "images/Team/IMG_8098.jpeg"}, {"name": "FLAREY", "image": "images/Team/IMG_8085.jpeg"}, {"name": "WESLEY", "image": "images/Team/IMG_8095.jpeg"}, {"name": "JUMMO", "image": "images/Team/IMG_8094.jpeg"}, {"name": "JEWEL", "image": "images/Team/IMG_8082.jpeg"}, {"name": "CERI", "image": "images/Team/IMG_8093.jpeg"}, {"name": "METAA", "image": "images/Team/IMG_8080.jpeg"}, {"name": "DOMIIA", "image": "images/Team/IMG_8105.jpeg"}, {"name": "GUINZLY", "image": "images/Team/IMG_8078.jpeg"}, {"name": "VIMMY", "image": "images/Team/IMG_8083.jpeg"}, {"name": "MR. SATURNWORLD", "image": "images/Team/IMG_8089.jpeg"}, {"name": "PERMPOON", "image": "images/Team/IMG_8087.jpeg"}, {"name": "JAIDEE", "image": "images/Team/IMG_8101.jpeg"}, {"name": "NILKNHAKE", "image": "images/Team/IMG_8096.jpeg"}, {"name": "YUZU MUMU", "image": "images/Team/IMG_8090.jpeg"}]};
-let teamSelectedId = null;
-let teamSelectedMember = null;
-let teamBirthdayMap = {};
-let teamJokerEnabled = false;
-try { teamBirthdayMap = JSON.parse(localStorage.getItem("mlg_team_birthdays") || "{}"); } catch {}
-const teamById = id => teamBattleData.teams.find(t => t.id === id);
-function teamSetStage(stage){
-  ["Teams","Members","Preview"].forEach(s => {
-    $("teamStage"+s).hidden = s !== stage;
-    $("teamStep"+s).classList.toggle("active",s===stage);
-  });
-}
-function teamRenderCovers(){
-  $("teamCoverGrid").innerHTML = teamBattleData.teams.map(t => `
-    <button type="button" class="team-cover-card ${teamSelectedId===t.id?"selected":""}" data-team-id="${t.id}">
-      <img src="${t.cover}" alt="${escapeHTML(t.name)}" loading="lazy">
-      <strong>${escapeHTML(t.name)}</strong>
-      <small>สมาชิก 4 คน · Team ${t.id}</small>
-    </button>`).join("");
-  $("teamCoverGrid").querySelectorAll("[data-team-id]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      teamSelectedId=Number(btn.dataset.teamId);
-      teamSelectedMember=null;
-      teamJokerEnabled=false;
-      $("teamJokerToggle").checked=false;
-      teamRenderCovers();
-      teamRenderMembers();
-      teamSetStage("Members");
-    });
-  });
-}
-function teamOrderedMembers(){
-  const t=teamById(teamSelectedId);
-  if(!t) return [];
-  return t.members.map(name=>teamBattleData.members.find(m=>m.name===name)).filter(Boolean)
-    .sort((a,b)=>{
-      const da=teamBirthdayMap[a.name]||"", db=teamBirthdayMap[b.name]||"";
-      if(da && db) return da.localeCompare(db);
-      if(da) return -1;
-      if(db) return 1;
-      return t.members.indexOf(a.name)-t.members.indexOf(b.name);
-    });
-}
-function teamRenderMembers(){
-  const t=teamById(teamSelectedId);
-  if(!t) return;
-  $("teamMemberTitle").textContent=t.name+" · สมาชิก 4 คน";
-  $("teamMembersGrid").innerHTML=teamOrderedMembers().map((m,i)=>`
-    <div class="team-member-card ${teamSelectedMember===m.name?"selected":""}">
-      <img src="${m.image}" alt="${escapeHTML(m.name)}" loading="lazy">
-      <strong>${escapeHTML(m.name)}</strong>
-      <small>ลำดับหมุนเวียน ${i+1}</small>
-      <input class="team-birthday" type="date" aria-label="วันเกิด ${escapeHTML(m.name)}" data-birthday="${escapeHTML(m.name)}" value="${teamBirthdayMap[m.name]||""}">
-      <button type="button" style="width:100%;margin-top:7px;padding:9px" data-member="${escapeHTML(m.name)}">${teamSelectedMember===m.name?"เลือกแล้ว":"เลือกคนนี้"}</button>
-    </div>`).join("");
-  $("teamMembersGrid").querySelectorAll("[data-birthday]").forEach(input=>{
-    input.addEventListener("change",()=>{
-      teamBirthdayMap[input.dataset.birthday]=input.value;
-      localStorage.setItem("mlg_team_birthdays",JSON.stringify(teamBirthdayMap));
-      teamRenderMembers();
-    });
-  });
-  $("teamMembersGrid").querySelectorAll("[data-member]").forEach(btn=>{
-    btn.addEventListener("click",()=>{
-      teamSelectedMember=btn.dataset.member;
-      teamRenderMembers();
-    });
-  });
-}
-function teamRenderPreview(){
-  const t=teamById(teamSelectedId);
-  const ordered=teamOrderedMembers();
-  const chosen=ordered.find(m=>m.name===teamSelectedMember);
-  if(!t || !chosen) return;
-  const sequence=[chosen,...ordered.filter(m=>m.name!==chosen.name)];
-  $("teamSelectionSummary").innerHTML=`<strong>${escapeHTML(t.name)}</strong><br>สมาชิกเริ่มต้น: <strong>${escapeHTML(chosen.name)}</strong><br>ลำดับหมุนเวียน: ${sequence.map(m=>escapeHTML(m.name)).join(" → ")}<br>Joker: ${teamJokerEnabled?"ลูกคุณหนู":"ไม่ได้เปิดใช้"}`;
-  const values=[2,4,8,16,32];
-  $("teamSampleBoard").innerHTML=values.map((v,i)=>{
-    const m=sequence[i%sequence.length];
-    return `<div class="team-sample-tile"><img src="${m.image}" alt="${escapeHTML(m.name)}"><b>${v}</b><small>${escapeHTML(m.name)}</small></div>`;
-  }).join("");
-}
-$("teamStepTeams").addEventListener("click",()=>teamSetStage("Teams"));
-$("teamStepMembers").addEventListener("click",()=>{
-  if(!teamSelectedId){alert("เลือกทีมก่อนนะ");return;}
-  teamRenderMembers();teamSetStage("Members");
-});
-$("teamStepPreview").addEventListener("click",()=>{
-  if(!teamSelectedId || !teamSelectedMember){alert("เลือกทีมและสมาชิกก่อนนะ");return;}
-  teamJokerEnabled=$("teamJokerToggle").checked;
-  teamRenderPreview();teamSetStage("Preview");
-});
-$("teamBackTeams").addEventListener("click",()=>teamSetStage("Teams"));
-$("teamBackMembers").addEventListener("click",()=>{teamRenderMembers();teamSetStage("Members");});
-$("teamJokerToggle").addEventListener("change",e=>teamJokerEnabled=e.target.checked);
-teamRenderCovers();
 
 </script>
 
