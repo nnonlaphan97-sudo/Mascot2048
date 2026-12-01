@@ -8595,21 +8595,8 @@ async function recoverLegacyBackupIfAvailable(options={}){
    const candidates=legacyFindBackupCandidates();
 
    if(!candidates.length){
-     if(!legacyRecoveryScanDone && !options.silent){
-       const soloCount=(save.records||[]).filter(r=>
-         r?.playerId===save.playerId && legacyValidSoloScore(r.mascotId,Number(r.score))
-       ).length;
-       const room=legacyReadRoomState();
-       const roomCount=Object.values(room.teamMascotScores||{}).reduce(
-         (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
-       );
-       alert(
-         'ยังไม่พบไฟล์สำรองคะแนนจากโปรไฟล์เก่าในเบราว์เซอร์นี้\n\n'+
-         `คะแนนในโปรไฟล์ปัจจุบัน: ${soloCount} รายการ\n`+
-         `คะแนนห้องในเครื่อง: ${roomCount} รายการ\n\n`+
-         'หากคะแนนเดิมอยู่ในเบราว์เซอร์หรืออุปกรณ์อื่น ต้องเปิดเว็บไซต์จากอุปกรณ์นั้นเพื่อกู้คะแนน'
-       );
-     }
+     // No legacy local backup exists in this browser.
+     // Keep the recovery scan quiet; do not interrupt gameplay with an alert.
      legacyRecoveryScanDone=true;
      return {found:false,complete:false,reason:'no_backup'};
    }
