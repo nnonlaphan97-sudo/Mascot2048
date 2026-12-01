@@ -2611,6 +2611,16 @@ html[data-mode="dark"] #teamPage .tb-report-congrats{background:#4a4132;color:#f
 @media(prefers-reduced-motion:reduce){#teamPage #tbGameScreen #tbBoard .tb-piece{transition:none!important}}
 </style>
 
+
+<style id="room-album-extra-images">
+.collection-item.collection-extra .collection-number{font-size:12px;letter-spacing:.35px;color:#6e86a0;font-weight:850}
+.collection-item.collection-extra .photo{position:relative;overflow:hidden}
+.collection-item.collection-extra .photo img{object-fit:cover}
+.collection-item.collection-extra:not(.locked){background:linear-gradient(145deg,#f7fbff,#fff);outline:1px solid #dce8f3}
+html[data-mode="dark"] .collection-item.collection-extra:not(.locked){background:#303a48;outline-color:#526276}
+html[data-mode="dark"] .collection-item.collection-extra .collection-number{color:#d5e2f0}
+</style>
+
 </head>
 
 <body>
@@ -7689,11 +7699,14 @@ function renderCollection() {
 
   );
 
-  const count = LEVELS.filter(
-
-    value => unlocked.has(value)
-
-  ).length;
+  const extraPhotos = typeof window.getRoomAlbumPhotos === "function"
+    ? window.getRoomAlbumPhotos(collectionFilter)
+    : [];
+  const albumItems = [
+    ...LEVELS.map(value => ({kind:"level",value,label:String(value),unlockAt:value})),
+    ...extraPhotos.map(photo => ({kind:"extra",...photo}))
+  ];
+  const count = albumItems.filter(item => unlocked.has(item.unlockAt)).length;
 
   $("collectionSummary").innerHTML = `
 
@@ -7702,7 +7715,7 @@ function renderCollection() {
 
       ${t("collected")}
 
-      ${count} / ${LEVELS.length}
+      ${count} / ${albumItems.length}
 
       ${t("photos")}
 
@@ -7711,61 +7724,32 @@ function renderCollection() {
     <div class="collection-progress">
 
       <div style="width:${
-        count / LEVELS.length * 100
+        count / albumItems.length * 100
       }%"></div>
 
     </div>
 
   `;
 
-  $("collectionGrid").innerHTML =
-
-    LEVELS.map(value => {
-
-      const isUnlocked = unlocked.has(value);
-
-      return `
-
-        <div class="collection-item
-          ${isUnlocked ? "" : "locked"}">
-
-          ${isUnlocked
-
-            ? photoHTML(collectionFilter,value)
-
-            : `<div class="photo"
-                 style="background:#dce5ef">
-
-                 <svg viewBox="0 0 24 24"
-                   width="28" height="28"
-                   fill="none"
-                   stroke="#7894b2"
-                   stroke-width="2">
-
-                   <rect x="5" y="10"
-                     width="14" height="11"
-                     rx="3"/>
-
-                   <path d="M8 10V6
-                     A4 4 0 0 1 16 6V10"/>
-
-                 </svg>
-
-               </div>`
-
-          }
-
-          <div class="collection-number">
-
-            ${value}
-
-          </div>
-
-        </div>
-
-      `;
-
-    }).join("");
+  $("collectionGrid").innerHTML = albumItems.map(item => {
+    const isUnlocked = unlocked.has(item.unlockAt);
+    const photoMarkup = item.kind === "level"
+      ? photoHTML(collectionFilter,item.value)
+      : `<div class="photo" style="--photo-color:${masotColor(getMascot(collectionFilter))}">
+           <div class="photo-fallback"><span style="font-size:18px">${item.label}</span></div>
+           <img src="${escapeHTML(item.src)}" alt="${escapeHTML(mascotName(getMascot(collectionFilter))+' '+item.label)}" loading="lazy" decoding="async" draggable="false" onerror="handleImageError(this)">
+         </div>`;
+    const lockedMarkup = `<div class="photo" style="background:#dce5ef">
+      <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#7894b2" stroke-width="2">
+        <rect x="5" y="10" width="14" height="11" rx="3"/>
+        <path d="M8 10V6 A4 4 0 0 1 16 6V10"/>
+      </svg>
+    </div>`;
+    return `<div class="collection-item ${isUnlocked ? "" : "locked"} ${item.kind==='extra'?'collection-extra':''}">
+      ${isUnlocked ? photoMarkup : lockedMarkup}
+      <div class="collection-number">${escapeHTML(item.label)}</div>
+    </div>`;
+  }).join("");
 
 }
 
@@ -8499,16 +8483,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 }
 </style>
 
-<div id="tbAccessGate" class="tb-gate" role="dialog" aria-modal="true" aria-labelledby="tbGateTitle">
-  <div class="tb-gate-card">
-    <div class="tb-gate-mark"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="10" y="21" width="28" height="21" rx="5"/><path d="M16 21v-7a8 8 0 0 1 16 0v7"/><circle cx="24" cy="30" r="2.5"/><path d="M24 33v4"/></svg></div>
-    <div id="tbGateTitle" class="tb-gate-title">ROOM BATTLE</div>
-    <div class="tb-gate-copy">กรอกรหัสผ่านเพื่อเข้าสู่โหมดการแข่งขัน</div>
-    <input id="tbGateInput" class="tb-gate-input" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="5" aria-label="รหัสผ่าน 5 หลัก">
-    <div id="tbGateError" class="tb-gate-error" role="alert"></div>
-    <div class="tb-gate-actions"><button type="button" class="tb-gate-cancel" onclick="TeamBattle.closeGate()">ยกเลิก</button><button type="button" class="tb-gate-submit" onclick="TeamBattle.checkCode()">ยืนยัน</button></div>
-  </div>
-</div>
 <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
 
 
@@ -8518,7 +8492,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 ===================================================== */
 (function(){
   'use strict';
-  const TEAM_BATTLE_ACCESS_CODE = '89567';
   const TB_CFG = {"mascots":{"lykyou":{"id":"lykyou","name":"ไลค์ยู","en":"LYKYOU","birthday":"12 September 2024","images":{"2":"IMG_6871.jpeg","4":"IMG_6872.jpeg","8":"IMG_6869.jpeg","16":"IMG_6865.jpeg","32":"IMG_6862.jpeg","64":"IMG_6867.jpeg","128":"IMG_6866.jpeg","256":"IMG_6863.jpeg","512":"IMG_6868.jpeg","1024":"IMG_6864.jpeg","2048":"IMG_6870.jpeg","profile":"IMG_6860.jpeg","student":"IMG_6861.jpeg","cover":"IMG_6873.jpeg"},"color":"#94CEE8"},"paody":{"id":"paody","name":"เปาดี้","en":"PAODY","birthday":"15 September 2024","images":{"2":"IMG_6908.jpeg","4":"IMG_6906.jpeg","8":"IMG_6895.jpeg","16":"IMG_6898.jpeg","32":"IMG_6901.jpeg","64":"IMG_6896.jpeg","128":"IMG_6903.jpeg","256":"IMG_6907.jpeg","512":"IMG_6905.jpeg","1024":"IMG_6904.jpeg","2048":"IMG_6902.jpeg","profile":"IMG_6899.jpeg","student":"IMG_6897.jpeg","cover":"IMG_6900.jpeg"},"color":"#E85B60"},"rexxa":{"id":"rexxa","name":"เร็กซ่า","en":"REXXA","birthday":"6 April 2026","images":{"2":"IMG_7371.jpeg","4":"IMG_7364.jpeg","8":"IMG_7370.jpeg","16":"IMG_7369.jpeg","32":"IMG_7365.jpeg","64":"IMG_7362.jpeg","128":"IMG_7361.jpeg","256":"IMG_7368.jpeg","512":"IMG_7367.jpeg","1024":"IMG_7366.jpeg","2048":"IMG_7360.jpeg","profile":"IMG_7358.jpeg","student":"IMG_7363.jpeg","cover":"IMG_7359.jpeg"},"color":"#69432E"},"momo":{"id":"momo","name":"โมโม่","en":"MOMO","birthday":"30 May 2025","images":{"2":"IMG_7259.jpeg","4":"IMG_7257.jpeg","8":"IMG_7252.jpeg","16":"IMG_7256.jpeg","32":"IMG_7255.jpeg","64":"IMG_7251.jpeg","128":"IMG_7254.jpeg","256":"IMG_7258.jpeg","512":"IMG_7248.jpeg","1024":"IMG_7249.jpeg","2048":"IMG_7250.jpeg","profile":"IMG_7246.jpeg","student":"IMG_7253.jpeg","cover":"IMG_7247.jpeg"},"color":"#443C87"},"avocean":{"id":"avocean","name":"อะโวเชี่ยน","en":"Avocean","birthday":"22 February 2024","images":{"2":"IMG_6624.jpeg","4":"IMG_6623.jpeg","8":"IMG_6619.jpeg","16":"IMG_6618.jpeg","32":"IMG_6622.jpeg","64":"IMG_6646.jpeg","128":"IMG_6648.jpeg","256":"IMG_6649.jpeg","512":"IMG_6621.jpeg","1024":"IMG_6625.jpeg","2048":"IMG_6620.jpeg","profile":"IMG_6616.jpeg","student":"IMG_6647.jpeg","cover":"IMG_6617.jpeg"},"color":"#A8CD8B"},"ponpon":{"id":"ponpon","name":"ป้อนป้อน","en":"PONPON","birthday":"10 June 2026","images":{"2":"IMG_7483.jpeg","4":"IMG_7487.jpeg","8":"IMG_7480.jpeg","16":"IMG_7481.jpeg","32":"IMG_7486.jpeg","64":"IMG_7479.jpeg","128":"IMG_7482.jpeg","256":"IMG_7484.jpeg","512":"IMG_7475.jpeg","1024":"IMG_7477.jpeg","2048":"IMG_7476.jpeg","profile":"IMG_7488.jpeg","student":"IMG_7478.jpeg","cover":"IMG_7485.jpeg"},"color":"#A65D2C"},"any":{"id":"any","name":"เอนี่","en":"ANY","birthday":"14 March 2025","images":{"2":"S__38846528_0.jpg","4":"S__38846527_0.jpg","8":"S__38846537_0.jpg","16":"S__38846538_0.jpg","32":"S__38846539_0.jpg","64":"S__38846532_0.jpg","128":"S__38846530_0.jpg","256":"S__38846534_0.jpg","512":"S__38846533_0.jpg","1024":"S__38846529_0.jpg","2048":"S__38846531_0.jpg","profile":"S__38846525_0.jpg","student":"S__38846536_0.jpg","cover":"S__38846526_0.jpg"},"color":"#F6AD72"},"smyle":{"id":"smyle","name":"สไมล์","en":"SMYLE","birthday":"3 February 2025","images":{"2":"IMG_7062.jpeg","4":"IMG_7058.jpeg","8":"IMG_7052.jpeg","16":"IMG_7054.jpeg","32":"IMG_7061.jpeg","64":"IMG_7059.jpeg","128":"IMG_7056.jpeg","256":"IMG_7053.jpeg","512":"IMG_7060.jpeg","1024":"IMG_7051.jpeg","2048":"IMG_7055.jpeg","profile":"IMG_7049.jpeg","student":"IMG_7057.jpeg","cover":"IMG_7050.jpeg"},"color":"#92C9EF"},"tomafox":{"id":"tomafox","name":"โทมะฟ้อก","en":"Tomafox","birthday":"17 August 2023","images":{"2":"IMG_6581.jpeg","4":"IMG_6585.jpeg","8":"IMG_6586.jpeg","16":"IMG_6584.jpeg","32":"IMG_6582.jpeg","64":"IMG_6591.jpeg","128":"IMG_6583.jpeg","256":"IMG_6590.jpeg","512":"IMG_6588.jpeg","1024":"IMG_6580.jpeg","2048":"IMG_6587.jpeg","profile":"IMG_6578.jpeg","student":"IMG_6589.jpeg","cover":"IMG_6579.jpeg"},"color":"#E84C42"},"neona":{"id":"neona","name":"นีออนน่า","en":"NEONA","birthday":"3 February 2025","images":{"2":"IMG_7025.jpeg","4":"IMG_7027.jpeg","8":"IMG_7017.jpeg","16":"IMG_7020.jpeg","32":"IMG_7022.jpeg","64":"IMG_7024.jpeg","128":"IMG_7026.jpeg","256":"IMG_7021.jpeg","512":"IMG_7018.jpeg","1024":"IMG_7014.jpeg","2048":"IMG_7019.jpeg","profile":"IMG_7015.jpeg","student":"IMG_7023.jpeg","cover":"IMG_7016.jpeg"},"color":"#F18EB8"},"muvmuv":{"id":"muvmuv","name":"เมิฟเมิฟ","en":"Muv Muv","birthday":"24 May 2024","images":{"2":"IMG_6828.jpeg","4":"IMG_6836.jpeg","8":"IMG_6838.jpeg","16":"IMG_6835.jpeg","32":"IMG_6831.jpeg","64":"IMG_6827.jpeg","128":"IMG_6830.jpeg","256":"IMG_6832.jpeg","512":"IMG_6834.jpeg","1024":"C1F24EBD-08AE-41D4-B854-C218F961E752.jpeg","2048":"IMG_6829.jpeg","profile":"IMG_6825.jpeg","student":"IMG_6837.jpeg","cover":"IMG_6826.jpeg"},"color":"#F3B4CB"},"babii":{"id":"babii","name":"เบบี๋","en":"Babii","birthday":"28 February 2024","images":{"2":"IMG_6681.jpeg","4":"IMG_6680.jpeg","8":"IMG_6679.jpeg","16":"IMG_6670.jpeg","32":"IMG_6673.jpeg","64":"IMG_6668.jpeg","128":"IMG_6672.jpeg","256":"IMG_6677.jpeg","512":"IMG_6676.jpeg","1024":"IMG_6678.jpeg","2048":"IMG_6671.jpeg","profile":"IMG_6674.jpeg","student":"IMG_6669.jpeg","cover":"IMG_6675.jpeg"},"color":"#91CB65"},"polcasan":{"id":"polcasan","name":"โพก้าซัง","en":"Polcasan","birthday":"06 March 2024","images":{"2":"IMG_6310.jpeg","4":"IMG_6309.jpeg","8":"IMG_6311.jpeg","16":"IMG_6313.jpeg","32":"IMG_6317.jpeg","64":"IMG_6319.jpeg","128":"IMG_6322.jpeg","256":"IMG_6320.jpeg","512":"IMG_6324.jpeg","1024":"IMG_6321.jpeg","2048":"IMG_6323.jpeg","cover":"IMG_6308.jpeg","profile":"07C074C9-5D0F-40F8-8200-B285C5A7CA1E.jpeg","student":"IMG_6316.jpeg"},"color":"#a9d5f4"},"samruay":{"id":"samruay","name":"สำรวย","en":"Samruay","birthday":"27 March 2024","images":{"2":"IMG_6755.jpeg","4":"IMG_6756.jpeg","8":"IMG_6751.jpeg","16":"IMG_6747.jpeg","32":"IMG_6746.jpeg","64":"IMG_6750.jpeg","128":"IMG_6754.jpeg","256":"IMG_6757.jpeg","512":"IMG_6752.jpeg","1024":"IMG_6753.jpeg","2048":"IMG_6749.jpeg","profile":"IMG_6744.jpeg","student":"IMG_6748.jpeg","cover":"IMG_6745.jpeg"},"color":"#E7BD60"},"renjin":{"id":"renjin","name":"เร็นจิน","en":"RENJIN","birthday":"9 September 2026","images":{"2":"IMG_7552.jpeg","4":"IMG_7560.jpeg","8":"IMG_7551.jpeg","16":"IMG_7558.jpeg","32":"IMG_7554.jpeg","64":"IMG_7561.jpeg","128":"IMG_7562.jpeg","256":"IMG_7557.jpeg","512":"IMG_7556.jpeg","1024":"IMG_7559.jpeg","2048":"IMG_7553.jpeg","profile":"IMG_7550.jpeg","student":"IMG_7555.jpeg","cover":"IMG_7549.jpeg"},"color":"#303D78"},"nongnooong":{"id":"nongnooong","name":"น้องนุ่ง","en":"Nong Nooong","birthday":"27 September 2024","images":{"2":"A2B10DE6-91E6-4F29-A126-76785E1C64FD.jpeg","4":"@r07qxo  - R⤓Download.jpeg","8":"38D3C542-0FED-40B2-A8CE-4C7F7CE191AD.jpeg","16":"0DE6E1C1-4681-4F92-8250-1C9A0647659C.jpeg","32":"2620E19D-7D86-4CC5-AFC6-66C7D415F83A.jpeg","64":"3603CED4-94FB-4DA8-AE0E-D0BA491930FB.jpeg","128":"383539A7-B16E-4EF4-9794-056625AD9CC3.jpeg","256":"C3D3E22D-7934-4E9D-B3C9-4869D7D41A7E.jpeg","512":"0940C9FD-A5C1-48D7-B00D-6EB28465D879.jpeg","1024":"351C0DF5-4614-49B5-959E-3E579F70D9F7.jpeg","2048":"5925AC8C-E29A-4FD3-9AE6-0715C327C023.jpeg","cover":"IMG_6370.jpeg","profile":"8E76EA06-B457-4335-8E43-E1ABA82B7A88.jpeg","student":"7412DC28-9952-438D-A646-7C460E9AC0E6.jpeg"},"color":"#efa96d"},"kingman":{"id":"kingman","name":"คิงแมน","en":"King Man","birthday":"1 May 2024","images":{"2":"IMG_6780.jpeg","4":"IMG_6781.jpeg","8":"IMG_6784.jpeg","16":"IMG_6787.jpeg","32":"IMG_6789.jpeg","64":"IMG_6788.jpeg","128":"IMG_6790.jpeg","256":"IMG_6791.jpeg","512":"IMG_6785.jpeg","1024":"IMG_6786.jpeg","2048":"IMG_6782.jpeg","profile":"IMG_6778.jpeg","student":"IMG_6783.jpeg","cover":"IMG_6779.jpeg"},"color":"#A3BD77"},"lunar":{"id":"lunar","name":"ลูน่า","en":"LUNAR","birthday":"7 December 2024","images":{"2":"IMG_6937.jpeg","4":"IMG_6947.jpeg","8":"IMG_6945.jpeg","16":"IMG_6946.jpeg","32":"IMG_6944.jpeg","64":"IMG_6943.jpeg","128":"IMG_6941.jpeg","256":"IMG_6942.jpeg","512":"IMG_6939.jpeg","1024":"IMG_6940.jpeg","2048":"IMG_6938.jpeg","profile":"IMG_6935.jpeg","student":"IMG_6948.jpeg","cover":"IMG_6936.jpeg"},"color":"#A6C9EF"},"flarey":{"id":"flarey","name":"แฟลรี่","en":"FLAERY","birthday":"18 June 2026","images":{"2":"IMG_7517.jpeg","4":"IMG_7519.jpeg","8":"IMG_7508.jpeg","16":"IMG_7511.jpeg","32":"IMG_7521.jpeg","64":"IMG_7510.jpeg","128":"IMG_7512.jpeg","256":"IMG_7518.jpeg","512":"IMG_7516.jpeg","1024":"IMG_7513.jpeg","2048":"IMG_7522.jpeg","profile":"IMG_7509.jpeg","student":"38E81542-6659-4EBE-9FA6-59B17744C042.jpeg","cover":"IMG_7514.jpeg"},"color":"#24232E"},"wesley":{"id":"wesley","name":"เวสลีย์","en":"WESLEY","birthday":"17 February 2025","images":{"2":"S__38846506_0.jpg","4":"S__38846501_0.jpg","8":"S__38846505_0.jpg","16":"S__38846502_0.jpg","32":"S__38846500_0.jpg","64":"S__38846495_0.jpg","128":"S__38846503.jpg","256":"S__38846507_0.jpg","512":"S__38846497_0.jpg","1024":"S__38846499_0.jpg","2048":"S__38846498_0.jpg","profile":"S__38846493_0.jpg","student":"S__38846496_0.jpg","cover":"S__38846494_0.jpg"},"color":"#648EC1"},"jummo":{"id":"jummo","name":"จัมโม่","en":"JUMMO","birthday":"16 March 2025","images":{"2":"IMG_7181.jpeg","4":"IMG_7177.jpeg","8":"IMG_7170.jpeg","16":"IMG_7175.jpeg","32":"IMG_7179.jpeg","64":"IMG_7182.jpeg","128":"IMG_7174.jpeg","256":"IMG_7172.jpeg","512":"IMG_7178.jpeg","1024":"IMG_7180.jpeg","2048":"IMG_7171.jpeg","4096":"IMG_7173.jpeg","profile":"IMG_7169.jpeg","student":"IMG_7176.jpeg","cover":"IMG_7168.jpeg"},"color":"#294A91"},"jewel":{"id":"jewel","name":"เจเวล","en":"JEWEL","birthday":"25 May 2026","images":{"2":"IMG_7439.jpeg","4":"IMG_7440.jpeg","8":"IMG_7441.jpeg","16":"IMG_7447.jpeg","32":"IMG_7452.jpeg","64":"IMG_7448.jpeg","128":"IMG_7444.jpeg","256":"IMG_7449.jpeg","512":"IMG_7442.jpeg","1024":"IMG_7450.jpeg","2048":"IMG_7443.jpeg","profile":"IMG_7455.jpeg","student":"IMG_7445.jpeg","cover":"IMG_7451.jpeg"},"color":"#D71930"},"ceri":{"id":"ceri","name":"เซรี่","en":"CERI","birthday":"27 June 2025","images":{"2":"IMG_7287.jpeg","4":"IMG_7293.jpeg","8":"IMG_7291.jpeg","16":"IMG_7290.jpeg","32":"IMG_7292.jpeg","64":"IMG_7295.jpeg","128":"IMG_7294.jpeg","256":"IMG_7288.jpeg","512":"IMG_7289.jpeg","1024":"IMG_7300.jpeg","2048":"IMG_7285.jpeg","profile":"IMG_7282.jpeg","student":"IMG_7296.jpeg","cover":"IMG_7283.jpeg"},"color":"#9251A0"},"metaa":{"id":"metaa","name":"เมต้า","en":"METAA","birthday":"4 March 2025","images":{"2":"S__38846521_0.jpg","4":"S__38846514_0.jpg","8":"S__38846515_0.jpg","16":"S__38846522_0.jpg","32":"S__38846513_0.jpg","64":"S__38846517_0.jpg","128":"S__38846516_0.jpg","256":"S__38846523_0.jpg","512":"S__38846520_0.jpg","1024":"S__38846512_0.jpg","2048":"S__38846511_0.jpg","profile":"S__38846509_0.jpg","student":"S__38846518_0.jpg","cover":"S__38846510_0.jpg"},"color":"#98DFCB"},"domaii":{"id":"domaii","name":"โดเมี่ย","en":"DOMIIA","birthday":"12 January 2025","images":{"2":"IMG_6976.jpeg","4":"IMG_6985.jpeg","8":"IMG_6979.jpeg","16":"IMG_6977.jpeg","32":"IMG_6978.jpeg","64":"IMG_6980.jpeg","128":"IMG_6984.jpeg","256":"IMG_6986.jpeg","512":"IMG_6982.jpeg","1024":"IMG_6983.jpeg","2048":"IMG_6981.jpeg","profile":"IMG_6975.jpeg","cover":"IMG_6987.jpeg","student":"IMG_6988.jpeg"},"color":"#D93640"},"guinzly":{"id":"guinzly","name":"กวินซ์ลี่","en":"GUINZLY","birthday":"21 May 2025","images":{"2":"IMG_7214.jpeg","4":"IMG_7225.jpeg","8":"IMG_7217.jpeg","16":"IMG_7216.jpeg","32":"IMG_7218.jpeg","64":"IMG_7221.jpeg","128":"IMG_7223.jpeg","256":"IMG_7222.jpeg","512":"IMG_7219.jpeg","1024":"IMG_7215.jpeg","2048":"IMG_7220.jpeg","profile":"IMG_7213.jpeg","student":"IMG_7224.jpeg","cover":"IMG_7212.jpeg"},"color":"#A67C58"},"vimmy":{"id":"vimmy","name":"วิมมี่","en":"VIMMY","birthday":"18 May 2026","images":{"2":"IMG_7400.jpeg","4":"IMG_7406.jpeg","8":"IMG_7401.jpeg","16":"IMG_7399.jpeg","32":"IMG_7407.jpeg","64":"IMG_7409.jpeg","128":"IMG_7405.jpeg","256":"IMG_7408.jpeg","512":"IMG_7404.jpeg","1024":"IMG_7403.jpeg","2048":"IMG_7402.jpeg","profile":"IMG_7396.jpeg","student":"IMG_7398.jpeg","cover":"IMG_7397.jpeg"},"color":"#896B55"},"mrsaturnworld":{"id":"mrsaturnworld","name":"มิสเตอร์แซรทรัลเวิร์ด","en":"MR. SATURNWORLD","birthday":"14 August 2023","images":{"2":"IMG_6394.jpeg","4":"IMG_6400.jpeg","8":"IMG_6397.jpeg","16":"IMG_6398.jpeg","32":"IMG_6392.jpeg","64":"IMG_6399.jpeg","128":"IMG_6396.jpeg","256":"IMG_6406.jpeg","512":"IMG_6402.jpeg","1024":"IMG_6403.jpeg","2048":"IMG_6404.jpeg","cover":"IMG_6401.jpeg","profile":"IMG_6405.jpeg","student":"IMG_6395.jpeg"},"color":"#B5E0EE"},"permpoon":{"id":"permpoon","name":"เพิ่มพูน","en":"Permpoon","birthday":"15 August 2023","images":{"2":"IMG_6466.jpeg","4":"IMG_6468.jpeg","8":"IMG_6467.jpeg","16":"IMG_6463.jpeg","32":"IMG_6459.jpeg","64":"IMG_6470.jpeg","128":"IMG_6458.jpeg","256":"IMG_6465.jpeg","512":"IMG_6471.jpeg","1024":"IMG_6461.jpeg","2048":"E71BA51F-42E7-42EF-B334-3F2C0FE41EBF.jpeg","cover":"IMG_6456.jpeg","student":"IMG_6462.jpeg","profile":"63517158-92D0-44A9-8B18-A6231AC2F71B.jpeg"},"color":"#83D5D3"},"jaidee":{"id":"jaidee","name":"ใจดี","en":"Jaidee","birthday":"17 August 2023","images":{"2":"IMG_6550.jpeg","4":"IMG_6549.jpeg","8":"IMG_6546.jpeg","16":"IMG_6541.jpeg","32":"IMG_6540.jpeg","64":"IMG_6539.jpeg","128":"IMG_6542.jpeg","256":"IMG_6552.jpeg","512":"IMG_6544.jpeg","1024":"IMG_6543.jpeg","2048":"IMG_6548.jpeg","profile":"IMG_6551.jpeg","student":"IMG_6547.jpeg","cover":"IMG_6545.jpeg"},"color":"#F8D34F"},"nilknhake":{"id":"nilknhake","name":"นิ้ลเน็ค","en":"NILKNHAKE","birthday":"28 June 2025","images":{"2":"IMG_7325.jpeg","4":"IMG_7332.jpeg","8":"IMG_7333.jpeg","16":"IMG_7334.jpeg","32":"IMG_7335.jpeg","64":"IMG_7336.jpeg","128":"IMG_7337.jpeg","256":"IMG_7338.jpeg","512":"IMG_7326.jpeg","1024":"IMG_7327.jpeg","2048":"IMG_7328.jpeg","profile":"IMG_7330.jpeg","student":"IMG_7331.jpeg","cover":"IMG_7329.jpeg"},"color":"#24294F"},"yuzumumu":{"id":"yuzumumu","name":"ยูซุมุมุ","en":"Yuzu Mumu","birthday":"16 August 2023","images":{"2":"IMG_6504.jpeg","4":"IMG_6501.jpeg","8":"IMG_6507.jpeg","16":"IMG_6500.jpeg","32":"IMG_6494.jpeg","64":"IMG_6496.jpeg","128":"IMG_6497.jpeg","256":"IMG_6498.jpeg","512":"IMG_6505.jpeg","1024":"IMG_6503.jpeg","2048":"IMG_6495.jpeg","profile":"IMG_6506.jpeg","cover":"IMG_6499.jpeg","student":"IMG_6502.jpeg"},"color":"#F49A43"}},"teams":[{"id":"team1","name":"ห้อง 1","members":["lykyou","paody","rexxa","momo"]},{"id":"team2","name":"ห้อง 2","members":["avocean","ponpon","any","smyle"]},{"id":"team3","name":"ห้อง 3","members":["tomafox","neona","muvmuv","babii"]},{"id":"team4","name":"ห้อง 4","members":["polcasan","samruay","renjin","nongnooong"]},{"id":"team5","name":"ห้อง 5","members":["kingman","lunar","flarey","wesley"]},{"id":"team6","name":"ห้อง 6","members":["jummo","jewel","ceri","metaa"]},{"id":"team7","name":"ห้อง 7","members":["domaii","guinzly","vimmy","mrsaturnworld"]},{"id":"team8","name":"ห้อง 8","members":["permpoon","jaidee","nilknhake","yuzumumu"]}],"teamCovers":{"team1":"images/Team/IMG_8071.jpeg","team2":"images/Team/IMG_8075.jpeg","team3":"images/Team/IMG_8070.jpeg","team4":"images/Team/IMG_8074.jpeg","team5":"images/Team/IMG_8069.jpeg","team6":"images/Team/IMG_8073.jpeg","team7":"images/Team/IMG_8068.jpeg","team8":"images/Team/IMG_8072.jpeg"},"gameCovers":{"team1":"images/Team/8D5CB043-6BD2-45D5-85EC-53CA172F09B3.jpeg","team2":"images/Team/2971E214-F026-4E25-BD81-9B8D681A200E.jpeg","team3":"images/Team/DF562A43-610E-4907-9781-976DBF79E6E1.jpeg","team4":"images/Team/228BDEAB-730A-4975-8968-11CE5FA1FD41.jpeg","team5":"images/Team/795C086A-82A0-459F-ACD3-96F70F3A6B64.jpeg","team6":"images/Team/F7CD62AD-5747-436D-BA08-5193310E80AD.jpeg","team7":"images/Team/3E52FA1B-01AE-4411-9DBE-9719B8532B38.jpeg","team8":"images/Team/D889D782-376E-4354-9395-769675A14F07.jpeg"},"portraits":{"muvmuv":"images/Team/4CA03E76-F8C8-4F1C-A115-F44868301B44.jpeg","nongnooong":"images/Team/IMG_8076.jpeg","lykyou":"images/Team/IMG_8077.jpeg","guinzly":"images/Team/IMG_8078.jpeg","momo":"images/Team/IMG_8079.jpeg","metaa":"images/Team/IMG_8080.jpeg","rexxa":"images/Team/IMG_8081.jpeg","jewel":"images/Team/IMG_8082.jpeg","vimmy":"images/Team/IMG_8083.jpeg","ponpon":"images/Team/IMG_8084.jpeg","flarey":"images/Team/IMG_8085.jpeg","renjin":"images/Team/IMG_8086.jpeg","permpoon":"images/Team/IMG_8087.jpeg","tomafox":"images/Team/CCB0214B-83D9-4B12-B7B0-8FD447A8C3FA.jpeg","mrsaturnworld":"images/Team/1470CEED-8376-4FBC-A29E-946273D2FB3A.jpeg","yuzumumu":"images/Team/95C88678-397F-4E08-83E7-060278A582A9.jpeg","babii":"images/Team/IMG_8091.jpeg","kingman":"images/Team/IMG_8092.jpeg","ceri":"images/Team/IMG_8093.jpeg","jummo":"images/Team/IMG_8094.jpeg","wesley":"images/Team/IMG_8095.jpeg","nilknhake":"images/Team/IMG_8096.jpeg","polcasan":"images/Team/IMG_8097.jpeg","lunar":"images/Team/IMG_8098.jpeg","neona":"images/Team/IMG_8099.jpeg","smyle":"images/Team/IMG_8100.jpeg","jaidee":"images/Team/IMG_8101.jpeg","paody":"images/Team/IMG_8102.jpeg","samruay":"images/Team/IMG_8103.jpeg","avocean":"images/Team/IMG_8104.jpeg","domaii":"images/Team/IMG_8105.jpeg","any":"images/Team/IMG_8106.jpeg"},"newLevels":{"polcasan":["images/Team/IMG_8463.jpeg","images/Team/IMG_8461.jpeg","images/Team/IMG_8462.jpeg"],"renjin":["images/Team/IMG_8465.jpeg","images/Team/IMG_8467.jpeg","images/Team/IMG_8466.jpeg"],"flarey":["images/Team/IMG_8468.jpeg","images/Team/IMG_8470.jpeg","images/Team/IMG_8469.jpeg"],"ponpon":["images/Team/IMG_8471.jpeg","images/Team/IMG_8472.jpeg","images/Team/IMG_8473.jpeg"],"vimmy":["images/Team/IMG_8475.jpeg","images/Team/IMG_8476.jpeg","images/Team/IMG_8474.jpeg"],"jewel":["images/Team/IMG_8477.jpeg","images/Team/IMG_8478.jpeg","images/Team/IMG_8479.jpeg"],"rexxa":["images/Team/IMG_8480.jpeg","images/Team/IMG_8481.jpeg","images/Team/8EC90CB4-CCCE-4BD5-9443-36755BBE1630.jpeg"],"lykyou":["images/Team/IMG_8483.jpeg","images/Team/IMG_8484.jpeg","images/Team/IMG_8482.jpeg"],"metaa":["images/Team/IMG_8485.jpeg","images/Team/IMG_8486.jpeg","images/Team/IMG_8487.jpeg"],"jummo":["images/Team/IMG_8489.jpeg","images/Team/IMG_8490.jpeg","images/Team/IMG_8488.jpeg"],"guinzly":["images/Team/IMG_8491.jpeg","images/Team/IMG_8492.jpeg","images/Team/IMG_8493.jpeg"],"nongnooong":["images/Team/IMG_8494.jpeg","images/Team/IMG_8495.jpeg","images/Team/IMG_8496.jpeg"],"ceri":["images/Team/IMG_8498.jpeg","images/Team/IMG_8499.jpeg","images/Team/IMG_8497.jpeg"],"momo":["images/Team/IMG_8501.jpeg","images/Team/IMG_8502.jpeg","images/Team/IMG_8500.jpeg"],"nilknhake":["images/Team/IMG_8503.jpeg","images/Team/IMG_8505.jpeg","images/Team/IMG_8504.jpeg"],"muvmuv":["images/Team/IMG_8506.jpeg","images/Team/IMG_8508.jpeg","images/Team/IMG_8507.jpeg"],"any":["images/Team/IMG_8509.jpeg","images/Team/IMG_8511.jpeg","images/Team/IMG_8510.jpeg"],"lunar":["images/Team/IMG_8512.jpeg","images/Team/IMG_8514.jpeg","images/Team/IMG_8513.jpeg"],"neona":["images/Team/IMG_8515.jpeg","images/Team/IMG_8516.jpeg","images/Team/IMG_8517.jpeg"],"smyle":["images/Team/IMG_8518.jpeg","images/Team/IMG_8520.jpeg","images/Team/IMG_8519.jpeg"],"jaidee":["images/Team/IMG_8521.jpeg","images/Team/IMG_8523.jpeg","images/Team/IMG_8522.jpeg"],"paody":["images/Team/IMG_8525.jpeg","images/Team/IMG_8526.jpeg","images/Team/IMG_8524.jpeg"],"samruay":["images/Team/IMG_8527.jpeg","images/Team/IMG_8528.jpeg","images/Team/622232CE-DA8A-43DA-803E-E67B5936E19A.jpeg"],"avocean":["images/Team/IMG_8529.jpeg","images/Team/IMG_8530.jpeg","images/Team/IMG_8531.jpeg"],"domaii":["images/Team/IMG_8533.jpeg","images/Team/IMG_8534.jpeg","images/Team/IMG_8532.jpeg"],"wesley":["images/Team/IMG_8537.jpeg","images/Team/IMG_8536.jpeg","images/Team/IMG_8535.jpeg"],"permpoon":["images/Team/IMG_8539.jpeg","images/Team/IMG_8540.jpeg","images/Team/IMG_8538.jpeg"],"tomafox":["images/Team/IMG_8542.jpeg","images/Team/IMG_8541.jpeg",""],"mrsaturnworld":["images/Team/IMG_8544.jpeg","","images/Team/IMG_8543.jpeg"],"yuzumumu":["images/Team/IMG_8546.jpeg","","images/Team/IMG_8545.jpeg"],"babii":["images/Team/IMG_8548.jpeg","images/Team/7F86DEB2-DD1E-4702-BA5B-57387242E27E.jpeg","images/Team/IMG_8547.jpeg"],"kingman":["images/Team/IMG_8550.jpeg","images/Team/IMG_8551.jpeg","images/Team/IMG_8549.jpeg"]}};
   const TB_STORAGE_KEY = 'mascot2048_team_battle_v1';
   const TB_END_KEY = 'mascot2048_team_battle_end_v1';
@@ -8526,7 +8499,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   const tbFmt = n => Number(n||0).toLocaleString('en-US');
   const tbEsc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let tbUnlocked = false;
-  let tbGateReturnToMainRanking = false;
   let tbScreen = 'select';
   let tbTeam = null;
   let tbSelected = null;
@@ -8669,6 +8641,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbImg(id,type){const m=tbMascot(id);const file=m?.images?.[type];if(!file)return '';const folder=({metaa:'meta',guinzly:'guinzy',flarey:'flaery'}[id]||id);return id==='yuzumumu'?'images/'+file:'images/'+folder+'/'+file;}
   function tbPortrait(id){if(id==='lookkhunnoo')return 'images/Team/IMG_8596.jpeg';return tbNew1(id);}
   function tbNewImage(id,index){return (TB_CFG.newLevels[id]||[])[index]||tbPortrait(id);}
+  // Expose the already-configured new portraits and New 2–4 images to the original solo album.
+  window.getRoomAlbumPhotos = function(mascotId){
+    const photos=[];
+    const first=tbNew1(mascotId);
+    if(first)photos.push({key:'new1',label:'NEW 1',src:first,unlockAt:32});
+    const unlockAt=[64,128,256];
+    (TB_CFG.newLevels[mascotId]||[]).forEach((src,index)=>{
+      if(src)photos.push({key:'new'+(index+2),label:'NEW '+(index+2),src,unlockAt:unlockAt[index]});
+    });
+    return photos;
+  };
   function tbOrdered(team){return team.members.slice().sort((a,b)=>{const da=Date.parse(tbMascot(a)?.birthday||'')||0;const db=Date.parse(tbMascot(b)?.birthday||'')||0;return da-db;});}
   function tbTeamScore(id){
     const scores=tbState.teamMascotScores?.[id]||{};
@@ -8689,12 +8672,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
   function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();window.scrollTo(0,0);}
   function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
-  function openGate(){if(tbUnlocked){tbEnter();return;}const modal=$tb('tbAccessGate');modal.classList.add('open');$tb('tbGateInput').value='';$tb('tbGateError').textContent='';setTimeout(()=>$tb('tbGateInput').focus(),60);}
-  function closeGate(resetRoute=true){$tb('tbAccessGate').classList.remove('open');if(resetRoute)tbGateReturnToMainRanking=false;}
-  function checkCode(){const val=$tb('tbGateInput').value.trim();if(val!==TEAM_BATTLE_ACCESS_CODE){$tb('tbGateError').textContent='รหัสผ่านไม่ถูกต้อง กรุณาลองอีกครั้ง';$tb('tbGateInput').value='';$tb('tbGateInput').focus();return;}const returnToMainRanking=tbGateReturnToMainRanking;tbGateReturnToMainRanking=false;tbUnlocked=true;closeGate(false);if(returnToMainRanking){showPage('ranking');if(typeof setRankingMode==='function')setRankingMode('team');return;}tbEnter();}
-  $tb('tbGateInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();checkCode();}if(!/[0-9]/.test(e.key)&&!['Backspace','Delete','Tab','Enter','ArrowLeft','ArrowRight'].includes(e.key)&&!(e.ctrlKey||e.metaKey))e.preventDefault();});
-  $tb('tbAccessGate').addEventListener('click',e=>{if(e.target===$tb('tbAccessGate'))closeGate();});
-  function close(){if(tbScreen==='game'){if(tbGameEnded){tbCommitScore();tbClearSession();}else tbCommitPartialScore();}$tb('bottomNav').classList.remove('hidden');tbUnlocked=false;showPage('home');}
+  // Room Battle is open to everyone; no access code or password modal is required.
+  function openGate(){tbUnlocked=true;tbEnter();}
+  function closeGate(){return;}
+  function checkCode(){tbUnlocked=true;tbEnter();}
+  function close(){if(tbScreen==='game'){if(tbGameEnded){tbCommitScore();tbClearSession();}else tbCommitPartialScore();}$tb('bottomNav').classList.remove('hidden');tbUnlocked=true;showPage('home');}
   function tbRenderTeams(){$tb('tbTeamGrid').innerHTML=TB_CFG.teams.map(t=>`<button type="button" class="tb-team-card" onclick="TeamBattle.choose('${t.id}')"><img src="${TB_CFG.teamCovers[t.id]}" alt="${tbEsc(t.name)}" onerror="this.style.opacity='.25'"><b>${tbEsc(t.name)}</b><small>คะแนนสะสม ${tbFmt(tbTeamScore(t.id))}</small></button>`).join('');tbRenderSelectRanking();}
   function tbAwardSvg(rank){
     if(rank===1)return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 9h28v13c0 13-6 20-14 20S18 35 18 22V9Z" fill="#f4cf70" stroke="#b58a3e" stroke-width="2"/><path d="M18 15H8v7c0 9 5 14 13 14M46 15h10v7c0 9-5 14-13 14" fill="none" stroke="#d9b45f" stroke-width="5" stroke-linecap="round"/><path d="M27 42h10v9H27zM21 52h22v6H21z" fill="#d5a84d"/><path d="m32 14 3.3 6.5 7.2 1-5.2 5.1 1.2 7.2-6.5-3.4-6.5 3.4 1.2-7.2-5.2-5.1 7.2-1L32 14Z" fill="#fff4cb"/></svg>';
@@ -9170,13 +9152,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbPlayerRankingReturn='game';
   function openTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='ranking';if(tbTeam)tbShowScreen('playerRanking');}
   function openMainTeamPlayers(id){tbTeam=TB_CFG.teams.find(t=>t.id===id)||tbTeam;tbPlayerRankingReturn='mainRanking';if(tbTeam){tbUnlocked=true;showPage('team');tbShowScreen('playerRanking');}}
-  function openMainRankingGate(){openGate();tbGateReturnToMainRanking=true;}
+  function openMainRankingGate(){tbUnlocked=true;showPage('ranking');if(typeof setRankingMode==='function')setRankingMode('team');}
   function renderMainRanking(targetId){
     const host=document.getElementById(targetId);if(!host)return;
-    if(!tbUnlocked){
-      host.innerHTML='<div class="tb-main-locked"><b>อันดับห้องเรียนถูกล็อกไว้</b><span>กรอกรหัส Room Battle เพื่อดูคะแนนการแข่งขัน</span><button type="button" onclick="TeamBattle.openMainRankingGate()">กรอกรหัสเพื่อดูอันดับห้องเรียน</button></div>';
-      return;
-    }
     const sorted=TB_CFG.teams.slice().sort((a,b)=>tbTeamScore(b.id)-tbTeamScore(a.id));
     host.innerHTML=tbPodiumHTML(sorted,'main');
   }
