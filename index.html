@@ -9222,7 +9222,10 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           return [...map.values()];
         };
         payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
-        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
+        // Use the active profile ID when deduplicating pending personal-best rows.
+        // `pid` is scoped inside tbBuildCloudRoomPayload and is not available here.
+        const activePlayerId=tbPlayerId();
+        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${activePlayerId}|${r.mascotId}`,'score').slice(0,40);
         payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
         if(payload.mascotScores.length||payload.playerScores.length||payload.missionCompletions.length){
           try{localStorage.setItem(pendingKey,JSON.stringify(payload));}catch(e){}
