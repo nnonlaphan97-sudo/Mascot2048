@@ -5019,9 +5019,9 @@ let periodPending = false;
 
 // Ranking data is refreshed frequently and never relies on an old page cache.
 const rankingCache = new Map();
-const RANK_REFRESH_MS = 300000;
+const RANK_REFRESH_MS = 30000;
 async function getRankingData(period = 'all', force = false) {
-  if (force === 'urgent') rankingCache.delete(period);
+  if (force) rankingCache.delete(period);
 
   const old = rankingCache.get(period);
   if (old && Date.now() - old.time < RANK_REFRESH_MS) return old.promise;
@@ -5231,7 +5231,7 @@ async function refreshOnline(force = true){
   }
 }
 let syncTimer;
-function queueScoreSync(){if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncAllCloudData('urgent');},60000);}
+function queueScoreSync(){if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncAllCloudData(true);},60000);}
 async function syncOnline(){
   if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
   onlineBusy=true;
@@ -5244,18 +5244,7 @@ async function syncOnline(){
         best.set(r.mascotId,Math.max(best.get(r.mascotId)||0,score));
       }
     }
-    if(best.size) {
-      const records=[...best]
-        .sort(([a],[b])=>a.localeCompare(b))
-        .map(([mascotId,score])=>({mascotId,score}));
-      const fingerprint=JSON.stringify(records);
-      const syncKey='mascot2048_solo_synced_v1_'+save.playerId;
-      let previous='';
-      try{previous=localStorage.getItem(syncKey)||'';}catch(_){}
-      if(fingerprint===previous)return true;
-      await onlinePost('score',{records});
-      try{localStorage.setItem(syncKey,fingerprint);}catch(_){}
-    }
+    if(best.size) await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
     return true;
   }catch(e){
     console.warn('Solo score sync failed:',e.message);
@@ -5266,18 +5255,10 @@ async function syncOnline(){
 }
 
 // One shared refresh path for solo scores, room scores, MVP and daily missions.
-// Routine refreshes are limited to once per 5 minutes to reduce Worker CPU.
-// Only a newly completed score upload uses the 'urgent' bypass.
 let allCloudSyncBusy=false;
-let lastAllCloudSyncAt=0;
-const ALL_CLOUD_SYNC_INTERVAL=300000;
-async function syncAllCloudData(force=false){
-  const urgent=force==='urgent';
-  const now=Date.now();
+async function syncAllCloudData(force=true){
   if(allCloudSyncBusy)return false;
-  if(!urgent && now-lastAllCloudSyncAt<ALL_CLOUD_SYNC_INTERVAL)return true;
   allCloudSyncBusy=true;
-  lastAllCloudSyncAt=now;
   let ok=true;
   try{
     // Recover a pre-account local backup before cloud snapshots replace local room data.
@@ -5285,11 +5266,11 @@ async function syncAllCloudData(force=false){
 
     // READ FIRST: public cloud rankings must render even if this device's
     // authenticated score-upload session is expired or rejected.
-    const soloLoaded=await refreshOnline(urgent ? 'urgent' : false);
+    const soloLoaded=await refreshOnline(true);
     if(!soloLoaded)ok=false;
 
     if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
-      const roomLoaded=await window.TeamBattle.syncCloudRoomState(urgent);
+      const roomLoaded=await window.TeamBattle.syncCloudRoomState(!!force);
       if(!roomLoaded)ok=false;
     }
 
@@ -5299,7 +5280,7 @@ async function syncAllCloudData(force=false){
       const soloSaved=await syncOnline();
       if(!soloSaved)ok=false;
       else if(save.records?.some(r=>r.playerId===save.playerId)){
-        const refreshed=await refreshOnline('urgent');
+        const refreshed=await refreshOnline(true);
         if(!refreshed)ok=false;
       }
     }
@@ -5312,7 +5293,6 @@ async function syncAllCloudData(force=false){
         window.TeamBattle.renderMainRanking('rankingList',true);
       }
     }
-    if(!ok)lastAllCloudSyncAt=Date.now()-240000;
     return ok;
   }finally{
     allCloudSyncBusy=false;
@@ -8300,7 +8280,7 @@ const activityVisitorId = (() => {
 let activityQueue = Promise.resolve();
 let lastHeartbeat = 0;
 function reportActivity(event, mascotId = currentPage === 'game' ? currentMascot?.id : null) {
-  if (event === 'heartbeat' && (document.hidden || Date.now()-lastHeartbeat < 900000)) return;
+  if (event === 'heartbeat' && (document.hidden || Date.now()-lastHeartbeat < 300000)) return;
   if (event === 'heartbeat' || event === 'visit') lastHeartbeat = Date.now();
   const payload = {visitorId:activityVisitorId,event,mascotId:mascotId || null};
   if (save.onlineRegistered && save.playerId && save.onlineSecret) {
@@ -8750,20 +8730,19 @@ renderHome();
 setTimeout(()=>void syncAllCloudData(true),0);
 function refreshVisibleCloudData(){
   if(document.hidden)return;
-  // Shared sync throttle prevents repeated focus/pageshow events
-  // from creating bursts of Cloudflare Worker requests.
-  void syncAllCloudData(false);
+  rankingCache.clear();
+  void syncAllCloudData(true);
 }
 setInterval(()=>{
   if(!document.hidden)void syncAllCloudData(false);
-},300000);
+},30000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
 window.addEventListener('focus',refreshVisibleCloudData);
 window.addEventListener('pageshow',refreshVisibleCloudData);
 reportActivity('visit');
-setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},900000);
+setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},300000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) reportActivity('heartbeat');});
 window.addEventListener('online',()=>reportActivity('heartbeat'));
 
@@ -9195,14 +9174,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       }
     }
 
-    // Only sync this authenticated account's personal-best rows.
+    // Sync every mascot best score belonging to this authenticated account.
+    // Different browser accounts remain independent; all accounts share the room board.
     for(const [roomId,players] of Object.entries(tbState.mvp||{})){
-      const row=players?.[pid];
-      if(!row)continue;
-      const score=Math.floor(Number(row.best)||0);
-      const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[pid]?.best)||0);
-      if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,row.mascotId)){
-        playerScores.push({roomId,mascotId:row.mascotId,score});
+      for(const [storedKey,row] of Object.entries(players||{})){
+        if(!row || row.playerId!==pid)continue;
+        const mascotId=row.mascotId||storedKey.split('|')[1];
+        const score=Math.floor(Number(row.best)||0);
+        const cloudBest=Math.floor(Number(remoteMvp?.[roomId]?.[`${pid}|${mascotId}`]?.best)||0);
+        if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,mascotId)){
+          playerScores.push({roomId,mascotId,score});
+        }
       }
     }
 
@@ -9264,22 +9246,37 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       nextMvp[roomId]={};
       const localPlayers=localMvp[roomId]||{};
       const cloudPlayers=cloudMvp[roomId]||{};
-      const playerIds=new Set([
-        ...Object.keys(localPlayers),
-        ...Object.keys(cloudPlayers)
-      ]);
-      for(const playerId of playerIds){
-        const localRow=localPlayers[playerId]||null;
-        const cloudRow=cloudPlayers[playerId]||null;
+      const canonicalize=(source)=>{
+        const result={};
+        for(const [storedKey,row] of Object.entries(source||{})){
+          if(!row)continue;
+          const playerId=row.playerId||storedKey.split('|')[0];
+          const mascotId=row.mascotId||storedKey.split('|')[1];
+          if(!playerId||!mascotId||!allowedMascot(roomId,mascotId))continue;
+          const key=tbMvpEntryKey(playerId,mascotId);
+          const old=result[key];
+          if(!old || Number(row.best||0)>Number(old.best||0))result[key]={...row,playerId,mascotId};
+        }
+        return result;
+      };
+      const localRows=canonicalize(localPlayers);
+      const cloudRows=canonicalize(cloudPlayers);
+      const entryKeys=new Set([...Object.keys(localRows),...Object.keys(cloudRows)]);
+      for(const entryKey of entryKeys){
+        const localRow=localRows[entryKey]||null;
+        const cloudRow=cloudRows[entryKey]||null;
         const localBest=Math.max(0,Number(localRow?.best)||0);
         const cloudBest=Math.max(0,Number(cloudRow?.best)||0);
         const preferred=cloudBest>localBest?cloudRow:(localRow||cloudRow);
         if(!preferred)continue;
-        nextMvp[roomId][playerId]={
+        const playerId=preferred.playerId;
+        const mascotId=preferred.mascotId;
+        nextMvp[roomId][entryKey]={
           ...(cloudRow||{}),
           ...(localRow||{}),
           ...preferred,
           playerId,
+          mascotId,
           best:Math.max(localBest,cloudBest),
           games:Math.max(0,Number(localRow?.games)||0,Number(cloudRow?.games)||0)
         };
@@ -9368,7 +9365,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           return [...map.values()];
         };
         payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
-        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}`,'score').slice(0,8);
+        payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
         payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
         if(payload.mascotScores.length||payload.playerScores.length||payload.missionCompletions.length){
           try{localStorage.setItem(pendingKey,JSON.stringify(payload));}catch(e){}
@@ -9571,7 +9568,23 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       (sum,id)=>sum+Math.max(0,Number(scores[id])||0),0
     );
   }
-  function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
+  function tbMvpRows(id){
+    const source=tbState.mvp[id]||{};
+    const rows=[];
+    const seen=new Set();
+    for(const [storedKey,value] of Object.entries(source)){
+      if(!value)continue;
+      const mascotId=value.mascotId||'';
+      const playerId=value.playerId||storedKey.split('|')[0];
+      if(!playerId||!mascotId)continue;
+      const key=`${playerId}|${mascotId}`;
+      if(seen.has(key))continue;
+      seen.add(key);
+      rows.push({...value,playerId,mascotId,entryKey:key});
+    }
+    return rows.sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));
+  }
+  function tbMvpEntryKey(playerId,mascotId){return `${playerId}|${mascotId}`;}
   function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
   function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(true);window.scrollTo(0,0);}
@@ -10079,12 +10092,13 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const avatar=save?.avatarMascot||'polcasan';
     tbState.mvp ||= {};
     tbState.mvp[roomId] ||= {};
-    const old=tbState.mvp[roomId][playerId]||null;
+    const entryKey=tbMvpEntryKey(playerId,mascotId);
+    const old=tbState.mvp[roomId][entryKey]||null;
     const oldBest=Math.max(0,Number(old?.best)||0);
     const playerImproved=tbScore>oldBest;
 
     if(!old){
-      tbState.mvp[roomId][playerId]={
+      tbState.mvp[roomId][entryKey]={
         playerId,
         name:tbPlayerName(),
         best:tbScore,
@@ -10096,10 +10110,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       old.name=tbPlayerName();
       old.avatarMascot=avatar;
       old.games=Math.max(1,Number(old.games)||0);
-      if(playerImproved){
-        old.best=tbScore;
-        old.mascotId=mascotId;
-      }
+      if(playerImproved)old.best=tbScore;
     }
 
     const personalKey=tbPersonalBestKey();
@@ -10131,9 +10142,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     ids.sort((a,b)=>Number(scores[b]||0)-Number(scores[a]||0));
     return ids.indexOf(mascotId)+1;
   }
-  function tbGrandmaRoomRank(roomId,playerId){
+  function tbGrandmaRoomRank(roomId,playerId,mascotId){
     const rows=tbMvpRows(roomId);
-    const index=rows.findIndex(r=>r.playerId===playerId);
+    const index=rows.findIndex(r=>r.playerId===playerId&&r.mascotId===mascotId);
     return index<0?'—':index+1;
   }
   function tbBuildRoomReport(data){
@@ -10145,26 +10156,30 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       score:data.score,highest:data.highest,
       roomRank:tbRoomRank(room.id),
       mascotRank:tbMascotRoomRank(room.id,data.playedMascot),
-      grandmaRank:tbGrandmaRoomRank(room.id,data.playerId),
+      grandmaRank:tbGrandmaRoomRank(room.id,data.playerId,data.playedMascot),
       roomCover:TB_CFG.gameCovers[room.id]||TB_CFG.teamCovers[room.id],
       date:Date.now()
     };
   }
   function tbCommitScore(){
     if(tbSubmitted||tbScore<=0)return null;
-    const pid=tbPlayerId(),oldTop=tbMvpRows(tbTeam.id)[0],old=tbState.mvp[tbTeam.id]?.[pid];
-    const oldBest=Number(old?.best||0);
+    const pid=tbPlayerId(),oldTop=tbMvpRows(tbTeam.id)[0];
     const playedMascot=tbIsJoker?'lookkhunnoo':tbSelected;
+    const entryKey=tbMvpEntryKey(pid,playedMascot);
+    const old=tbState.mvp[tbTeam.id]?.[entryKey]||null;
+    const oldBest=Number(old?.best||0);
     const profileAvatar=save?.avatarMascot||'polcasan';
     tbAddMascotScore(tbTeam.id,playedMascot,tbScore);
     tbCreditedScore=tbScore;
     tbSubmitted=true;
     tbState.mvp[tbTeam.id] ||= {};
     if(!old){
-      tbState.mvp[tbTeam.id][pid]={playerId:pid,name:tbPlayerName(),best:tbScore,games:1,mascotId:playedMascot,avatarMascot:profileAvatar};
+      tbState.mvp[tbTeam.id][entryKey]={playerId:pid,name:tbPlayerName(),best:tbScore,games:1,mascotId:playedMascot,avatarMascot:profileAvatar};
     }else{
-      old.games=(old.games||1)+1;old.name=tbPlayerName();old.avatarMascot=profileAvatar;
-      if(tbScore>Number(old.best||0)){old.best=tbScore;old.mascotId=playedMascot;}
+      old.games=(old.games||1)+1;
+      old.name=tbPlayerName();
+      old.avatarMascot=profileAvatar;
+      if(tbScore>Number(old.best||0))old.best=tbScore;
     }
     const key=tbPersonalBestKey();
     tbState.personalBest[key]=Math.max(Number(tbState.personalBest[key]||0),tbScore);
@@ -10177,7 +10192,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbRenderSelectRanking();
     tbRenderDetail();
     const newTop=tbMvpRows(tbTeam.id)[0];
-    const wonMvp=!!(newTop&&newTop.playerId===pid&&tbScore>oldBest);
+    const wonMvp=!!(newTop&&newTop.playerId===pid&&newTop.mascotId===playedMascot&&tbScore>oldBest);
     const report=tbBuildRoomReport({playerId:pid,playerName:tbPlayerName(),profileAvatar,playedMascot,score:tbScore,highest:tbHighest});
     tbLastRoomReport=report;
     return {report,wonMvp,missionCompleted,previousMvp:oldTop?.playerId||null,previousBest:oldBest};
@@ -10194,7 +10209,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     });
     tbLastRoomReport=report;
     const newTop=tbMvpRows(tbTeam.id)[0];
-    const wonMvp=!!(newTop&&newTop.playerId===tbPlayerId()&&tbScore>Number(result?.previousBest||0));
+    const wonMvp=!!(newTop&&newTop.playerId===tbPlayerId()&&newTop.mascotId===(tbIsJoker?'lookkhunnoo':tbSelected)&&tbScore>Number(result?.previousBest||0));
     $tb('tbGameOver').style.display='none';
     await tbOpenRoomReport(report,{wonMvp});
   }
@@ -10209,7 +10224,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     $tb('tbPlayerRankingTitle').textContent=tbTeam.name;
     const rows=tbMvpRows(tbTeam.id);
     if(!tbSubmitted&&tbScore>0){
-      const current=rows.find(r=>r.playerId===tbPlayerId());
+      const liveMascot=tbIsJoker?'lookkhunnoo':tbSelected;const current=rows.find(r=>r.playerId===tbPlayerId()&&r.mascotId===liveMascot);
       const avatarMascot=save?.avatarMascot||'polcasan';
       if(current){
         current.best=Math.max(Number(current.best)||0,tbScore);
