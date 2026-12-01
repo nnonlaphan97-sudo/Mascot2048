@@ -5203,7 +5203,9 @@ async function syncAllCloudData(force=true){
     }
     const soloLoaded=await refreshOnline(true);
     if(!soloLoaded)ok=false;
-    if(save?.onlineRegistered && window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
+    // Room leaderboard GET is public, just like the solo leaderboard.
+    // Guests can read cloud rankings; only authenticated players can POST scores.
+    if(window.TeamBattle && typeof window.TeamBattle.syncCloudRoomState==='function'){
       const roomLoaded=await window.TeamBattle.syncCloudRoomState(!!force);
       if(!roomLoaded)ok=false;
     }
@@ -5223,9 +5225,14 @@ async function syncAllCloudData(force=true){
 window.addEventListener('online',()=>void syncAllCloudData(true));
 
 function getRecords(id = "all") {
-  const combined=new Map();for(const r of [...onlineRecords,...save.records.filter(r=>r.playerId===save.playerId)]){const k=r.playerId+'|'+r.mascotId; if(!combined.has(k)||combined.get(k).score<=r.score)combined.set(k,r);}
-  return [...combined.values()]
+  // Once the server has responded, the online leaderboard is authoritative.
+  // Local records are used only as an offline fallback, never to overwrite
+  // a newer/reset server result on an already-used browser.
+  const source = onlineReady
+    ? onlineRecords
+    : save.records.filter(r => r.playerId === save.playerId);
 
+  return source
     .filter(record =>
 
       Number.isFinite(Number(record.score))
@@ -8762,82 +8769,71 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   function tbMergeCloudRoomState(remote){
-    let changed=false;
-    tbState.teamMascotScores ||= {};
-    tbState.teamScores ||= {};
-    tbState.mvp ||= {};
+    // Replace cached room score/MVP snapshots with the server snapshot.
+    // This prevents a stale browser's localStorage from masking newer cloud data.
+    const nextMascotScores={};
+    const nextTeamScores={};
+    const nextMvp={};
 
-    for(const [roomId,scores] of Object.entries(remote.teamMascotScores||{})){
-      tbState.teamMascotScores[roomId] ||= {};
+    for(const [roomId,scores] of Object.entries(remote?.teamMascotScores||{})){
+      if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
+      nextMascotScores[roomId]={};
       for(const [mascotId,rawScore] of Object.entries(scores||{})){
-        const score=Math.max(0,Number(rawScore)||0);
-        const old=Math.max(0,Number(tbState.teamMascotScores[roomId][mascotId])||0);
-        if(score>old){
-          tbState.teamMascotScores[roomId][mascotId]=score;
-          changed=true;
-        }
-      }
-    }
-
-    for(const [roomId,players] of Object.entries(remote.mvp||{})){
-      tbState.mvp[roomId] ||= {};
-      for(const [playerId,remoteRow] of Object.entries(players||{})){
-        const old=tbState.mvp[roomId][playerId];
-        const remoteBest=Math.max(0,Number(remoteRow.best)||0);
-        if(!old || remoteBest>Number(old.best||0)){
-          tbState.mvp[roomId][playerId]={
-            ...remoteRow,
-            best:remoteBest,
-            games:Math.max(1,Number(old?.games)||Number(remoteRow.games)||1)
-          };
-          changed=true;
-        }else{
-          const merged={
-            ...old,
-            name:remoteRow.name||old.name,
-            avatarMascot:remoteRow.avatarMascot||old.avatarMascot
-          };
-          if(merged.name!==old.name || merged.avatarMascot!==old.avatarMascot){
-            tbState.mvp[roomId][playerId]=merged;
-            changed=true;
-          }
-        }
-      }
-    }
-
-    const today=tbTodayKey();
-    for(const [roomId,remoteDaily] of Object.entries(remote.jokerMissions||{})){
-      if(remoteDaily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
-      tbState.jokerDaily ||= {};
-      let localDaily=tbState.jokerDaily[roomId];
-      if(!localDaily || localDaily.date!==today){
-        localDaily={date:today,completed:{}};
-        tbState.jokerDaily[roomId]=localDaily;
-        changed=true;
-      }
-      localDaily.completed ||= {};
-      for(const [mascotId,record] of Object.entries(remoteDaily.completed||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
-        if(!localDaily.completed[mascotId]){
-          localDaily.completed[mascotId]={
-            name:String(record?.name||'ภารกิจสำเร็จ'),
-            completedAt:Number(record?.completedAt)||Date.now(),
-            score:Number(record?.score)||0,
-            highest:Number(record?.highest)||0,
-            shared:true
-          };
-          changed=true;
-        }
+        const score=Math.max(0,Number(rawScore)||0);
+        if(score>0)nextMascotScores[roomId][mascotId]=score;
       }
-    }
-
-    for(const [roomId,scores] of Object.entries(tbState.teamMascotScores)){
-      tbState.teamScores[roomId]=Object.values(scores||{}).reduce(
+      nextTeamScores[roomId]=Object.values(nextMascotScores[roomId]).reduce(
         (sum,value)=>sum+Math.max(0,Number(value)||0),0
       );
     }
-    if(changed)tbSave();
-    return changed;
+
+    for(const [roomId,players] of Object.entries(remote?.mvp||{})){
+      if(!TB_CFG.teams.some(team=>team.id===roomId))continue;
+      nextMvp[roomId]={};
+      for(const [playerId,row] of Object.entries(players||{})){
+        nextMvp[roomId][playerId]={
+          ...row,
+          best:Math.max(0,Number(row?.best)||0),
+          games:Math.max(1,Number(row?.games)||1)
+        };
+      }
+    }
+
+    tbState.teamMascotScores=nextMascotScores;
+    tbState.teamScores=nextTeamScores;
+    tbState.mvp=nextMvp;
+
+    // Today's shared mission state also follows the cloud snapshot.
+    const today=tbTodayKey();
+    const nextDaily={};
+    for(const [roomId,remoteDaily] of Object.entries(remote?.jokerMissions||{})){
+      if(remoteDaily?.date!==today || !TB_CFG.teams.some(team=>team.id===roomId))continue;
+      const completed={};
+      for(const [mascotId,record] of Object.entries(remoteDaily.completed||{})){
+        if(!tbCloudAllowedMascot(roomId,mascotId))continue;
+        completed[mascotId]={
+          name:String(record?.name||'ภารกิจสำเร็จ'),
+          completedAt:Number(record?.completedAt)||Date.now(),
+          score:Number(record?.score)||0,
+          highest:Number(record?.highest)||0,
+          shared:true
+        };
+      }
+      nextDaily[roomId]={date:today,completed};
+    }
+
+    tbState.jokerDaily ||= {};
+    for(const team of TB_CFG.teams){
+      const local=tbState.jokerDaily[team.id];
+      if(local?.date===today && !nextDaily[team.id]){
+        // A local-only mission is not a shared unlock until the server confirms it.
+        nextDaily[team.id]={date:today,completed:{}};
+      }
+    }
+    tbState.jokerDaily=nextDaily;
+    tbSave();
+    return true;
   }
 
   function tbRefreshCloudRoomViews(){
@@ -8854,19 +8850,26 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbSyncCloudRoomState(force=false){
-    if(!save?.onlineRegistered || !save?.playerId || tbCloudSyncBusy)return false;
+    if(tbCloudSyncBusy)return false;
     if(!force && Date.now()-tbCloudLastSync<15000)return false;
     tbCloudSyncBusy=true;
     try{
+      // Always read the public room leaderboard, including for guest browsers.
       let remote=await tbGetCloudRoomState();
-      const payload=tbBuildCloudRoomPayload(remote);
-      if(payload.mascotScores.length || payload.playerScores.length || payload.missionCompletions.length){
-        await onlinePost('roomSync',{
-          ...payload,
-          playerName:tbPlayerName()
-        });
-        remote=await tbGetCloudRoomState();
+
+      // Only a signed-in account may submit local scores or mission results.
+      if(save?.onlineRegistered && save?.playerId && save?.onlineSecret){
+        const payload=tbBuildCloudRoomPayload(remote);
+        if(payload.mascotScores.length || payload.playerScores.length || payload.missionCompletions.length){
+          await onlinePost('roomSync',{
+            ...payload,
+            playerName:tbPlayerName()
+          });
+          remote=await tbGetCloudRoomState();
+        }
       }
+
+      // Server data is the source of truth after a successful fetch.
       tbMergeCloudRoomState(remote);
       tbCloudLastSync=Date.now();
       tbRefreshCloudRoomViews();
