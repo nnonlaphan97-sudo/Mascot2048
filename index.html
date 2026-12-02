@@ -5302,42 +5302,42 @@ async function syncAllCloudData(force=true){
 window.addEventListener('online',()=>void syncAllCloudData(false));
 
 function getRecords(id = "all") {
-  // Once the server has responded, the online leaderboard is authoritative.
-  // Local records are used only as an offline fallback, never to overwrite
-  // a newer/reset server result on an already-used browser.
-  const source = onlineReady
-    ? onlineRecords
-    : save.records.filter(r => r.playerId === save.playerId);
+  const merged = new Map();
 
-  return source
+  const addRecord = record => {
+    if (!record) return;
+
+    if (!MASCOTS.some(m => m.id === record.mascotId)) return;
+
+    const score = Number(record.score);
+    if (!Number.isFinite(score) || score <= 0) return;
+
+    const key = `${record.playerId}_${record.mascotId}`;
+    const old = merged.get(key);
+
+    if (!old || score > Number(old.score)) {
+      merged.set(key, {
+        ...record,
+        score
+      });
+    }
+  };
+
+  (onlineRecords || []).forEach(addRecord);
+
+  (save.records || [])
+    .filter(r => r.playerId === save.playerId)
+    .forEach(addRecord);
+
+  return [...merged.values()]
     .filter(record =>
-
-      Number.isFinite(Number(record.score))
-
-      && MASCOTS.some(
-        mascot => mascot.id === record.mascotId
-      )
-
-      && (
-        id === "all"
-        || record.mascotId === id
-      )
-
+      id === "all" || record.mascotId === id
     )
-
-    .slice()
-
-    .sort((a,b) =>
-
-      Number(b.score) - Number(a.score)
-
-      || Number(a.date || 0)
-      - Number(b.date || 0)
-
+    .sort((a, b) =>
+      Number(b.score) - Number(a.score) ||
+      Number(a.date || 0) - Number(b.date || 0)
     );
-
 }
-
 function getChampion(id = "all") {
 
   return getRecords(id)[0] || null;
