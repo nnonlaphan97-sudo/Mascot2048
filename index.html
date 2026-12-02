@@ -9138,6 +9138,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Room Battle save unavailable',e);}}
   let tbCloudSyncBusy = false;
+  let tbCloudSyncPromise = null;
   let tbCloudLastSync = 0;
 
   function tbCloudAllowedMascot(roomId, mascotId){
@@ -9320,10 +9321,16 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbSyncCloudRoomState(force=false){
-    if(tbCloudSyncBusy)return false;
+    // Never drop a score upload just because another sync is in progress.
+    // Wait for the active request, then re-read D1 and build a fresh payload.
+    while(tbCloudSyncPromise){
+      const activeSync=tbCloudSyncPromise;
+      await activeSync.catch(()=>false);
+    }
     if(!force && Date.now()-tbCloudLastSync<15000)return true;
-    tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
+    const syncTask=(async()=>{
+    tbCloudSyncBusy=true;
     try{
       // READ FIRST: room leaderboard is public and must render for every browser,
       // even when a signed-in device has an expired/legacy write session.
@@ -9381,17 +9388,24 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         }catch(writeError){
           // Keep cloud READ available even if this device's write session is stale.
           // Pending uploads remain on this device for a later successful sync.
-          console.warn('Room Battle cloud write failed; cloud read remains active:',writeError?.message||writeError);
+          console.warn('Room Battle cloud write failed; upload remains queued:',writeError?.message||writeError);
+          try{tbShowToast('ส่งคะแนนทีมไม่สำเร็จ ระบบเก็บคะแนนไว้และจะลองส่งใหม่');}catch(e){}
+          return false;
         }
       }
 
       return true;
     }catch(readError){
       console.warn('Room Battle cloud read failed:',readError?.message||readError);
+      try{tbShowToast('อ่านอันดับออนไลน์ไม่สำเร็จ กรุณาลองอีกครั้ง');}catch(e){}
       return false;
     }finally{
       tbCloudSyncBusy=false;
     }
+    })();
+    tbCloudSyncPromise=syncTask;
+    try{return await syncTask;}
+    finally{if(tbCloudSyncPromise===syncTask)tbCloudSyncPromise=null;}
   }
   function tbMigrateBestPerMascotScoring(){
     // V3 preserves the pre-existing per-mascot score map before rebuilding.
