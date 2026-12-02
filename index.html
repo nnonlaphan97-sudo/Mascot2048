@@ -9038,21 +9038,20 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const pid=tbPlayerId();
     const today=tbTodayKey();
 
-    // Never upload the device's aggregate mascot totals: older clients may
-    // have inflated/stale aggregates. Rebuild uploads only from this account's
-    // own per-player best rows, which are the source records on the server.
-    // The server then calculates the room's mascot totals.
+    // Build uploads from this account's own player-best rows, not old
+    // device-wide aggregate totals that can reintroduce stale room scores.
     const localMvp=tbState.mvp||{};
     for(const [roomId,players] of Object.entries(localMvp)){
-      const localRows=Object.values(players||{}).flatMap(value=>
+      const rows=Object.values(players||{}).flatMap(value=>
         Array.isArray(value)?value:(value?[value]:[])
       );
-      for(const row of localRows){
+      for(const row of rows){
         if(row?.playerId!==pid)continue;
         const mascotId=String(row.mascotId||'');
         const score=Math.floor(Number(row.best)||0);
         const cloudBest=Math.floor(Number(
           remoteMvp?.[roomId]?.[`${pid}|${mascotId}`]?.best ??
+          remoteMvp?.[roomId]?.[`${pid}::${mascotId}`]?.best ??
           remoteMvp?.[roomId]?.[pid]?.best
         )||0);
         if(score>cloudBest && score>0 && tbCloudAllowedMascot(roomId,mascotId)){
@@ -9125,8 +9124,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const roomId=team.id;
       nextMascots[roomId]={};
       for(const mascotId of [...team.members,'lookkhunnoo']){
-        // A successful cloud read is authoritative. Never max-merge a
-        // device-local aggregate into the shared leaderboard.
+        // Shared leaderboard totals must come from the same D1 snapshot
+        // on every device; never max-merge a device-local aggregate.
         const cloudScore=Math.max(0,Number(cloudMascots?.[roomId]?.[mascotId])||0);
         if(cloudScore>0)nextMascots[roomId][mascotId]=cloudScore;
       }
@@ -9157,8 +9156,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         });
       };
 
-      // Shared MVP/ranking rows come only from Cloud. Local unsent rows
-      // are kept in the versioned pending-upload queue, not mixed into display.
+      // Display only rows confirmed by the server. Local unsent rows stay
+      // in the pending queue and must not create device-specific rankings.
       for(const [compositeKey,row] of Object.entries(cloudMvp[roomId]||{})){
         const playerId=String(row?.playerId||compositeKey.split('|')[0]||'');
         addRow(row,playerId);
@@ -9236,7 +9235,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
       // Prepare pending local uploads BEFORE replacing the local snapshot.
       let payload={mascotScores:[],playerScores:[],missionCompletions:[]};
-      const canWrite=!!(save?.onlineRegistered && save?.playerId && save?.onlineSecret);
+      const canWrite=!!(save?.onlineRegistered && save?.playerId && typeof save?.onlineSecret==='string' && /^[a-f0-9]{64}$/.test(save.onlineSecret));
       if(canWrite){
         const current=tbBuildCloudRoomPayload(remote);
         let pending={};
@@ -9251,8 +9250,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           }
           return [...map.values()];
         };
-        // v2 queue intentionally ignores v1 aggregate-score uploads, which
-        // may contain the stale inflated totals from the previous merge bug.
         payload.mascotScores=mergeRows(pending.mascotScores,current.mascotScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
         payload.playerScores=mergeRows(pending.playerScores,current.playerScores,r=>`${r.roomId}|${r.mascotId}`,'score').slice(0,40);
         payload.missionCompletions=mergeRows(pending.missionCompletions,current.missionCompletions,r=>`${r.roomId}|${r.mascotId}`,'completedAt').slice(0,32);
@@ -9279,8 +9276,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
           });
           try{localStorage.removeItem(pendingKey);}catch(e){}
 
-          // Re-read the canonical server result after writing, then render
-          // that exact snapshot on this device.
+          // Read back the canonical server snapshot after the write so this
+          // device immediately shows exactly what other devices will receive.
           remote=await tbGetCloudRoomState();
           tbMergeCloudRoomState(remote);
           tbCloudLastSync=Date.now();
@@ -9658,8 +9655,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbSave();
     // Push the completion immediately; other players in this room receive it on their next sync.
     const completedRoomId=tbTeam.id;
-    void tbSyncCloudRoomState(true).then(()=>{
+    void tbSyncCloudRoomState(true).then(ok=>{
       if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
+      if(!ok)tbShowToast('ภารกิจบันทึกในเครื่องแล้ว · ยังซิงก์ออนไลน์ไม่สำเร็จ');
     });
     if(tbTeam.members.every(id=>!!d.completed[id])){
       tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
@@ -10375,6 +10373,14 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const modal=$tb('tbMvpCelebrate');modal.classList.remove('open');modal.setAttribute('aria-hidden','true');cancelAnimationFrame(tbFireworksFrame);
   }
   function tbOpenRoomReportFromMvp(){tbCloseMvpCelebration();tbOpenRoomReport();}
+
+  // Refresh shared room scores and missions once per minute only while a
+  // room screen is open; avoid extra full solo leaderboard requests.
+  setInterval(()=>{
+    if(!document.hidden && $tb('teamPage')?.classList.contains('active') && tbScreen!=='game'){
+      void tbSyncCloudRoomState(true);
+    }
+  },60000);
 
   window.TeamBattle={openGate,openMainRankingGate,closeGate,openRoomReport:tbOpenRoomReport,closeRoomReport:tbCloseRoomReport,shareRoomReport:tbShareRoomReport,playAgainFromReport:tbPlayAgainFromReport,backToRoomFromReport:tbBackToRoomFromReport,openRoomReportFromMvp:tbOpenRoomReportFromMvp,closeMvpCelebration:tbCloseMvpCelebration,checkCode,close,show:tbShowScreen,choose,pick,start,undoMove,restart,backToTeam,openPlayerRanking,openTeamPlayers,openMainTeamPlayers,backToGame,renderRanking:tbRenderRanking,renderMainRanking,animateButton,openRanking,syncCloudRoomState:tbSyncCloudRoomState};
 })();
