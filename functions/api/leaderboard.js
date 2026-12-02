@@ -30,68 +30,15 @@ const reply = (data, status = 200) =>
     headers: { "Cache-Control": "no-store" }
   });
 
-// Public leaderboard cache: 5 minutes.
-// Cache API is shared by requests within the same Cloudflare data center.
-const LEADERBOARD_CACHE_TTL = 300;
-
+// Leaderboard responses must always reflect the current D1 state.
+// Do not use per-location Cache API/CDN caching here: it can make two
+// browsers receive different leaderboard snapshots after a score write.
 async function cachedReply(request, data) {
-  const response = Response.json(data, {
-    headers: {
-      "Cache-Control": `public, max-age=0, s-maxage=${LEADERBOARD_CACHE_TTL}`,
-      "CDN-Cache-Control": `max-age=${LEADERBOARD_CACHE_TTL}`,
-      "X-Leaderboard-Cache": "MISS"
-    }
-  });
-
-  try {
-    if (typeof caches !== "undefined" && caches.default) {
-      await caches.default.put(
-        new Request(request.url, { method: "GET" }),
-        response.clone()
-      );
-    }
-  } catch (error) {
-    // If edge caching is unavailable, serve the live D1 result.
-  }
-
-  return response;
+  return reply(data);
 }
 
 async function invalidateLeaderboardCache(request) {
-  try {
-    if (typeof caches === "undefined" || !caches.default) return;
-
-    const base = new URL(request.url);
-    const urls = [];
-
-    // Room overview and each room's detail cache.
-    const rooms = new URL(base);
-    rooms.search = "";
-    rooms.searchParams.set("scope", "rooms");
-    urls.push(rooms.toString());
-
-    for (let i = 1; i <= 8; i++) {
-      const room = new URL(rooms);
-      room.searchParams.set("roomId", `team${i}`);
-      urls.push(room.toString());
-    }
-
-    // Solo all-time, weekly and monthly leaderboards.
-    for (const period of ["all", "week", "month"]) {
-      const solo = new URL(base);
-      solo.search = "";
-      solo.searchParams.set("period", period);
-      urls.push(solo.toString());
-    }
-
-    await Promise.all(
-      urls.map(url =>
-        caches.default.delete(new Request(url, { method: "GET" }))
-      )
-    );
-  } catch (error) {
-    // Cache invalidation failure must not fail a score/profile write.
-  }
+  // No-op by design: leaderboard GET responses are not cached.
 }
 
 // ========================================
@@ -184,25 +131,6 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     if (request.method === "GET") {
-      try {
-        if (typeof caches !== "undefined" && caches.default) {
-          const cached = await caches.default.match(
-            new Request(request.url, { method: "GET" })
-          );
-          if (cached) {
-            const headers = new Headers(cached.headers);
-            headers.set("X-Leaderboard-Cache", "HIT");
-            return new Response(cached.body, {
-              status: cached.status,
-              statusText: cached.statusText,
-              headers
-            });
-          }
-        }
-      } catch (error) {
-        // Continue with D1 if edge cache is unavailable.
-      }
-
       const url = new URL(request.url);
 
       // ----------------------------------------
