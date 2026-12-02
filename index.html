@@ -3587,10 +3587,10 @@ html[data-mode="dark"] .tb-joker-play-status{
   <form id="accountForm">
    <label for="accountUser" id="accountUserLabel"></label>
    <input id="accountUser" class="name-input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="30">
+   <div id="accountProfileNameRow" class="hidden"><label for="accountProfileName" id="accountProfileNameLabel">ชื่อโปรไฟล์ในเกมเดิม</label><input id="accountProfileName" class="name-input" autocomplete="name" maxlength="80"></div>
    <label for="accountPass" id="accountPassLabel"></label>
    <input id="accountPass" class="name-input" type="password" required minlength="8" maxlength="128">
    <div id="accountRecoveryRow" class="hidden"><label for="accountRecovery" id="accountRecoveryLabel"></label><input id="accountRecovery" class="name-input" type="password" autocomplete="new-password" maxlength="128" minlength="8"></div>
-   <div id="accountResetKeyRow" class="hidden"><label for="accountResetKey">รหัสยืนยันผู้ดูแลระบบ (ACCOUNT_RESET_KEY)</label><input id="accountResetKey" class="name-input" type="password" autocomplete="off" spellcheck="false" maxlength="256"></div>
    <p id="accountError" role="alert" style="color:#b34b4b;overflow-wrap:anywhere;margin-bottom:12px"></p>
    <div class="modal-actions"><button type="button" class="secondary-btn" id="accountCancel" onclick="if(!accountBusy)closeModal('accountModal')"></button><button type="submit" class="primary-btn" id="accountSubmit"></button></div>
   </form>
@@ -8312,13 +8312,15 @@ function openAccount(action){
  if(action==='register'&&!save.onlineRegistered){alert(accountText('กรุณาบันทึกโปรไฟล์ผู้ปกครองก่อนสมัครสมาชิก','Save your guardian profile before registering.'));openProfileModal();return;}
  accountAction=action;
  $('accountHeading').textContent=action==='register'?accountText('สมัครสมาชิก','Register'):action==='recover'?accountText('ลืมรหัสผ่าน','Forgot password'):accountText('เข้าสู่ระบบ','Sign in');
- $('accountHint').textContent=action==='register'?accountText('ผูกบัญชีกับโปรไฟล์เดิม คะแนนไม่หาย','Link your existing profile and scores.'):action==='recover'?accountText('ตั้งรหัสผ่านใหม่ด้วยรหัสยืนยันผู้ดูแลระบบ บัญชีและคะแนนเดิมจะยังอยู่','Reset using the administrator key. Your account and scores will be retained.'):accountText('เข้าสู่บัญชีเดิมเพื่อเรียกคืนคะแนน','Restore your existing account and scores.');
+ $('accountHint').textContent=action==='register'?accountText('ผูกบัญชีกับโปรไฟล์เดิม คะแนนไม่หาย','Link your existing profile and scores.'):accountText('เข้าสู่บัญชีเดิมเพื่อเรียกคืนคะแนน','Restore your existing account and scores.');
  $('accountUserLabel').textContent=accountText('ชื่อผู้ใช้ (a-z, 0-9, . และ _)','Username (a-z, 0-9, . and _)');
  $('accountPassLabel').textContent=action==='recover'?accountText('รหัสผ่านใหม่','New password'):accountText('รหัสผ่าน (อย่างน้อย 8 ตัว)','Password (at least 8 characters)');
  $('accountRecoveryLabel').textContent=accountText('ยืนยันรหัสผ่านใหม่','Confirm new password');
  $('accountCancel').textContent=accountText('ยกเลิก','Cancel');$('accountSubmit').textContent=$('accountHeading').textContent;
  $('accountForm').reset();$('accountUser').value=save.accountUsername||'';$('accountPass').autocomplete=action==='login'?'current-password':'new-password';
- $('accountRecoveryRow').classList.toggle('hidden',action!=='recover');$('accountRecovery').required=action==='recover';$('accountResetKeyRow').classList.toggle('hidden',action!=='recover');$('accountResetKey').required=action==='recover';
+ $('accountRecoveryRow').classList.toggle('hidden',action!=='recover');$('accountRecovery').required=action==='recover';
+ $('accountProfileNameRow').classList.toggle('hidden',action!=='recover');$('accountProfileName').required=action==='recover';
+ $('accountProfileNameLabel').textContent=accountText('ชื่อโปรไฟล์ในเกมเดิม','Existing in-game profile name');
  $('accountError').textContent='';$('accountForm').classList.remove('hidden');$('accountCodeBox').classList.add('hidden');openModal('accountModal');
 }
 const LEGACY_CLOUD_IMPORT_KEY = SAVE_KEY + '_legacy_cloud_import_v1';
@@ -8751,26 +8753,15 @@ $('accountForm').addEventListener('submit',async e=>{
  accountBusy=true;$('accountSubmit').disabled=true;$('accountCancel').disabled=true;$('accountError').textContent='';
  try{
   if(accountAction!=='register')archiveAccountSave();
-  let response,b;
-  if(accountAction==='recover'){
-   const resetKey=$('accountResetKey').value.trim();
-   if(resetKey.length<32)throw Error('resetKeyRequired');
-   response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json','X-Reset-Key':resetKey},body:JSON.stringify({action:'adminReset',username,newPassword:$('accountPass').value})});
-   b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
-   // Obtain a fresh device session immediately after the administrator reset.
-   response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',username,password:$('accountPass').value})});
-   b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
-  }else{
-   response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:accountAction,username,password:$('accountPass').value,id:save.playerId,secret:onlineSecret()})});
-   b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
-  }
+  const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:accountAction,username,password:$('accountPass').value,profileName:$('accountProfileName').value,id:save.playerId,secret:onlineSecret()})});
+  const b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
   let legacyImportResult=null;if(accountAction==='register'){save.accountUsername=b.username;persist();}else{installAccount(b,{importLegacy:accountAction==='login'});if(accountAction==='login')legacyImportResult=await resumeLegacyCloudImport({silent:true});}
   $('accountForm').reset();renderProfile();
   if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
   else if(legacyImportResult?.complete)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${legacyImportResult.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${legacyImportResult.snapshot.roomMascotScores.length} รายการ`);
   if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านแล้ว','Password changed'));
   closeModal('accountModal');location.reload();
- }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],resetKeyRequired:['กรุณาใส่รหัสยืนยันผู้ดูแลระบบ','Enter the administrator reset key.'],unauthorized:['รหัสยืนยันผู้ดูแลระบบไม่ถูกต้อง','Invalid administrator reset key.'],reset_not_configured:['ระบบรีเซ็ตยังไม่ได้ตั้งค่า ACCOUNT_RESET_KEY บน Cloudflare','ACCOUNT_RESET_KEY is not configured on Cloudflare.'],accountNotFound:['ไม่พบบัญชีนี้','Account not found.'],invalidPassword:['รหัสผ่านต้องมี 8–128 ตัวอักษร','Password must contain 8–128 characters.'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
+ }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.'],profileNameRequired:['กรุณากรอกชื่อโปรไฟล์ในเกมเดิม','Enter your existing in-game profile name.'],profileNameMismatch:['ชื่อโปรไฟล์ไม่ตรงกับบัญชีนี้','The profile name does not match this account.'],accountNotFound:['ไม่พบบัญชีนี้','Account not found'],resetFailed:['เปลี่ยนรหัสผ่านไม่สำเร็จ','Password reset failed']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
  finally{accountBusy=false;$('accountSubmit').disabled=false;$('accountCancel').disabled=false;}
 });
 
