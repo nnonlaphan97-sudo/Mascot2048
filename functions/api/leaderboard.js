@@ -1,3 +1,4 @@
+
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -105,6 +106,10 @@ export async function onRequest({ request, env }) {
     const now = Date.now();
     const periods = getPeriods(now);
 
+    if (!db) {
+      return reply({ error: "database_unavailable" }, 503);
+    }
+
     // ========================================
     // GET LEADERBOARD
     // ========================================
@@ -112,7 +117,6 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const url = new URL(request.url);
 
-      // ROOM LEADERBOARD
       if (url.searchParams.get("scope") === "rooms") {
         const requestedRoom = url.searchParams.get("roomId");
 
@@ -226,7 +230,6 @@ export async function onRequest({ request, env }) {
         });
       }
 
-      // SOLO LEADERBOARD
       const period = url.searchParams.get("period") || "all";
 
       if (!["all", "week", "month"].includes(period)) {
@@ -322,30 +325,26 @@ export async function onRequest({ request, env }) {
       WHERE id = ?
     `).bind(b.id).first();
 
-    if (p) {
-      let authenticated = p.secret_hash === hash;
+    if (!p) {
+      return reply({ error: "auth" }, 403);
+    }
 
-      if (!authenticated) {
-        const session = await db.prepare(`
-          SELECT secret_hash
-          FROM player_sessions
-          WHERE player_id = ? AND secret_hash = ?
-        `).bind(b.id, hash).first();
+    let authenticated = p.secret_hash === hash;
 
-        authenticated = !!session;
+    if (!authenticated) {
+      const session = await db.prepare(`
+        SELECT token_hash
+        FROM player_sessions
+        WHERE player_id = ?
+          AND token_hash = ?
+          AND expires_at > ?
+      `).bind(b.id, hash, now).first();
 
-        if (authenticated) {
-          await db.prepare(`
-            UPDATE player_sessions
-            SET last_seen = ?
-            WHERE player_id = ? AND secret_hash = ?
-          `).bind(now, b.id, hash).run();
-        }
-      }
+      authenticated = !!session;
+    }
 
-      if (!authenticated) {
-        return reply({ error: "auth" }, 403);
-      }
+    if (!authenticated) {
+      return reply({ error: "auth" }, 403);
     }
 
     // ========================================
@@ -373,35 +372,24 @@ export async function onRequest({ request, env }) {
       }
 
       try {
-        if (p) {
-          await db.prepare(`
-            UPDATE players
-            SET name_key = ?,
-                playerName = ?,
-                playerTitle = ?,
-                avatarMascot = ?
-            WHERE id = ?
-          `).bind(key, name, title, b.avatar, b.id).run();
-        } else {
-          await db.prepare(`
-            INSERT INTO players
-            VALUES (?,?,?,?,?,?)
-          `).bind(
-            b.id, hash, key, name, title, b.avatar
-          ).run();
-        }
+        await db.prepare(`
+          UPDATE players
+          SET name_key = ?,
+              playerName = ?,
+              playerTitle = ?,
+              avatarMascot = ?
+          WHERE id = ?
+        `).bind(key, name, title, b.avatar, b.id).run();
+
       } catch (e) {
         if (String(e).includes("UNIQUE")) {
           return reply({ error: "duplicate" }, 409);
         }
+
         throw e;
       }
 
       return reply({ ok: true });
-    }
-
-    if (!p) {
-      return reply({ error: "auth" }, 403);
     }
 
     // ========================================
@@ -442,6 +430,7 @@ export async function onRequest({ request, env }) {
         }
 
         const key = `${roomId}|${mascotId}`;
+
         if (seenMascots.has(key)) continue;
         seenMascots.add(key);
 
@@ -476,6 +465,7 @@ export async function onRequest({ request, env }) {
         }
 
         const key = `${roomId}|${mascotId}`;
+
         if (seenPlayers.has(key)) continue;
         seenPlayers.add(key);
 
@@ -526,6 +516,7 @@ export async function onRequest({ request, env }) {
         const mascotId = row?.mascotId;
         const score = Number(row?.score);
         const highest = Number(row?.highest);
+
         const missionName = String(
           row?.missionName || "ภารกิจประจำวัน"
         ).trim();
@@ -598,7 +589,6 @@ export async function onRequest({ request, env }) {
 
       await db.batch(statements);
 
-      // Verify that D1 contains at least the submitted best scores.
       const saved = await db.prepare(`
         SELECT mascotId, score
         FROM scores
