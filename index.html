@@ -9343,7 +9343,14 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         };
       }
       if(Object.keys(completed).length){
-        nextDaily[roomId]={date:today,completed};
+        // Preserve the active campaign version when merging cloud completions.
+        // Without this field tbEnsureJokerDaily() treats the merged data as old
+        // and resets it on the next render/refresh.
+        nextDaily[roomId]={
+          date:today,
+          campaignVersion:TB_JOKER_CAMPAIGN_VERSION,
+          completed
+        };
       }
     }
     tbState.jokerDaily=nextDaily;
@@ -9827,6 +9834,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     return team.members.every(id=>tbIsValidJokerCompletion(teamId,id,d.completed?.[id]));
   }
   function tbMissionSatisfied(m){switch(m.type){case'tile':return tbHighest>=m.target;case'score':return tbScore>=m.target;case'merges':return tbMergeCount>=m.target;case'tileNoUndo':return tbHighest>=m.target&&tbUndoUsed===0;case'tileMoves':return tbHighest>=m.target&&tbMoveCount<=m.moves;case'double256':return tbHadDouble256;case'double512':return tbHadDouble512;case'tileNoUndoMerges':return tbHighest>=m.target&&tbUndoUsed===0&&tbMergeCount>=m.merges;case'tileScore':return tbHighest>=m.target&&tbScore>=m.score;default:return false;}}
+  function tbJokerNoticeKey(teamId, date, mascotId){
+    return `tb_joker_notice_${teamId}_${date}_${mascotId}`;
+  }
+  function tbShowJokerCompletionOnce(teamId, mascotId, message){
+    const key=tbJokerNoticeKey(teamId,tbTodayKey(),mascotId);
+    try{
+      if(localStorage.getItem(key)==='1')return false;
+      localStorage.setItem(key,'1');
+    }catch(_){}
+    tbShowToast(message);
+    return true;
+  }
   function tbRecordJokerMission(){
     if(tbIsJoker||!tbTeam||!tbSelected)return false;
     const d=tbEnsureJokerDaily(tbTeam.id);
@@ -9849,9 +9868,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
     });
     if(tbJokerUnlocked(tbTeam.id)){
-      tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
+      tbShowJokerCompletionOnce(tbTeam.id,tbSelected,
+        'ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
     }else{
-      tbShowToast(`ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · แชร์ให้ทั้งห้องแล้ว`);
+      tbShowJokerCompletionOnce(tbTeam.id,tbSelected,
+        `ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · บันทึกไว้ในเครื่องและกำลังซิงก์ให้ทั้งห้อง`);
     }
     return true;
   }
@@ -9971,7 +9992,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const alive=new Set([...tbTileIds.filter(Boolean).map(String),...tbMergeGhosts.keys()]);
     Array.from(layer.children).forEach(el=>{if(!alive.has(el.dataset.tileId))el.remove();});
 
-    boardEl.classList.remove('tb-no-motion');
+    if(!animate)boardEl.classList.add('tb-no-motion');
+    else boardEl.classList.remove('tb-no-motion');
 
     tbBoard.forEach((value,index)=>{
       if(!value)return;
@@ -10029,6 +10051,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     });
 
     tbAnimating=!!animate;
+    if(!animate)requestAnimationFrame(()=>boardEl.classList.remove('tb-no-motion'));
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;tbTileIds[index]=`tb-${tbNextTileId++}`;return index;}
