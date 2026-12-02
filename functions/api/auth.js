@@ -170,21 +170,19 @@ async function verifyPlayer(db, id, secret) {
   }
 
   const player = await db.prepare(`
-    SELECT *
-    FROM players
-    WHERE id = ?
+    SELECT * FROM players WHERE id = ?
   `).bind(id).first();
 
-  if (!player) {
-    return null;
-  }
+  if (!player) return null;
 
   const hash = await sha256(secret);
 
+  // รองรับ Secret โปรไฟล์เดิม
   if (equal(player.secret_hash, hash)) {
     return player;
   }
 
+  // รองรับ Session แยกแต่ละเครื่อง
   const session = await db.prepare(`
     SELECT secret_hash
     FROM player_sessions
@@ -197,7 +195,11 @@ async function verifyPlayer(db, id, secret) {
     UPDATE player_sessions
     SET last_seen = ?
     WHERE player_id = ? AND secret_hash = ?
-  `).bind(Date.now(), id, hash).run();
+  `).bind(
+    Date.now(),
+    id,
+    hash
+  ).run();
 
   return player;
 }
@@ -283,26 +285,41 @@ export async function onRequest({
     const db = env.DB;
 
     // ========================================
+    // CREATE REQUIRED TABLES
+    // ========================================
+
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS auth_attempts (
+        attempt_key TEXT PRIMARY KEY,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        window_start INTEGER NOT NULL
+      )
+    `).run();
+
+    await db.prepare(`
+      CREATE TABLE IF NOT EXISTS player_sessions (
+        secret_hash TEXT PRIMARY KEY,
+        player_id TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        last_seen INTEGER NOT NULL
+      )
+    `).run();
+
+    // ========================================
     // ADMIN PASSWORD RESET
     // ========================================
 
     if (b.action === "adminReset") {
-      if (
-        !env.ACCOUNT_RESET_KEY ||
-        env.ACCOUNT_RESET_KEY.length < 32
-      ) {
-        return reply({
-          error: "reset_not_configured"
-        }, 503);
-      }
-
       const suppliedKey =
         request.headers.get("X-Reset-Key") || "";
 
-      if (!equal(
-        suppliedKey,
-        env.ACCOUNT_RESET_KEY
-      )) {
+      if (
+        !env.ACCOUNT_RESET_KEY ||
+        !equal(
+          suppliedKey,
+          env.ACCOUNT_RESET_KEY
+        )
+      ) {
         return reply({
           error: "unauthorized"
         }, 401);
@@ -313,15 +330,12 @@ export async function onRequest({
 
       const newPassword = b.newPassword;
 
-      if (!validUsername(resetUsername)) {
+      if (
+        !validUsername(resetUsername) ||
+        !validPassword(newPassword)
+      ) {
         return reply({
-          error: "invalidUsername"
-        }, 400);
-      }
-
-      if (!validPassword(newPassword)) {
-        return reply({
-          error: "invalidPassword"
+          error: "invalid"
         }, 400);
       }
 
@@ -337,37 +351,39 @@ export async function onRequest({
         }, 404);
       }
 
-      const newSalt = randomHex(32);
+      const salt = randomHex(32);
 
-      const newHash = await hashPassword(
+      const passwordHash = await hashPassword(
         newPassword,
-        newSalt
+        salt
       );
 
-      const update = await db.prepare(`
+      const updated = await db.prepare(`
         UPDATE player_accounts
-        SET password_hash = ?,
-            password_salt = ?,
-            recovery_hash = ''
-        WHERE player_id = ? AND username = ?
+        SET
+          password_hash = ?,
+          password_salt = ?,
+          recovery_hash = ''
+        WHERE player_id = ?
+          AND username = ?
       `).bind(
-        newHash,
-        newSalt,
+        passwordHash,
+        salt,
         target.player_id,
         resetUsername
       ).run();
 
       if (
-        !update.meta ||
-        update.meta.changes !== 1
+        !updated.meta ||
+        updated.meta.changes !== 1
       ) {
         return reply({
           error: "resetFailed"
         }, 500);
       }
 
-      // Revoke old sessions.
-      // Player ID and scores remain unchanged.
+      // ยกเลิก Session เก่าเท่านั้น
+      // ไม่ลบ Player ID และคะแนน
 
       await db.prepare(`
         DELETE FROM player_sessions
@@ -377,8 +393,7 @@ export async function onRequest({
       return reply({
         ok: true,
         username: resetUsername,
-        id: target.player_id,
-        message: "password_reset"
+        id: target.player_id
       });
     }
 
@@ -603,6 +618,10 @@ export async function onRequest({
 
       const loginTime = Date.now();
 
+      // สำคัญ:
+      // ไม่เปลี่ยน players.secret_hash อีกต่อไป
+      // สร้าง Session แยกของแต่ละเครื่องแทน
+
       await db.prepare(`
         INSERT INTO player_sessions
           (secret_hash, player_id, created_at, last_seen)
@@ -628,6 +647,7 @@ export async function onRequest({
 
     // ========================================
     // FORGOT PASSWORD
+    // Requires existing profile/session proof.
     // ========================================
 
     if (b.action === "recover") {
@@ -656,9 +676,10 @@ export async function onRequest({
 
       const result = await db.prepare(`
         UPDATE player_accounts
-        SET password_hash = ?,
-            password_salt = ?,
-            recovery_hash = ''
+        SET
+          password_hash = ?,
+          password_salt = ?,
+          recovery_hash = ''
         WHERE player_id = ?
           AND username = ?
           AND EXISTS (
