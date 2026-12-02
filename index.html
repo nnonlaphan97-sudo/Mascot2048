@@ -2577,9 +2577,6 @@ html[data-mode="dark"] #teamPage .tb-special-secondary,html[data-mode="dark"] #t
 #teamPage #tbGameScreen #tbBoard .tb-piece.tb-no-motion{transition:none!important}
 #teamPage #tbGameScreen #tbBoard .tb-piece img,
 #teamPage #tbGameScreen #tbBoard .tb-piece span{animation:none!important;transition:none!important;opacity:1!important;filter:none!important}
-/* Keep merged tile artwork stable: only the tile container moves. */
-#teamPage #tbGameScreen #tbBoard .tb-piece img{display:block!important;opacity:1!important;visibility:visible!important;transition:none!important;animation:none!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
-#teamPage #tbGameScreen #tbBoard .tb-piece{contain:layout paint!important;}
 #teamPage #tbGameScreen #tbBoard .tb-piece{transform:translate3d(var(--tb-tile-x,0px),var(--tb-tile-y,0px),0)!important}
 #teamPage #tbGameScreen #tbGameOver{display:none!important}
 /* Compact awards: keep the podium hierarchy without making the ranking page oversized. */
@@ -8641,33 +8638,56 @@ async function recoverLegacyBackupIfAvailable(options={}){
 
  legacyRecoveryScanBusy=true;
  try{
-   // Resume a previously staged upload first.
+   // Resume a staged legacy import first. Never discard a partially uploaded snapshot.
    const pending=await resumeLegacyCloudImport({silent:true});
    if(pending.found){
      if(pending.complete){
        if(!options.silent)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${pending.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${pending.snapshot.roomMascotScores.length} รายการ`);
-     }else if(!legacyRecoveryScanDone){
-       legacyRecoveryScanDone=true;
-       alert('พบข้อมูลคะแนนเก่าที่รอส่งขึ้นออนไลน์ แต่ส่งไม่สำเร็จ ข้อมูลยังเก็บอยู่ในเครื่อง กรุณาตรวจสอบการเชื่อมต่อและ Session แล้วลองอีกครั้ง');
+     }else if(!legacyRecoveryScanDone && !options.silent){
+       alert('พบข้อมูลคะแนนเก่าที่รอส่งขึ้นออนไลน์ แต่ส่งไม่สำเร็จ ข้อมูลยังเก็บอยู่ในเครื่อง ระบบจะลองใหม่อีกครั้ง');
      }
      return pending;
    }
 
    const candidates=legacyFindBackupCandidates();
 
+   // No separate *_backup_* file does NOT mean this browser has no local scores.
+   // Upload the active profile's local solo and Room Battle scores instead.
    if(!candidates.length){
-     if(!legacyRecoveryScanDone && !options.silent){
-       const soloCount=(save.records||[]).filter(r=>
-         r?.playerId===save.playerId && legacyValidSoloScore(r.mascotId,Number(r.score))
-       ).length;
-       const room=legacyReadRoomState();
-       const roomCount=Object.values(room.teamMascotScores||{}).reduce(
-         (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
-       );
-       // Silent: no legacy backup is normal on a new/current browser.
+     const soloCount=(save.records||[]).filter(r=>
+       r?.playerId===save.playerId &&
+       legacyValidSoloScore(r.mascotId,Number(r.score))
+     ).length;
+     const room=legacyReadRoomState();
+     const roomCount=Object.values(room.teamMascotScores||{}).reduce(
+       (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
+     );
+
+     let soloOK=true, roomOK=true;
+     if(soloCount){
+       soloOK=await syncOnline();
      }
-     legacyRecoveryScanDone=true;
-     return {found:false,complete:false,reason:'no_backup'};
+     if(window.TeamBattle?.syncCloudRoomState){
+       const roomSyncResult=await window.TeamBattle.syncCloudRoomState(true);
+       // Team Battle retains this key whenever an upload is pending/failed.
+       roomOK=!!roomSyncResult && !localStorage.getItem('mascot2048_room_pending_cloud_v1');
+     }
+
+     if(soloOK && roomOK){
+       legacyRecoveryScanDone=true;
+       if(!options.silent && (soloCount||roomCount)){
+         alert(`พบคะแนนในอุปกรณ์นี้และส่งข้อมูลเพื่อซิงก์ออนไลน์แล้ว\nเกมเดี่ยว ${soloCount} รายการ\nคะแนนห้องในเครื่อง ${roomCount} รายการ`);
+       }
+       return {found:!!(soloCount||roomCount),complete:true,reason:'active_device_synced',
+         snapshot:{soloScores:Array(soloCount),roomMascotScores:Array(roomCount),roomPlayerScores:[]}};
+     }
+
+     // Leave the scan eligible for retry on the next online sync.
+     legacyRecoveryScanDone=false;
+     if(!options.silent){
+       alert('พบคะแนนในอุปกรณ์นี้ แต่การส่งขึ้นออนไลน์ยังไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ ระบบจะลองใหม่เมื่อเชื่อมต่อได้');
+     }
+     return {found:!!(soloCount||roomCount),complete:false,reason:'upload_failed'};
    }
 
    let selected=null;
@@ -8676,12 +8696,12 @@ async function recoverLegacyBackupIfAvailable(options={}){
      selected=candidates[0];
      const snap=selected.snapshot;
      const profileName=[selected.data.playerTitle,selected.data.playerName].filter(Boolean).join('')||'ไม่ทราบชื่อ';
-     const accountLine=selected.accountUsername?`\\nบัญชีเดิม: ${selected.accountUsername}`:'';
+     const accountLine=selected.accountUsername?`\nบัญชีเดิม: ${selected.accountUsername}`:'';
      const message=
-       `พบข้อมูลสำรองคะแนนเก่า\\nโปรไฟล์: ${profileName}${accountLine}\\n`+
-       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
-       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
-       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\\n\\n`+
+       `พบข้อมูลสำรองคะแนนเก่า\nโปรไฟล์: ${profileName}${accountLine}\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\n`+
+       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\n\n`+
        'ต้องการนำคะแนนจากโปรไฟล์นี้ไปรวมกับบัญชีที่กำลังเข้าสู่ระบบหรือไม่?';
      if(!confirm(message)){
        localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),'declined:'+Date.now());
@@ -8696,11 +8716,11 @@ async function recoverLegacyBackupIfAvailable(options={}){
        return `${i+1}. ${name}${account} | เดี่ยว ${s.soloScores.length} | ห้อง ${s.roomMascotScores.length}`;
      });
      const answer=prompt(
-       'พบไฟล์สำรองหลายโปรไฟล์ กรุณาเลือกเฉพาะโปรไฟล์ของคุณ\\n\\n'+
-       lines.join('\\n')+
-       '\\n\\nพิมพ์หมายเลขที่ต้องการกู้ (กดยกเลิกเพื่อยังไม่กู้)'
+       'พบไฟล์สำรองหลายโปรไฟล์ กรุณาเลือกเฉพาะโปรไฟล์ของคุณ\n\n'+
+       lines.join('\n')+
+       '\n\nพิมพ์หมายเลขที่ต้องการกู้ (กดยกเลิกเพื่อยังไม่กู้)'
      );
-     if(answer===null || !/^\\d+$/.test(answer) ||
+     if(answer===null || !/^\d+$/.test(answer) ||
         Number(answer)<1 || Number(answer)>candidates.length){
        legacyRecoveryScanDone=true;
        return {found:true,complete:false,declined:true};
@@ -8730,22 +8750,22 @@ async function recoverLegacyBackupIfAvailable(options={}){
      localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),String(Date.now()));
      legacyRecoveryScanDone=true;
      alert(
-       `กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\\n`+
-       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
-       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
+       `กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\n`+
        `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ`
      );
    }else{
      alert(
-       'พบคะแนนเก่าแล้ว แต่ส่งขึ้น Cloudflare ไม่สำเร็จ\\n'+
-       'ข้อมูลยังเก็บอยู่ในเครื่องและจะไม่ถูกลบ\\n\\n'+
+       'พบคะแนนเก่าแล้ว แต่ส่งขึ้น Cloudflare ไม่สำเร็จ\n'+
+       'ข้อมูลยังเก็บอยู่ในเครื่องและจะไม่ถูกลบ\n\n'+
        `สาเหตุ: ${result.error||'ตรวจสอบ API / Session / D1'}`
      );
    }
    return result;
  }catch(error){
    console.error('Legacy score recovery failed:',error);
-   alert('ระบบกู้คะแนนพบข้อผิดพลาด: '+(error?.message||'unknown error')+'\\nข้อมูลในเครื่องยังไม่ถูกลบ');
+   alert('ระบบกู้คะแนนพบข้อผิดพลาด: '+(error?.message||'unknown error')+'\nข้อมูลในเครื่องยังไม่ถูกลบ');
    return {found:false,complete:false,error:error?.message||'recovery_failed'};
  }finally{
    legacyRecoveryScanBusy=false;
@@ -8832,7 +8852,7 @@ function refreshVisibleCloudData(){
 }
 setInterval(()=>{
   if(!document.hidden)void syncAllCloudData(false);
-},600000);
+},30000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
@@ -9112,6 +9132,41 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 @media(max-width:370px){.tb-solo-exit{padding:7px 9px;font-size:10px}.tb-game-banner.tb-team-cover-only{height:108px}}
 
 
+/* V9 hard stop: Room Battle board never blinks or animates. */
+#teamPage #tbGameScreen,
+#teamPage #tbGameScreen.active,
+#teamPage #tbGameScreen .tb-board,
+#teamPage #tbGameScreen .tb-board *,
+#teamPage #tbGameScreen .tb-board *::before,
+#teamPage #tbGameScreen .tb-board *::after{
+  animation:none!important;
+  transition:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+  will-change:auto!important;
+  backface-visibility:visible!important;
+  -webkit-backface-visibility:visible!important;
+}
+#teamPage #tbGameScreen .tb-board{
+  contain:none!important;
+  will-change:auto!important;
+}
+#teamPage #tbGameScreen .tb-piece,
+#teamPage #tbGameScreen .tb-piece img{
+  position:absolute!important;
+  inset:0!important;
+  transform:none!important;
+  opacity:1!important;
+  animation:none!important;
+  transition:none!important;
+  will-change:auto!important;
+}
+#teamPage #tbGameScreen .tb-piece img{
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+}
 /* Solo undo counter */
 .game-actions .cute-undo .mascot-decoration{height:58px!important;flex-basis:58px!important}
 .game-actions .cute-undo .mascot-decoration svg{height:58px!important}
@@ -9126,6 +9181,21 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 }
 
 
+/* Final board animation kill-switch: also neutralize legacy tile classes. */
+#teamPage #tbBoard,
+#teamPage #tbBoard *,
+#teamPage #tbBoard *::before,
+#teamPage #tbBoard *::after,
+#teamPage #tbBoard .tb-piece-slide,
+#teamPage #tbBoard .tb-piece-spawn,
+#teamPage #tbBoard .tb-piece-merge{
+  animation:none!important;
+  transition-property:none!important;
+  transform:none!important;
+  opacity:1!important;
+  filter:none!important;
+  will-change:auto!important;
+}
 </style>
 
 <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
@@ -9180,7 +9250,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbFireworksFrame = 0;
   try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
   tbState.teamScores ||= {}; tbState.teamMascotScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {}; tbState.dailyMissions ||= {}; tbState.jokerDaily ||= {}; tbState.jokerPlayDaily ||= {}; tbState.sessions ||= {};
-  const TB_COMPETITION_END_AT = Date.parse('2026-12-10T23:59:59+07:00');
+  const TB_COMPETITION_END_AT = Date.parse('2026-12-08T23:59:59+07:00');
   let tbEndAt = TB_COMPETITION_END_AT;
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Room Battle save unavailable',e);}}
@@ -9239,7 +9309,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const remoteDaily=remote?.jokerMissions?.[roomId];
       for(const [mascotId,record] of Object.entries(daily.completed||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
-        if(!tbIsValidJokerCompletion(roomId,mascotId,record))continue;
         if(remoteDaily?.date===today && remoteDaily?.completed?.[mascotId])continue;
         missionCompletions.push({
           roomId,mascotId,
@@ -9346,14 +9415,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
         };
       }
       if(Object.keys(completed).length){
-        // Preserve the active campaign version when merging cloud completions.
-        // Without this field tbEnsureJokerDaily() treats the merged data as old
-        // and resets it on the next render/refresh.
-        nextDaily[roomId]={
-          date:today,
-          campaignVersion:TB_JOKER_CAMPAIGN_VERSION,
-          completed
-        };
+        nextDaily[roomId]={date:today,completed};
       }
     }
     tbState.jokerDaily=nextDaily;
@@ -9376,7 +9438,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<300000)return true;
+    if(!force && Date.now()-tbCloudLastSync<15000)return true;
     tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
@@ -9715,17 +9777,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbState.jokerPlayDaily ||= {};
     const playerId=tbPlayerId();
     const today=tbTodayKey();
-    // One-time reset requested for the current campaign; do not reset on every refresh.
-    if(tbState.jokerPlayResetVersion!=='2026-12-02-joker-reset-v1'){
-      tbState.jokerPlayDaily[playerId]={date:today,plays:0};
-      tbState.jokerPlayResetVersion='2026-12-02-joker-reset-v1';
-      tbState.sessions ||= {};
-      const suffix='|'+playerId+'|joker';
-      for(const key of Object.keys(tbState.sessions)){
-        if(key.endsWith(suffix))delete tbState.sessions[key];
-      }
-      tbSave();
-    }
     let usage=tbState.jokerPlayDaily[playerId];
     if(!usage||usage.date!==today){
       usage={date:today,plays:0};
@@ -9734,18 +9785,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
     usage.plays=Math.max(0,Number(usage.plays)||0);
     return usage;
-  }
-  function tbResetJokerPlayForCurrentPlayer(){
-    const playerId=tbPlayerId();
-    tbState.jokerPlayDaily ||= {};
-    tbState.jokerPlayDaily[playerId]={date:tbTodayKey(),plays:0};
-    tbState.sessions ||= {};
-    const prefix='|'+playerId+'|joker';
-    for(const key of Object.keys(tbState.sessions)){
-      if(key.endsWith(prefix))delete tbState.sessions[key];
-    }
-    tbSave();
-    tbUpdateJokerPlayStatus();
   }
   function tbBeginJokerPlay(){
     const usage=tbEnsureJokerPlayDaily();
@@ -9807,133 +9846,41 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       {type:'tileNoUndo',target:1024,title:'1024 ไม่ย้อนแม้แต่ครั้งเดียว',detail:'สร้างไทล์ 1024 โดยไม่ใช้ย้อนกลับ'},
       {type:'score',target:8000,title:'คะแนน 8,000',detail:'ทำคะแนนอย่างน้อย 8,000 แต้มในเกมเดียว'},
       {type:'tileMoves',target:1024,moves:50,title:'ภารกิจจับเวลา',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 50 ตาที่เดินสำเร็จ'}
-    ],
-    [
-      {type:'tile',target:2048,title:'บททดสอบสุดท้าย 2048',detail:'สร้างไทล์ 2048 ให้สำเร็จภายในเกมเดียว'},
-      {type:'tileNoUndoMerges',target:1024,merges:30,title:'ราชันไร้ตัวช่วย',detail:'สร้างไทล์ 1024 โดยไม่ย้อนกลับและรวมไทล์อย่างน้อย 30 ครั้ง'},
-      {type:'score',target:10000,title:'คะแนนทะลุ 10,000',detail:'ทำคะแนนอย่างน้อย 10,000 แต้มในเกมเดียว'},
-      {type:'double512',title:'คู่แฝดทองคำ',detail:'ทำให้มีไทล์ 512 อยู่บนกระดานพร้อมกัน 2 ช่อง'}
-    ],
-    [
-      {type:'tileNoUndo',target:2048,title:'ราชัน 2048 ไร้ตัวช่วย',detail:'สร้างไทล์ 2048 โดยไม่ใช้สิทธิ์ย้อนกลับเลย'},
-      {type:'score',target:12000,title:'คะแนนระดับตำนาน',detail:'ทำคะแนนให้ได้อย่างน้อย 12,000 แต้มในเกมเดียว'},
-      {type:'merges',target:45,title:'จอมรวมไทล์ 45 ครั้ง',detail:'รวมไทล์ให้สำเร็จอย่างน้อย 45 ครั้งในเกมเดียว'},
-      {type:'tileMoves',target:1024,moves:35,title:'สปีดรัน 1024 รอบชิง',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 35 ตาที่เดินสำเร็จ'}
     ]
   ];
-  const TB_JOKER_CAMPAIGN_RESET_AT = Date.parse('2026-12-02T19:12:00+07:00');
-  const TB_JOKER_CAMPAIGN_VERSION = '2026-12-02-reset-day1-v2';
   function tbMissionDayIndex(){
-    const campaignStart=Date.parse('2026-12-02T00:00:00+07:00');
+    const campaignStart=Date.parse('2026-12-01T00:00:00+07:00');
     const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
-    return Math.max(0,Math.min(8, elapsed));
+    return elapsed<0?0:(elapsed%7);
   }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
-  function tbEnsureJokerDaily(teamId){
-    tbState.jokerDaily ||= {};
-    let d=tbState.jokerDaily[teamId];
-    const today=tbTodayKey();
-    if(!d || d.date!==today || d.campaignVersion!==TB_JOKER_CAMPAIGN_VERSION){
-      d={date:today,campaignVersion:TB_JOKER_CAMPAIGN_VERSION,completed:{}};
-      tbState.jokerDaily[teamId]=d;
-      tbSave();
-    }
-    d.completed ||= {};
-    return d;
-  }
-  function tbIsValidJokerCompletion(teamId,mascotId,record){
-    const team=TB_CFG.teams.find(t=>t.id===teamId);
-    if(!team||!team.members.includes(mascotId)||!record)return false;
-    const slot=tbOrdered(team).indexOf(mascotId);
-    if(slot<0)return false;
-    const mission=tbCurrentJokerMissions()[slot];
-    if(!mission||String(record.name||'')!==mission.title)return false;
-    const completedAt=Number(record.completedAt);
-    if(!Number.isFinite(completedAt)||completedAt<TB_JOKER_CAMPAIGN_RESET_AT)return false;
-    const completedDate=new Date(completedAt+7*60*60*1000).toISOString().slice(0,10);
-    return completedDate===tbTodayKey();
-  }
-  function tbJokerUnlocked(teamId){
-    const team=TB_CFG.teams.find(t=>t.id===teamId);
-    if(!team)return false;
-    const d=tbEnsureJokerDaily(teamId);
-    return team.members.every(id=>tbIsValidJokerCompletion(teamId,id,d.completed?.[id]));
-  }
+  function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
+  function tbJokerUnlocked(teamId){const team=TB_CFG.teams.find(t=>t.id===teamId);if(!team)return false;const d=tbEnsureJokerDaily(teamId);return team.members.every(id=>!!d.completed[id]);}
   function tbMissionSatisfied(m){switch(m.type){case'tile':return tbHighest>=m.target;case'score':return tbScore>=m.target;case'merges':return tbMergeCount>=m.target;case'tileNoUndo':return tbHighest>=m.target&&tbUndoUsed===0;case'tileMoves':return tbHighest>=m.target&&tbMoveCount<=m.moves;case'double256':return tbHadDouble256;case'double512':return tbHadDouble512;case'tileNoUndoMerges':return tbHighest>=m.target&&tbUndoUsed===0&&tbMergeCount>=m.merges;case'tileScore':return tbHighest>=m.target&&tbScore>=m.score;default:return false;}}
-  function tbJokerNoticeKey(teamId, date, missionId){
-    const safeId=String(missionId||'mission').normalize('NFKC')
-      .toLowerCase().replace(/[^a-z0-9ก-๙_-]+/g,'_').slice(0,90);
-    return `tb_mission_notice_${teamId}_${date}_${safeId}`;
-  }
-  function tbShowMissionCompletionOnce(teamId, missionId, message){
-    const key=tbJokerNoticeKey(teamId,tbTodayKey(),missionId);
-    try{
-      if(localStorage.getItem(key)==='1')return false;
-    }catch(_){}
-    tbShowToast(message);
-    try{localStorage.setItem(key,'1');}catch(_){}
-    return true;
-  }
   function tbRecordJokerMission(){
     if(tbIsJoker||!tbTeam||!tbSelected)return false;
     const d=tbEnsureJokerDaily(tbTeam.id);
-    if(d.completed[tbSelected]){
-      if(tbIsValidJokerCompletion(tbTeam.id,tbSelected,d.completed[tbSelected]))return false;
-      delete d.completed[tbSelected];
-    }
+    if(d.completed[tbSelected])return false;
     const memberOrder=tbOrdered(tbTeam);
     const slot=memberOrder.indexOf(tbSelected);
     if(slot<0)return false;
     const mission=tbCurrentJokerMissions()[slot];
     if(!tbMissionSatisfied(mission))return false;
     d.completed[tbSelected]={name:mission.title,completedAt:Date.now(),score:tbScore,highest:tbHighest};
-    if(!tbIsValidJokerCompletion(tbTeam.id,tbSelected,d.completed[tbSelected])){
-      delete d.completed[tbSelected];
-      return false;
-    }
     tbSave();
-    // Persist locally now. The Game Over handler awaits one cloud sync
-    // after this function returns, avoiding two overlapping sync requests.
-    if(tbScreen==='detail')tbRenderDailyMissions();
-    const missionNoticeId=`${tbSelected}_${mission.title}`;
-    if(tbJokerUnlocked(tbTeam.id)){
-      tbShowMissionCompletionOnce(tbTeam.id,missionNoticeId,
-        `ภารกิจ ${mission.title} สำเร็จแล้ว · ครบทั้ง 4 หลาน ปลดล็อกลูกคุณหนู!`);
+    // Push the completion immediately; other players in this room receive it on their next sync.
+    const completedRoomId=tbTeam.id;
+    void tbSyncCloudRoomState(true).then(()=>{
+      if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
+    });
+    if(tbTeam.members.every(id=>!!d.completed[id])){
+      tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
     }else{
-      tbShowMissionCompletionOnce(tbTeam.id,missionNoticeId,
-        `ภารกิจ ${mission.title} ของ ${tbName(tbSelected)} สำเร็จแล้ว`);
+      tbShowToast(`ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · แชร์ให้ทั้งห้องแล้ว`);
     }
     return true;
   }
-  function tbRenderDailyMissions(){
-    if(!tbTeam)return;
-    const d=tbEnsureJokerDaily(tbTeam.id);
-    const missions=tbCurrentJokerMissions();
-    const members=tbOrdered(tbTeam);
-    let changed=false;
-    for(const id of members){
-      if(d.completed[id]&&!tbIsValidJokerCompletion(tbTeam.id,id,d.completed[id])){
-        delete d.completed[id];
-        changed=true;
-      }
-    }
-    if(changed)tbSave();
-    const done=members.filter(id=>tbIsValidJokerCompletion(tbTeam.id,id,d.completed[id])).length;
-    const unlocked=done===4;
-    const dayNames=['พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี'];
-    $tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/9 · เริ่มภารกิจใหม่แล้ว · รีเซ็ต 00:00 น.`;
-    $tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+
-      members.map((id,i)=>{
-        const m=missions[i];
-        const complete=tbIsValidJokerCompletion(tbTeam.id,id,d.completed[id]);
-        return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;
-      }).join('');
-    $tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;
-    const button=$tb('tbJokerButton');
-    button.disabled=!unlocked;
-    button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';
-    tbUpdateJokerPlayStatus();
-  }
+  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/7 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
 
   function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));
     const members=tbOrdered(tbTeam);$tb('tbMemberGrid').innerHTML=members.map(id=>`<button type="button" class="tb-member" onclick="TeamBattle.pick('${id}')"><img src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.opacity='.22'"><b>${tbEsc(tbName(id))}</b></button>`).join('');
@@ -10021,7 +9968,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const alive=new Set([...tbTileIds.filter(Boolean).map(String),...tbMergeGhosts.keys()]);
     Array.from(layer.children).forEach(el=>{if(!alive.has(el.dataset.tileId))el.remove();});
 
-    // Keep board animation state stable; do not toggle no-motion on every draw.
+    if(!animate)boardEl.classList.add('tb-no-motion');
+    else boardEl.classList.remove('tb-no-motion');
 
     tbBoard.forEach((value,index)=>{
       if(!value)return;
@@ -10058,18 +10006,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
               const currentIndex=tbTileIds.findIndex(tileId=>String(tileId)===id);
               if(!piece.isConnected||piece.dataset.tileId!==id||currentIndex<0||Number(tbBoard[currentIndex])!==value)return;
               piece.dataset.pendingImageLoaded='1';
-              if(!tbAnimating){
-                const commitImage=()=>{
-                  if(!piece.isConnected||piece.dataset.pendingImageSrc!==src)return;
-                  img.src=src;
-                  img.style.visibility='visible';
-                  piece.dataset.imageSrc=src;
-                  delete piece.dataset.pendingImageSrc;
-                  delete piece.dataset.pendingImageLoaded;
-                };
-                if(preload.decode)preload.decode().then(commitImage).catch(commitImage);
-                else commitImage();
-              }
+              if(!tbAnimating){img.src=src;img.style.visibility='visible';piece.dataset.imageSrc=src;delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}
             };
             preload.onerror=()=>{if(piece.dataset.pendingImageSrc===src){delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}};
             preload.src=src;
@@ -10090,6 +10027,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     });
 
     tbAnimating=!!animate;
+    if(!animate)requestAnimationFrame(()=>boardEl.classList.remove('tb-no-motion'));
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;tbTileIds[index]=`tb-${tbNextTileId++}`;return index;}
@@ -10164,7 +10102,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbHighest=Math.max(tbHighest,...tbBoard);
     tbHadDouble256=tbHadDouble256||tbBoard.filter(v=>v===256).length>=2;
     tbHadDouble512=tbHadDouble512||tbBoard.filter(v=>v===512).length>=2;
-    // Mission completion is evaluated at game end, not on every move.
+    // Mission checks happen during play, not only when the board ends.
+    if(!tbIsJoker)tbRecordJokerMission();
     tbDraw(true);
     tbPersistSession();
 
@@ -10342,12 +10281,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   async function tbFinishGame(){
     if(tbFinishHandled||tbSubmitted)return;
     tbFinishHandled=true;tbGameEnded=true;tbClearMoveQueue();
-    // Evaluate and persist the selected mascot's daily mission at game end.
-    const missionRecorded=!tbIsJoker ? tbRecordJokerMission() : false;
     const result=tbCommitScore();
-    // Await the single sync after local mission + score have both been saved.
     const synced=await tbSyncCloudRoomState(true);
-    if(missionRecorded && tbScreen==='detail')tbRenderDailyMissions();
     if(!synced)tbShowToast('บันทึกคะแนนไว้ในเครื่องแล้ว · จะซิงก์เมื่อออนไลน์');
     const report=tbBuildRoomReport({
       playerId:tbPlayerId(),playerName:tbPlayerName(),profileAvatar:save?.avatarMascot||'polcasan',
@@ -10361,17 +10296,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
   function backToTeam(){
     if(tbAnimating){tbShowToast('กำลังเลื่อนภาพ รอสักครู่นะคะ');return;}
-    if(tbGameEnded){
-      if(tbRoomReportView){
-        tbShowScreen('detail');
-        if(tbTeam)tbRenderDailyMissions();
-        return;
-      }
-      tbFinishGame();
-      return;
-    }
+    if(tbGameEnded){if(tbRoomReportView){tbShowScreen('game');return;}tbFinishGame();return;}
     tbCommitPartialScore();tbClearMoveQueue();tbGameSession++;tbShowScreen('detail');
-    if(tbTeam)tbRenderDailyMissions();
   }
   function openPlayerRanking(){if(!tbTeam)return;tbPlayerRankingReturn='game';tbShowScreen('playerRanking');}
   function tbRenderPlayerRanking(){
