@@ -8675,18 +8675,13 @@ async function recoverLegacyBackupIfAvailable(options={}){
 
      if(soloOK && roomOK){
        legacyRecoveryScanDone=true;
-       if(!options.silent && (soloCount||roomCount)){
-         alert(`พบคะแนนในอุปกรณ์นี้และส่งข้อมูลเพื่อซิงก์ออนไลน์แล้ว\nเกมเดี่ยว ${soloCount} รายการ\nคะแนนห้องในเครื่อง ${roomCount} รายการ`);
-       }
+       // Automatic recovery stays silent so it never interrupts gameplay.
        return {found:!!(soloCount||roomCount),complete:true,reason:'active_device_synced',
          snapshot:{soloScores:Array(soloCount),roomMascotScores:Array(roomCount),roomPlayerScores:[]}};
      }
 
-     // Leave the scan eligible for retry on the next online sync.
+     // Keep the scan eligible for retry, without showing an automatic popup.
      legacyRecoveryScanDone=false;
-     if(!options.silent){
-       alert('พบคะแนนในอุปกรณ์นี้ แต่การส่งขึ้นออนไลน์ยังไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ ระบบจะลองใหม่เมื่อเชื่อมต่อได้');
-     }
      return {found:!!(soloCount||roomCount),complete:false,reason:'upload_failed'};
    }
 
@@ -9250,7 +9245,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbFireworksFrame = 0;
   try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
   tbState.teamScores ||= {}; tbState.teamMascotScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {}; tbState.dailyMissions ||= {}; tbState.jokerDaily ||= {}; tbState.jokerPlayDaily ||= {}; tbState.sessions ||= {};
-  const TB_COMPETITION_END_AT = Date.parse('2026-12-08T23:59:59+07:00');
+  const TB_COMPETITION_END_AT = Date.parse('2026-12-10T23:59:59+07:00');
   let tbEndAt = TB_COMPETITION_END_AT;
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Room Battle save unavailable',e);}}
@@ -9807,8 +9802,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   const TB_JOKER_WEEK = [
     [
       {type:'tile',target:512,title:'พิชิตไทล์ 512',detail:'สร้างช่อง 512 ขึ้นไปภายในเกมเดียว'},
-      {type:'score',target:4000,title:'นักล่าคะแนน',detail:'ทำคะแนนให้ได้อย่างน้อย 4,000 แต้มในเกมเดียว'},
-      {type:'merges',target:20,title:'นักรวมตัวเลข',detail:'รวมไทล์ให้สำเร็จอย่างน้อย 20 ครั้งในเกมเดียว'},
+      {type:'score',target:4000,title:'นักล่าคะแนน',detail:'ทำคะแนนอย่างน้อย 4,000 แต้มในเกมเดียว'},
+      {type:'merges',target:20,title:'นักรวมตัวเลข',detail:'รวมไทล์อย่างน้อย 20 ครั้งในเกมเดียว'},
       {type:'tileNoUndo',target:512,title:'มือโปรไม่ย้อน',detail:'สร้างไทล์ 512 โดยไม่ใช้สิทธิ์ย้อนกลับ'}
     ],
     [
@@ -9846,12 +9841,30 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       {type:'tileNoUndo',target:1024,title:'1024 ไม่ย้อนแม้แต่ครั้งเดียว',detail:'สร้างไทล์ 1024 โดยไม่ใช้ย้อนกลับ'},
       {type:'score',target:8000,title:'คะแนน 8,000',detail:'ทำคะแนนอย่างน้อย 8,000 แต้มในเกมเดียว'},
       {type:'tileMoves',target:1024,moves:50,title:'ภารกิจจับเวลา',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 50 ตาที่เดินสำเร็จ'}
+    ],
+    [
+      {type:'tile',target:1024,title:'ภารกิจยอดนักวางแผน',detail:'สร้างไทล์ 1024 ในเกมเดียว'},
+      {type:'merges',target:40,title:'นักรวมมือทอง',detail:'รวมไทล์อย่างน้อย 40 ครั้ง'},
+      {type:'score',target:9000,title:'คะแนน 9,000',detail:'ทำคะแนนอย่างน้อย 9,000 แต้ม'},
+      {type:'double512',title:'สองพลัง 512',detail:'มีไทล์ 512 พร้อมกัน 2 ช่อง'}
+    ],
+    [
+      {type:'tileNoUndo',target:2048,title:'2048 ไร้ตัวช่วย',detail:'สร้างไทล์ 2048 โดยไม่ใช้ย้อนกลับ'},
+      {type:'score',target:10000,title:'นักล่าคะแนน 10,000',detail:'ทำคะแนนอย่างน้อย 10,000 แต้ม'},
+      {type:'merges',target:45,title:'คอมโบขั้นสุด',detail:'รวมไทล์อย่างน้อย 45 ครั้ง'},
+      {type:'tileMoves',target:1024,moves:40,title:'สปีดรัน 1024',detail:'สร้างไทล์ 1024 ไม่เกิน 40 ตาที่เดินสำเร็จ'}
+    ],
+    [
+      {type:'tile',target:2048,title:'ภารกิจพิชิต 2048',detail:'สร้างไทล์ 2048 ในเกมเดียว'},
+      {type:'tileScore',target:1024,score:10000,title:'คะแนนดับเบิลแชมป์',detail:'สร้างไทล์ 1024 และทำคะแนน 10,000 แต้มในเกมเดียว'},
+      {type:'merges',target:50,title:'รวมพลังครั้งสุดท้าย',detail:'รวมไทล์อย่างน้อย 50 ครั้ง'},
+      {type:'tileNoUndo',target:1024,title:'แชมป์ไม่ย้อนกลับ',detail:'สร้างไทล์ 1024 โดยไม่ใช้ย้อนกลับ'}
     ]
   ];
   function tbMissionDayIndex(){
     const campaignStart=Date.parse('2026-12-01T00:00:00+07:00');
     const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
-    return elapsed<0?0:(elapsed%7);
+    return Math.max(0,Math.min(9,elapsed));
   }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
   function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
@@ -9880,7 +9893,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
     return true;
   }
-  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/7 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
+  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/10 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
 
   function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));
     const members=tbOrdered(tbTeam);$tb('tbMemberGrid').innerHTML=members.map(id=>`<button type="button" class="tb-member" onclick="TeamBattle.pick('${id}')"><img src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.opacity='.22'"><b>${tbEsc(tbName(id))}</b></button>`).join('');
