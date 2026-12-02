@@ -5234,24 +5234,36 @@ let syncTimer;
 let soloSyncDirty = true; // keep retrying local best-score backfill until cloud accepts it
 function queueScoreSync(){soloSyncDirty=true;if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},60000);}
 async function syncOnline(){
-  // Always re-send this device's locally saved personal bests during cloud refresh.
-  // The API upsert only accepts a higher score, so this safely backfills games
-  // played before deployment without lowering an existing online best.
+  // Backfill locally retained best scores, including legacy profile IDs that
+  // belong to this same named profile. The API writes them under the currently
+  // authenticated account ID and never lowers a server-side personal best.
   if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
   onlineBusy=true;
   try{
     const best=new Map();
-    for(const r of save.records){
-      if(r.playerId!==save.playerId||!MASCOTS.some(m=>m.id===r.mascotId))continue;
+    const currentName=String(save.playerName||'').trim().normalize('NFKC');
+    const currentTitle=String(save.playerTitle||'').trim().normalize('NFKC');
+    for(const r of (Array.isArray(save.records)?save.records:[])){
+      if(!r||!MASCOTS.some(m=>m.id===r.mascotId))continue;
+      const samePlayer=r.playerId===save.playerId;
+      const legacySameProfile=!samePlayer &&
+        String(r.playerName||'').trim().normalize('NFKC')===currentName &&
+        String(r.playerTitle||'').trim().normalize('NFKC')===currentTitle;
+      if(!samePlayer&&!legacySameProfile)continue;
       const score=Number(r.score);
       if(Number.isSafeInteger(score)&&score>0&&score%4===0&&score<=100000000){
         best.set(r.mascotId,Math.max(best.get(r.mascotId)||0,score));
       }
     }
-    if(best.size) await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
+    if(best.size){
+      await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
+      rankingCache.clear();
+      await refreshOnline(true);
+    }
     soloSyncDirty=false;
     return true;
   }catch(e){
+    soloSyncDirty=true;
     console.warn('Solo score sync failed:',e.message);
     return false;
   }finally{
