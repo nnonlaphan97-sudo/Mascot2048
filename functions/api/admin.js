@@ -5,6 +5,39 @@ const reply = (data, status = 200) =>
     headers: { "Cache-Control": "no-store" }
   });
 
+const ROOM_MEMBERS = {
+  team1: ["lykyou","paody","rexxa","momo"],
+  team2: ["avocean","ponpon","any","smyle"],
+  team3: ["tomafox","neona","muvmuv","babii"],
+  team4: ["polcasan","samruay","renjin","nongnooong"],
+  team5: ["kingman","lunar","flarey","wesley"],
+  team6: ["jummo","jewel","ceri","metaa"],
+  team7: ["domaii","guinzly","vimmy","mrsaturnworld"],
+  team8: ["permpoon","jaidee","nilknhake","yuzumumu"]
+};
+
+const MASCOT_NAMES = {
+  lykyou:"ไลค์ยู", paody:"เปาดี้", rexxa:"เร็กซ่า",
+  momo:"โมโม่", avocean:"อะโวเชี่ยน", ponpon:"ป้อนป้อน",
+  any:"เอนี่", smyle:"สไมล์", tomafox:"โทมะฟ้อกซ์",
+  neona:"นีออนน่า", muvmuv:"เมิฟเมิฟ", babii:"เบบี๋",
+  polcasan:"โพก้าซัง", samruay:"สำรวย", renjin:"เร็นจิน",
+  nongnooong:"น้องนุ่ง", kingman:"คิงแมน", lunar:"ลูน่า",
+  flarey:"แฟลรี่", wesley:"เวสลีย์", jummo:"จัมโม่",
+  jewel:"เจเวล", ceri:"เซรี่", metaa:"เมต้า",
+  domaii:"โดเมียร์", guinzly:"กวินซ์ลี่", vimmy:"วิมมี่",
+  mrsaturnworld:"มิสเตอร์แซตเทิร์นเวิลด์",
+  permpoon:"เพิ่มพูน", jaidee:"ใจดี",
+  nilknhake:"นิ้ลเน้ค", yuzumumu:"ยูซุมุมุ",
+  lookkhunnoo:"ลูกคุณหนู"
+};
+
+function bangkokDayStart(now) {
+  const d = new Date(now + 7 * 3600000);
+  d.setUTCHours(0, 0, 0, 0);
+  return d.getTime() - 7 * 3600000;
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") {
     return reply({ error: "method" }, 405);
@@ -13,7 +46,7 @@ export async function onRequest({ request, env }) {
   try {
     const body = await request.json();
 
-    // ตรวจสอบรหัสผ่านผู้ดูแล
+    // ADMIN AUTH
     if (
       !env.ADMIN_PASSWORD ||
       typeof body?.password !== "string" ||
@@ -23,75 +56,80 @@ export async function onRequest({ request, env }) {
     }
 
     const db = env.DB;
-
     if (!db) {
       return reply({ error: "database_unavailable" }, 503);
     }
 
     const now = Date.now();
+    const todayStart = bangkokDayStart(now);
     const onlineSince = now - 6 * 60 * 1000;
+
     const warnings = [];
 
-    // ========================================
     // DATABASE HELPERS
-    // ========================================
-
-    async function first(label, sql, ...args) {
-      try {
-        let q = db.prepare(sql);
-
-        if (args.length) {
-          q = q.bind(...args);
-        }
-
-        return await q.first();
-
-      } catch (e) {
-        console.error("ADMIN QUERY:", label, e);
-        warnings.push(label);
-        return null;
-      }
-    }
-
     async function all(label, sql, ...args) {
       try {
-        let q = db.prepare(sql);
+        const stmt = args.length
+          ? db.prepare(sql).bind(...args)
+          : db.prepare(sql);
 
-        if (args.length) {
-          q = q.bind(...args);
-        }
-
-        const result = await q.all();
-
+        const result = await stmt.all();
         return result.results || [];
 
       } catch (e) {
-        console.error("ADMIN QUERY:", label, e);
-        warnings.push(label);
+        console.error("ADMIN QUERY", label, e);
+
+        warnings.push({
+          section: label,
+          message: String(e?.message || e)
+        });
+
         return [];
       }
     }
 
-    // ========================================
-    // LOAD DASHBOARD DATA
-    // ========================================
+    async function first(label, sql, ...args) {
+      try {
+        const stmt = args.length
+          ? db.prepare(sql).bind(...args)
+          : db.prepare(sql);
 
+        return await stmt.first();
+
+      } catch (e) {
+        console.error("ADMIN QUERY", label, e);
+
+        warnings.push({
+          section: label,
+          message: String(e?.message || e)
+        });
+
+        return null;
+      }
+    }
+
+    // LOAD ALL DASHBOARD DATA
     const [
-      activity,
-      playerCount,
-      soloPlayerCount,
-      teamPlayerCount,
-      soloGames,
+      activityStats,
+      profileCount,
+      newToday,
+      soloPlayers,
+      teamPlayers,
       playerList,
       recent,
-      mascotRanking,
+      mascotPopularity,
       soloRanking,
-      teamRanking,
-      teamPlayerRanking
+      teamMascotRows,
+      teamPlayerRanking,
+      missionRows,
+      orphanScores,
+      orphanActivity,
+      invalidRooms,
+      accountStats
     ] = await Promise.all([
 
-      // จำนวนผู้เข้าชมและออนไลน์
-      first("activity", `
+      // ONLINE / VISIT / GAMES
+      first("activityStats", `
         SELECT
           COUNT(*) AS visitors,
 
@@ -103,48 +141,47 @@ export async function onRequest({ request, env }) {
             SUM(games_played), 0
           ) AS games,
 
-          COALESCE(
-            SUM(
-              CASE
-                WHEN last_seen >= ?
-                THEN 1
-                ELSE 0
-              END
-            ), 0
+          COUNT(
+            DISTINCT CASE
+              WHEN last_seen >= ?
+              THEN COALESCE(player_id, visitor_id)
+            END
           ) AS online
 
         FROM player_activity
       `, onlineSince),
 
-      // จำนวนโปรไฟล์ทั้งหมด
-      first("playerCount", `
+      // TOTAL PROFILES
+      first("profileCount", `
         SELECT COUNT(*) AS total
         FROM players
       `),
 
-      // จำนวนผู้เล่นเดี่ยว
-      first("soloPlayerCount", `
+      // NEW ACTIVE VISITORS TODAY
+      first("newToday", `
+        SELECT COUNT(
+          DISTINCT COALESCE(player_id, visitor_id)
+        ) AS total
+
+        FROM player_activity
+        WHERE first_seen >= ?
+      `, todayStart),
+
+      // SOLO PLAYERS
+      first("soloPlayers", `
         SELECT COUNT(DISTINCT playerId) AS total
         FROM scores
       `),
 
-      // จำนวนผู้เล่นทีม
-      first("teamPlayerCount", `
+      // TEAM PLAYERS
+      first("teamPlayers", `
         SELECT COUNT(DISTINCT player_id) AS total
         FROM room_player_scores
       `),
 
-      // จำนวนรอบเล่นเดี่ยว
-      first("soloGames", `
-        SELECT
-          COALESCE(SUM(games_played), 0) AS total
-        FROM player_activity
-        WHERE player_id IS NOT NULL
-      `),
-
-      // รายชื่อผู้เล่น
+      // PLAYER LIST
       all("playerList", `
-        WITH score_stats AS (
+        WITH ss AS (
           SELECT
             playerId,
             MAX(score) AS bestScore
@@ -152,17 +189,21 @@ export async function onRequest({ request, env }) {
           GROUP BY playerId
         ),
 
-        activity_stats AS (
+        aa AS (
           SELECT
             player_id,
             MAX(last_seen) AS lastSeen,
-
-            COALESCE(
-              SUM(games_played), 0
-            ) AS gamesPlayed
-
+            COALESCE(SUM(games_played), 0) AS gamesPlayed
           FROM player_activity
           WHERE player_id IS NOT NULL
+          GROUP BY player_id
+        ),
+
+        ts AS (
+          SELECT
+            player_id,
+            MAX(best_score) AS teamBest
+          FROM room_player_scores
           GROUP BY player_id
         )
 
@@ -172,30 +213,34 @@ export async function onRequest({ request, env }) {
           p.playerTitle,
           p.avatarMascot,
 
-          COALESCE(
-            s.bestScore, 0
-          ) AS bestScore,
-
-          a.lastSeen,
+          COALESCE(ss.bestScore, 0) AS bestScore,
+          COALESCE(ts.teamBest, 0) AS teamBest,
+          aa.lastSeen,
 
           COALESCE(
-            a.gamesPlayed, 0
-          ) AS gamesPlayed
+            aa.gamesPlayed, 0
+          ) AS gamesPlayed,
+
+          CASE WHEN EXISTS (
+            SELECT 1
+            FROM player_accounts pa
+            WHERE pa.player_id = p.id
+          ) THEN 1 ELSE 0 END AS hasAccount
 
         FROM players p
 
-        LEFT JOIN score_stats s
-          ON s.playerId = p.id
-
-        LEFT JOIN activity_stats a
-          ON a.player_id = p.id
+        LEFT JOIN ss ON ss.playerId = p.id
+        LEFT JOIN aa ON aa.player_id = p.id
+        LEFT JOIN ts ON ts.player_id = p.id
 
         ORDER BY
-          lastSeen DESC,
-          bestScore DESC
+          COALESCE(aa.lastSeen, 0) DESC,
+          p.playerName COLLATE NOCASE
+
+        LIMIT 500
       `),
 
-      // กิจกรรมล่าสุด
+      // RECENT ACTIVITY
       all("recent", `
         SELECT
           a.visitor_id,
@@ -216,35 +261,41 @@ export async function onRequest({ request, env }) {
           ON p.id = a.player_id
 
         ORDER BY a.last_seen DESC
-
-        LIMIT 25
+        LIMIT 30
       `),
 
-      // อันดับหลานยอดนิยม
-      all("mascotRanking", `
+      // MASCOT POPULARITY
+      // Based on recorded player_activity.
+      all("mascotPopularity", `
         SELECT
-          mascotId,
+          mascot_id AS mascotId,
 
-          COUNT(DISTINCT playerId)
-            AS totalPlayers,
+          COALESCE(
+            SUM(games_played), 0
+          ) AS games,
 
-          MAX(score)
-            AS bestScore
+          COUNT(
+            DISTINCT COALESCE(player_id, visitor_id)
+          ) AS players,
 
-        FROM scores
+          MAX(last_seen) AS lastPlayed
 
-        GROUP BY mascotId
+        FROM player_activity
+
+        WHERE
+          mascot_id IS NOT NULL
+          AND mascot_id != ''
+
+        GROUP BY mascot_id
 
         ORDER BY
-          totalPlayers DESC,
-          bestScore DESC
+          games DESC,
+          players DESC
       `),
 
-      // อันดับผู้เล่นเดี่ยว
-      // ใช้คะแนนสูงสุดของแต่ละคน
+      // SOLO RANKING
       all("soloRanking", `
         WITH ranked AS (
-
           SELECT
             s.playerId,
             s.mascotId,
@@ -259,7 +310,8 @@ export async function onRequest({ request, env }) {
               PARTITION BY s.playerId
               ORDER BY
                 s.score DESC,
-                s.date ASC
+                s.date ASC,
+                s.mascotId ASC
             ) AS rn
 
           FROM scores s
@@ -288,21 +340,19 @@ export async function onRequest({ request, env }) {
         LIMIT 100
       `),
 
-      // คะแนนรวมแต่ละทีม
-      all("teamRanking", `
+      // TEAM MASCOT SCORES
+      all("teamMascotScores", `
         SELECT
           room_id,
-          SUM(score) AS totalScore,
-          COUNT(*) AS memberCount
+          mascot_id,
+          score,
+          player_id,
+          updated_at
 
         FROM room_mascot_scores
-
-        GROUP BY room_id
-
-        ORDER BY totalScore DESC
       `),
 
-      // อันดับสมาชิกภายในทีม
+      // TEAM PLAYER RANKING
       all("teamPlayerRanking", `
         SELECT
           room_id,
@@ -319,56 +369,257 @@ export async function onRequest({ request, env }) {
           best_score DESC,
           updated_at ASC
 
-        LIMIT 100
-      `)
+        LIMIT 150
+      `),
 
+      // TODAY'S JOKER MISSIONS
+      all("missionsToday", `
+        SELECT
+          room_id,
+          date_key,
+          mascot_id,
+          player_id,
+          mission_name,
+          score,
+          highest,
+          completed_at
+
+        FROM room_joker_missions
+
+        WHERE date_key = ?
+
+        ORDER BY room_id, completed_at
+      `,
+      new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Bangkok",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).format(new Date(now))),
+
+      // ORPHAN SCORES
+      first("orphanScores", `
+        SELECT COUNT(*) AS total
+
+        FROM scores s
+
+        LEFT JOIN players p
+          ON p.id = s.playerId
+
+        WHERE p.id IS NULL
+      `),
+
+      // ORPHAN ACTIVITY
+      first("orphanActivity", `
+        SELECT COUNT(*) AS total
+
+        FROM player_activity a
+
+        LEFT JOIN players p
+          ON p.id = a.player_id
+
+        WHERE
+          a.player_id IS NOT NULL
+          AND p.id IS NULL
+      `),
+
+      // UNKNOWN ROOMS
+      all("invalidRooms", `
+        SELECT
+          room_id,
+          COUNT(*) AS rowsCount
+
+        FROM room_mascot_scores
+
+        WHERE room_id NOT IN (
+          'team1','team2','team3','team4',
+          'team5','team6','team7','team8'
+        )
+
+        GROUP BY room_id
+      `),
+
+      // REGISTERED ACCOUNTS
+      first("accountStats", `
+        SELECT COUNT(*) AS total
+        FROM player_accounts
+      `)
     ]);
+
+    // ========================================
+    // TEAM CALCULATIONS
+    // ========================================
+
+    const roomMap = {};
+
+    for (const roomId of Object.keys(ROOM_MEMBERS)) {
+      const scores = teamMascotRows.filter(
+        x => x.room_id === roomId
+      );
+
+      const totalScore = scores.reduce(
+        (n, x) => n + (Number(x.score) || 0),
+        0
+      );
+
+      const roomPlayers = teamPlayerRanking.filter(
+        x => x.room_id === roomId
+      );
+
+      const mvp = roomPlayers[0] || null;
+
+      roomMap[roomId] = {
+        roomId,
+        roomName: `ห้อง ${roomId.replace("team", "")}`,
+        totalScore,
+        memberCount: scores.length,
+        mvp,
+        mascotScores: scores
+      };
+    }
+
+    const teamRanking = Object.values(roomMap)
+      .sort((a, b) => b.totalScore - a.totalScore);
+
+    // ========================================
+    // MISSION STATISTICS
+    // ========================================
+
+    const todayMissions = {};
+
+    for (const roomId of Object.keys(ROOM_MEMBERS)) {
+      const done = missionRows.filter(
+        x => x.room_id === roomId
+      );
+
+      const completedMascots = new Set(
+        done.map(x => x.mascot_id)
+      );
+
+      todayMissions[roomId] = {
+        roomId,
+        completed: completedMascots.size,
+        required: ROOM_MEMBERS[roomId].length,
+
+        unlocked: ROOM_MEMBERS[roomId].every(
+          id => completedMascots.has(id)
+        ),
+
+        records: done
+      };
+    }
+
+    const totalMissionDone = missionRows.length;
+
+    const missionRequired = Object.values(ROOM_MEMBERS)
+      .reduce((n, members) => n + members.length, 0);
+
+    // ========================================
+    // ANOMALY DETECTION
+    // ========================================
+
+    const anomalies = [];
+
+    if (warnings.length) {
+      anomalies.push({
+        level: "warning",
+        code: "query_warning",
+        title: "มีบางส่วนของข้อมูลที่อ่านไม่ได้",
+        detail: warnings.map(x => x.section).join(", ")
+      });
+    }
+
+    if ((orphanScores?.total || 0) > 0) {
+      anomalies.push({
+        level: "warning",
+        code: "orphan_scores",
+        title: "พบคะแนนที่ไม่มีโปรไฟล์ผู้เล่น",
+        detail: `${orphanScores.total} รายการ`
+      });
+    }
+
+    if ((orphanActivity?.total || 0) > 0) {
+      anomalies.push({
+        level: "info",
+        code: "orphan_activity",
+        title: "พบกิจกรรมที่ผูกกับ Player ID ที่ไม่พบ",
+        detail: `${orphanActivity.total} รายการ`
+      });
+    }
+
+    if (invalidRooms.length) {
+      anomalies.push({
+        level: "warning",
+        code: "unknown_rooms",
+        title: "พบข้อมูลห้องที่ไม่อยู่ในรายการ 8 ห้อง",
+        detail: invalidRooms.map(x => x.room_id).join(", ")
+      });
+    }
+
+    if (!missionRows.length) {
+      anomalies.push({
+        level: "info",
+        code: "no_missions_today",
+        title: "ยังไม่มีบันทึกภารกิจสำเร็จของวันนี้",
+        detail: "อาจยังไม่มีผู้เล่นทำภารกิจสำเร็จ"
+      });
+    }
 
     // ========================================
     // RESPONSE
     // ========================================
 
-    const teamGames = teamPlayerCount?.total || 0;
-
     return reply({
       ok: true,
+      updatedAt: now,
 
       stats: {
-        visitors: activity?.visitors || 0,
-        visits: activity?.visits || 0,
-        players: playerCount?.total || 0,
-        online: activity?.online || 0,
-
-        soloPlayers:
-          soloPlayerCount?.total || 0,
-
-        teamPlayers:
-          teamPlayerCount?.total || 0,
-
-        soloGames:
-          soloGames?.total || 0,
-
-        teamGames
+        online: activityStats?.online || 0,
+        visitors: activityStats?.visitors || 0,
+        visits: activityStats?.visits || 0,
+        games: activityStats?.games || 0,
+        players: profileCount?.total || 0,
+        newToday: newToday?.total || 0,
+        soloPlayers: soloPlayers?.total || 0,
+        teamPlayers: teamPlayers?.total || 0,
+        accounts: accountStats?.total || 0
       },
 
-      playerList,
-      recent,
-      mascotRanking,
+      mascotPopularity: mascotPopularity.map(x => ({
+        ...x,
+        mascotName:
+          MASCOT_NAMES[x.mascotId] || x.mascotId
+      })),
+
       soloRanking,
       teamRanking,
       teamPlayerRanking,
 
-      warnings,
+      missions: {
+        dateKey: new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Bangkok",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).format(new Date(now)),
 
-      updatedAt: now
+        completed: totalMissionDone,
+        required: missionRequired,
+        rooms: todayMissions
+      },
+
+      playerList,
+      recent,
+      anomalies,
+      warnings
     });
 
-  } catch (error) {
-    console.error("Admin API error:", error);
+  } catch (e) {
+    console.error("ADMIN API ERROR", e);
 
     return reply({
       error: "server_error",
-      message: String(error?.message || error)
+      message: String(e?.message || e)
     }, 503);
   }
 }
