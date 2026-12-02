@@ -181,7 +181,6 @@ async function verifyPlayer(db, id, secret) {
 
   const hash = await sha256(secret);
 
-  // Accept the original profile token and independent device login sessions.
   if (equal(player.secret_hash, hash)) {
     return player;
   }
@@ -284,6 +283,106 @@ export async function onRequest({
     const db = env.DB;
 
     // ========================================
+    // ADMIN PASSWORD RESET
+    // ========================================
+
+    if (b.action === "adminReset") {
+      if (
+        !env.ACCOUNT_RESET_KEY ||
+        env.ACCOUNT_RESET_KEY.length < 32
+      ) {
+        return reply({
+          error: "reset_not_configured"
+        }, 503);
+      }
+
+      const suppliedKey =
+        request.headers.get("X-Reset-Key") || "";
+
+      if (!equal(
+        suppliedKey,
+        env.ACCOUNT_RESET_KEY
+      )) {
+        return reply({
+          error: "unauthorized"
+        }, 401);
+      }
+
+      const resetUsername =
+        normalizeUsername(b.username);
+
+      const newPassword = b.newPassword;
+
+      if (!validUsername(resetUsername)) {
+        return reply({
+          error: "invalidUsername"
+        }, 400);
+      }
+
+      if (!validPassword(newPassword)) {
+        return reply({
+          error: "invalidPassword"
+        }, 400);
+      }
+
+      const target = await db.prepare(`
+        SELECT player_id
+        FROM player_accounts
+        WHERE username = ?
+      `).bind(resetUsername).first();
+
+      if (!target) {
+        return reply({
+          error: "accountNotFound"
+        }, 404);
+      }
+
+      const newSalt = randomHex(32);
+
+      const newHash = await hashPassword(
+        newPassword,
+        newSalt
+      );
+
+      const update = await db.prepare(`
+        UPDATE player_accounts
+        SET password_hash = ?,
+            password_salt = ?,
+            recovery_hash = ''
+        WHERE player_id = ? AND username = ?
+      `).bind(
+        newHash,
+        newSalt,
+        target.player_id,
+        resetUsername
+      ).run();
+
+      if (
+        !update.meta ||
+        update.meta.changes !== 1
+      ) {
+        return reply({
+          error: "resetFailed"
+        }, 500);
+      }
+
+      // Revoke old sessions.
+      // Player ID and scores remain unchanged.
+
+      await db.prepare(`
+        DELETE FROM player_sessions
+        WHERE player_id = ?
+      `).bind(target.player_id).run();
+
+      return reply({
+        ok: true,
+        username: resetUsername,
+        id: target.player_id,
+        message: "password_reset"
+      });
+    }
+
+    // ========================================
     // ACCOUNT STATUS
     // ========================================
 
@@ -343,7 +442,7 @@ export async function onRequest({
     }
 
     // ========================================
-    // LIMIT AUTH ATTEMPTS
+    // RATE LIMIT
     // ========================================
 
     const ip = request.headers.get(
@@ -499,11 +598,11 @@ export async function onRequest({
       }
 
       const secret = randomHex(32);
+
       const secretHash = await sha256(secret);
+
       const loginTime = Date.now();
 
-      // Keep each device login as its own session.
-      // Do NOT rotate players.secret_hash.
       await db.prepare(`
         INSERT INTO player_sessions
           (secret_hash, player_id, created_at, last_seen)
