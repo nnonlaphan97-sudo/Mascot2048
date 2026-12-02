@@ -1,4 +1,3 @@
-
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -312,9 +311,7 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // AUTH
-    // Match auth.js: SHA256(secret) stored in players.secret_hash.
-    // No player_sessions table dependency.
+    // AUTH - MULTI DEVICE SESSION
     // ========================================
 
     const hash = await sha256(b.secret);
@@ -325,11 +322,36 @@ export async function onRequest({ request, env }) {
       WHERE id = ?
     `).bind(b.id).first();
 
-    if (p && p.secret_hash !== hash) {
-      return reply({ error: "auth" }, 403);
+    if (p) {
+      let authenticated = p.secret_hash === hash;
+
+      if (!authenticated) {
+        const session = await db.prepare(`
+          SELECT secret_hash
+          FROM player_sessions
+          WHERE player_id = ? AND secret_hash = ?
+        `).bind(b.id, hash).first();
+
+        authenticated = !!session;
+
+        if (authenticated) {
+          await db.prepare(`
+            UPDATE player_sessions
+            SET last_seen = ?
+            WHERE player_id = ? AND secret_hash = ?
+          `).bind(now, b.id, hash).run();
+        }
+      }
+
+      if (!authenticated) {
+        return reply({ error: "auth" }, 403);
+      }
     }
 
+    // ========================================
     // PROFILE
+    // ========================================
+
     if (b.action === "profile") {
       const name = String(b.name || "").trim();
       const title = String(b.title || "").trim();
@@ -598,7 +620,10 @@ export async function onRequest({ request, env }) {
         console.error("SOLO_SCORE_VERIFY_FAILED", {
           playerId: b.id
         });
-        return reply({ error: "score_not_verified" }, 503);
+
+        return reply({
+          error: "score_not_verified"
+        }, 503);
       }
 
       return reply({
