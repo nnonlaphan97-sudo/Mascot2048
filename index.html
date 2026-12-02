@@ -9834,12 +9834,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       {type:'tileNoUndoMerges',target:1024,merges:30,title:'ราชันไร้ตัวช่วย',detail:'สร้างไทล์ 1024 โดยไม่ย้อนกลับและรวมไทล์อย่างน้อย 30 ครั้ง'},
       {type:'score',target:10000,title:'คะแนนทะลุ 10,000',detail:'ทำคะแนนอย่างน้อย 10,000 แต้มในเกมเดียว'},
       {type:'double512',title:'คู่แฝดทองคำ',detail:'ทำให้มีไทล์ 512 อยู่บนกระดานพร้อมกัน 2 ช่อง'}
+    ],
+    [
+      {type:'tileNoUndo',target:2048,title:'ราชัน 2048 ไร้ตัวช่วย',detail:'สร้างไทล์ 2048 โดยไม่ใช้สิทธิ์ย้อนกลับเลย'},
+      {type:'score',target:12000,title:'คะแนนระดับตำนาน',detail:'ทำคะแนนให้ได้อย่างน้อย 12,000 แต้มในเกมเดียว'},
+      {type:'merges',target:45,title:'จอมรวมไทล์ 45 ครั้ง',detail:'รวมไทล์ให้สำเร็จอย่างน้อย 45 ครั้งในเกมเดียว'},
+      {type:'tileMoves',target:1024,moves:35,title:'สปีดรัน 1024 รอบชิง',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 35 ตาที่เดินสำเร็จ'}
     ]
   ];
   function tbMissionDayIndex(){
     const campaignStart=Date.parse('2026-12-02T00:00:00+07:00');
     const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
-    return Math.max(0,Math.min(7,elapsed));
+    return Math.max(0,Math.min(8, elapsed));
   }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
   function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
@@ -9904,8 +9910,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(changed)tbSave();
     const done=members.filter(id=>tbIsValidJokerCompletion(tbTeam.id,id,d.completed[id])).length;
     const unlocked=done===4;
-    const dayNames=['พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ'];
-    $tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/8 · รีเซ็ต 00:00 น.`;
+    const dayNames=['พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี'];
+    $tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/9 · รีเซ็ต 00:00 น.`;
     $tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+
       members.map((id,i)=>{
         const m=missions[i];
