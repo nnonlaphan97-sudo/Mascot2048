@@ -20,10 +20,10 @@
 </div>
 <nav class="tabs"><button class="active" data-tab="overview">ภาพรวม</button><button data-tab="solo">เดี่ยว</button><button data-tab="team">ทีม</button><button data-tab="missions">ภารกิจ</button><button data-tab="players">ผู้เล่น</button><button data-tab="alerts">แจ้งเตือน</button></nav>
 <section id="overview">
-<div class="two"><div class="card"><h2>หลานยอดนิยม</h2><div class="muted">นับเกมและผู้เล่นจาก player_activity โดยอิงมาสคอตล่าสุดของ visitor</div><div id="mascotPopularity"></div></div><div class="card"><h2>กิจกรรมล่าสุด</h2><div id="recent"></div></div></div>
+<div class="two"><div class="card"><h2>หลานยอดนิยม</h2><div class="muted">เรียงตามจำนวนผู้เล่นจริงที่ไม่ซ้ำกัน · ตัวเลขด้านขวาคือจำนวนคน ไม่ใช่คะแนนหรือจำนวนเกม</div><div id="mascotPopularity"></div></div><div class="card"><h2>กิจกรรมล่าสุด</h2><div id="recent"></div></div></div>
 </section>
 <section id="solo" hidden><div class="card"><h2>อันดับผู้เล่นเดี่ยว</h2><div class="muted">คะแนนสูงสุดต่อผู้เล่น</div><div id="soloRanking"></div></div></section>
-<section id="team" hidden><div class="card"><h2>อันดับคะแนนรวมแต่ละห้อง</h2><div id="teamRanking"></div></div><div class="card"><h2>MVP / อันดับสมาชิกทีม</h2><div id="teamPlayers"></div></div></section>
+<section id="team" hidden><div class="card"><h2>อันดับคะแนนรวมแต่ละห้อง</h2><div class="muted">ตัวเลขสมาชิกคือจำนวนผู้เล่นไม่ซ้ำที่มีข้อมูลเล่นทีม</div><div id="teamRanking"></div></div><div class="card"><h2>MVP / อันดับสมาชิกทีม</h2><div id="teamPlayers"></div></div></section>
 <section id="missions" hidden><div class="card"><h2>ภารกิจลูกคุณหนูวันนี้</h2><div id="missionSummary"></div></div></section>
 <section id="players" hidden><div class="card"><h2>ค้นหาและตรวจสอบผู้เล่น</h2><input id="search" class="search" placeholder="ค้นหาชื่อผู้เล่น..."><div id="playerList"></div></div></section>
 <section id="alerts" hidden><div class="card"><h2>ระบบแจ้งเตือนความผิดปกติ</h2><div class="muted">ตรวจจากความสัมพันธ์ของข้อมูลและความผิดพลาดในการอ่านฐานข้อมูลที่ตรวจพบได้</div><div id="anomalies"></div></div></section>
@@ -44,9 +44,9 @@ $('search').oninput=renderPlayers;
 async function load(){if(!password||busy||document.hidden)return;busy=true;let v=version;try{let r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({password})});let d=await r.json();if(v!==version)return;if(r.status===401){logout();$('loginError').textContent='รหัสผ่านไม่ถูกต้อง';return}if(!r.ok||!d.ok)throw Error(d.message||d.error||'โหลดข้อมูลไม่สำเร็จ');cache=d;
 for(let k of ['online','players','newToday','visitors','soloPlayers','teamPlayers','games','visits'])$(k).textContent=fmt(d.stats[k]);
 $('updated').textContent='อัปเดตล่าสุด '+when(d.updatedAt);
-$('mascotPopularity').innerHTML=(d.mascotPopularity||[]).map((x,i)=>row(i+1,mascots[x.mascotId]||x.mascotId,`${fmt(x.games)} เกม · ผู้เล่น ${fmt(x.players)} คน`,x.games)).join('')||'<div class="empty">ยังไม่มีข้อมูลการเล่น</div>';
+$('mascotPopularity').innerHTML=(d.mascotPopularity||[]).map((x,i)=>row(i+1,mascots[x.mascotId]||x.mascotId,`${fmt(x.games)} เกมที่บันทึกได้`,x.players)).join('')||'<div class="empty">ยังไม่มีข้อมูลการเล่น</div>';
 $('soloRanking').innerHTML=(d.soloRanking||[]).map((x,i)=>row(i+1,fullName(x),mascots[x.mascotId]||x.mascotId,x.score)).join('')||'<div class="empty">ยังไม่มีคะแนนเดี่ยว</div>';
-$('teamRanking').innerHTML=(d.teamRanking||[]).map((x,i)=>row(i+1,x.roomName,`${fmt(x.memberCount)}/4 หลานมีคะแนน`,x.totalScore)).join('')||'<div class="empty">ยังไม่มีคะแนนทีม</div>';
+$('teamRanking').innerHTML=(d.teamRanking||[]).map((x,i)=>row(i+1,x.roomName,`${fmt(x.memberCount)} คนเล่นจริง`,x.totalScore)).join('')||'<div class="empty">ยังไม่มีคะแนนทีม</div>';
 $('teamPlayers').innerHTML=(d.teamPlayerRanking||[]).map((x,i)=>row(i+1,`อันดับสมาชิก ${i+1}`,`${roomName(x.room_id)} · ${mascots[x.mascot_id]||x.mascot_id}`,x.best_score)).join('')||'<div class="empty">ยังไม่มีสมาชิกทีม</div>';
 $('missionSummary').innerHTML=`<div class="row"><b>วันที่ ${esc(d.missions.dateKey)}</b><b>${fmt(d.missions.completed)} / ${fmt(d.missions.required)} สำเร็จ</b></div>`+Object.values(d.missions.rooms).map(x=>`<div class="row"><div><b>${roomName(x.roomId)}</b><div class="sub">${x.unlocked?'ปลดล็อกครบแล้ว':'ยังทำไม่ครบ'}</div></div><span class="pill">${x.completed}/${x.required}</span></div>`).join('');
 $('recent').innerHTML=(d.recent||[]).slice(0,12).map(x=>`<div class="row"><div><b>${esc(((x.playerTitle||'')+(x.playerName||''))||'ผู้เล่น/ผู้เยี่ยมชม')}</b><div class="sub">${esc(mascots[x.mascot_id]||x.mascot_id||'-')} · ${when(x.last_seen)}</div></div><span class="pill">${fmt(x.games_played)} เกม</span></div>`).join('')||'<div class="empty">ยังไม่มีกิจกรรม</div>';
