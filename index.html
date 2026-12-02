@@ -7325,21 +7325,21 @@ let reportRankJob = null;
 
 async function submitFinishedPeriod() {
   const finished = game;
+
   if (
     !finished ||
-    finished.periodSubmitted ||
     !save.onlineRegistered ||
     !currentMascot ||
     !Number.isSafeInteger(finished.score) ||
     finished.score <= 0
   ) return;
 
-  const mascotId = currentMascot.id;
-
   try {
-    const result = await onlinePost('gameScore', {
-      mascotId,
-      score: finished.score
+    const result = await onlinePost('score', {
+      records: [{
+        mascotId: currentMascot.id,
+        score: finished.score
+      }]
     });
 
     if (!result || !result.ok) {
@@ -7348,35 +7348,29 @@ async function submitFinishedPeriod() {
 
     finished.periodSubmitted = true;
     saveGame();
-
     rankingCache.clear();
 
     const data = await getRankingData('all', true);
+
+    if (!Array.isArray(data.records)) {
+      throw Error('Invalid leaderboard data');
+    }
+
     onlineRecords = data.records;
     onlineReady = true;
 
-    if (currentPage === 'home') {
-      renderHome();
-    }
-
-    if (currentPage === 'ranking') {
-      renderRanking();
-      refreshPeriod();
-    }
-
-    if (currentPage === 'game') {
-      renderScores();
-    }
+    if (currentPage === 'home') renderHome();
+    if (currentPage === 'ranking') renderRanking();
+    if (currentPage === 'game') renderScores();
 
     return data.records;
 
   } catch (e) {
-    console.warn('Period score submission failed:', e.message);
+    console.warn('All-time score submission failed:', e.message);
     finished.periodSubmitted = false;
     saveGame();
   }
 }
-
 function checkGameOver() {
 
   if (!game) return;
