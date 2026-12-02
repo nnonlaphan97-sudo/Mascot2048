@@ -5231,10 +5231,12 @@ async function refreshOnline(force = true){
   }
 }
 let syncTimer;
-let soloSyncDirty = true; // upload local best scores once, then only after a new personal best
+let soloSyncDirty = true; // keep retrying local best-score backfill until cloud accepts it
 function queueScoreSync(){soloSyncDirty=true;if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},60000);}
 async function syncOnline(){
-  if(!soloSyncDirty)return true;
+  // Always re-send this device's locally saved personal bests during cloud refresh.
+  // The API upsert only accepts a higher score, so this safely backfills games
+  // played before deployment without lowering an existing online best.
   if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
   onlineBusy=true;
   try{
