@@ -1,4 +1,3 @@
-
 const encoder = new TextEncoder();
 
 const ITERATIONS = 100000;
@@ -44,7 +43,6 @@ async function sha256(value) {
 }
 
 async function hashPassword(password, salt) {
-
   const key = await crypto.subtle.importKey(
     "raw",
     encoder.encode(password),
@@ -68,7 +66,6 @@ async function hashPassword(password, salt) {
 }
 
 function equal(a, b) {
-
   if (
     typeof a !== "string" ||
     typeof b !== "string" ||
@@ -87,7 +84,6 @@ function equal(a, b) {
 }
 
 function normalizeUsername(value) {
-
   if (typeof value !== "string") {
     return "";
   }
@@ -122,7 +118,6 @@ function validSecret(value) {
 // ========================================
 
 async function allowAttempt(db, key) {
-
   const now = Date.now();
 
   const row = await db.prepare(`
@@ -165,7 +160,6 @@ async function allowAttempt(db, key) {
 // ========================================
 
 async function verifyPlayer(db, id, secret) {
-
   if (
     typeof id !== "string" ||
     !id ||
@@ -187,9 +181,24 @@ async function verifyPlayer(db, id, secret) {
 
   const hash = await sha256(secret);
 
-  if (!equal(player.secret_hash, hash)) {
-    return null;
+  // Accept the original profile token and independent device login sessions.
+  if (equal(player.secret_hash, hash)) {
+    return player;
   }
+
+  const session = await db.prepare(`
+    SELECT secret_hash
+    FROM player_sessions
+    WHERE player_id = ? AND secret_hash = ?
+  `).bind(id, hash).first();
+
+  if (!session) return null;
+
+  await db.prepare(`
+    UPDATE player_sessions
+    SET last_seen = ?
+    WHERE player_id = ? AND secret_hash = ?
+  `).bind(Date.now(), id, hash).run();
 
   return player;
 }
@@ -199,7 +208,6 @@ async function verifyPlayer(db, id, secret) {
 // ========================================
 
 async function playerData(db, id) {
-
   const player = await db.prepare(`
     SELECT
       id,
@@ -231,9 +239,7 @@ export async function onRequest({
   request,
   env
 }) {
-
   try {
-
     if (request.method !== "POST") {
       return reply({
         error: "method"
@@ -282,7 +288,6 @@ export async function onRequest({
     // ========================================
 
     if (b.action === "status") {
-
       const player = await verifyPlayer(
         db,
         b.id,
@@ -370,7 +375,6 @@ export async function onRequest({
     // ========================================
 
     if (b.action === "register") {
-
       const player = await verifyPlayer(
         db,
         b.id,
@@ -403,7 +407,6 @@ export async function onRequest({
       );
 
       try {
-
         const result = await db.prepare(`
           INSERT INTO player_accounts (
             player_id,
@@ -435,7 +438,6 @@ export async function onRequest({
         }
 
       } catch (e) {
-
         if (String(e).includes("UNIQUE")) {
           return reply({
             error: "duplicateAccount"
@@ -463,11 +465,10 @@ export async function onRequest({
     `).bind(username).first();
 
     // ========================================
-    // LOGIN
+    // LOGIN - MULTI DEVICE
     // ========================================
 
     if (b.action === "login") {
-
       const passwordHash = await hashPassword(
         b.password,
         account?.password_salt ||
@@ -499,30 +500,23 @@ export async function onRequest({
 
       const secret = randomHex(32);
       const secretHash = await sha256(secret);
+      const loginTime = Date.now();
 
-      const result = await db.prepare(`
-        UPDATE players
-        SET secret_hash = ?
-        WHERE id = ?
-          AND EXISTS (
-            SELECT 1
-            FROM player_accounts
-            WHERE player_id = players.id
-              AND password_hash = ?
-              AND password_salt = ?
-          )
+      // Keep each device login as its own session.
+      // Do NOT rotate players.secret_hash.
+      await db.prepare(`
+        INSERT INTO player_sessions
+          (secret_hash, player_id, created_at, last_seen)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(secret_hash) DO UPDATE SET
+          player_id = excluded.player_id,
+          last_seen = excluded.last_seen
       `).bind(
         secretHash,
         account.player_id,
-        account.password_hash,
-        account.password_salt
+        loginTime,
+        loginTime
       ).run();
-
-      if (!result.meta.changes) {
-        return reply({
-          error: "auth"
-        }, 403);
-      }
 
       return reply({
         ok: true,
@@ -535,11 +529,9 @@ export async function onRequest({
 
     // ========================================
     // FORGOT PASSWORD
-    // NO RECOVERY CODE
     // ========================================
 
     if (b.action === "recover") {
-
       const player = await verifyPlayer(
         db,
         b.id,
@@ -609,12 +601,10 @@ export async function onRequest({
     }, 400);
 
   } catch (e) {
-
     console.error("AUTH ERROR:", e.message);
 
     return reply({
       error: "server"
     }, 503);
-
   }
 }
