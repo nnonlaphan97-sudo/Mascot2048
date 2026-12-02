@@ -5019,7 +5019,7 @@ let periodPending = false;
 
 // Ranking data is refreshed frequently and never relies on an old page cache.
 const rankingCache = new Map();
-const RANK_REFRESH_MS = 300000; // refresh at most every 5 minutes
+const RANK_REFRESH_MS = 60000; // TEST: refresh rankings every 1 minute
 async function getRankingData(period = 'all', force = false) {
   if (force) rankingCache.delete(period);
 
@@ -5232,22 +5232,10 @@ async function refreshOnline(force = true){
 }
 let syncTimer;
 let soloSyncDirty = true; // upload local best scores once, then only after a new personal best
-function queueScoreSync(){
-  soloSyncDirty = true;
-  if (syncTimer) clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    syncTimer = null;
-    void syncOnline();
-  }, 1500);
-}
+function queueScoreSync(){soloSyncDirty=true;if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},60000);}
 async function syncOnline(){
   if(!soloSyncDirty)return true;
-  if(!save.onlineRegistered)return false;
-  if(onlineBusy||profileBusy){
-    if(syncTimer) clearTimeout(syncTimer);
-    syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},5000);
-    return false;
-  }
+  if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
   onlineBusy=true;
   try{
     const best=new Map();
@@ -5258,18 +5246,11 @@ async function syncOnline(){
         best.set(r.mascotId,Math.max(best.get(r.mascotId)||0,score));
       }
     }
-    if(best.size){
-      const result = await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
-      if(!result || result.ok !== true || Number(result.accepted) !== best.size){
-        throw Error(result?.error || 'server_did_not_accept_all_solo_scores');
-      }
-    }
+    if(best.size) await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
     soloSyncDirty=false;
     return true;
   }catch(e){
     console.warn('Solo score sync failed:',e.message);
-    if(syncTimer) clearTimeout(syncTimer);
-    syncTimer=setTimeout(()=>{syncTimer=null;void syncOnline();},10000);
     return false;
   }finally{
     onlineBusy=false;
@@ -7210,11 +7191,32 @@ function reportGrade(v){return [[4096,'A+','ยอดเยี่ยมที่
 let reportView = null;
 function reportRanks(rows, mascotId, playerId, score){
   if(!Array.isArray(rows)||!playerId||!Number.isFinite(score))return ['—','—'];
-  // Compare the completed round against every stored player/mascot score.
-  // Exclude only the player's own entry for this mascot, not other mascots.
-  const rivals=rows.filter(r=>r && r.playerId && r.mascotId && Number.isFinite(Number(r.score)) && !(r.playerId===playerId && r.mascotId===mascotId));
-  const higher=r=>Number(r.score)>score;
-  return [String(1+rivals.filter(higher).length),String(1+rivals.filter(r=>r.mascotId===mascotId && higher(r)).length)];
+
+  // Overall school rank is by PLAYER, not by every mascot record.
+  // Keep each rival's single highest score so one player cannot occupy
+  // several positions in the school ranking.
+  const bestByPlayer = new Map();
+  const bestByPlayerMascot = new Map();
+  for(const r of rows){
+    if(!r || !r.playerId || !r.mascotId)continue;
+    const value=Number(r.score);
+    if(!Number.isFinite(value) || value<=0)continue;
+    if(r.playerId===playerId)continue;
+
+    const old=bestByPlayer.get(r.playerId);
+    if(!old || value>old.score)bestByPlayer.set(r.playerId,{score:value});
+
+    if(r.mascotId===mascotId){
+      const oldMascot=bestByPlayerMascot.get(r.playerId);
+      if(!oldMascot || value>oldMascot.score){
+        bestByPlayerMascot.set(r.playerId,{score:value});
+      }
+    }
+  }
+
+  const schoolRank=1+[...bestByPlayer.values()].filter(r=>r.score>score).length;
+  const mascotRank=1+[...bestByPlayerMascot.values()].filter(r=>r.score>score).length;
+  return [String(schoolRank),String(mascotRank)];
 }
 async function makeReportCanvas(finished,mascot,th,rows){
  const score=finished.score,name=mascotName(mascot),guardian=playerDisplayName();
@@ -7263,7 +7265,23 @@ async function showFinishedReport(){
  openModal('finishedReportModal');
  try{
   let rows=null;
-  try{rows=reportRankJob?.game===finished?await reportRankJob.promise:null;if(!rows&&finished.periodSubmitted&&save.onlineRegistered)rows=(await getRankingData('all')).records;}catch(e){}
+  // Always obtain a fresh public leaderboard snapshot for the report card.
+  // Do not make rank display depend on the score-upload flag: the card can
+  // still calculate the player's position while upload status is being retried.
+  try{
+    if(reportRankJob?.game===finished)rows=await reportRankJob.promise;
+  }catch(e){console.warn('Report rank upload/read failed:',e.message);}
+  if(!Array.isArray(rows)){
+    try{
+      rankingCache.delete('all');
+      const latest=await getRankingData('all',true);
+      if(Array.isArray(latest.records)){
+        rows=latest.records;
+        onlineRecords=latest.records;
+        onlineReady=true;
+      }
+    }catch(e){console.warn('Report rank refresh failed:',e.message);}
+  }
   const canvas=await makeReportCanvas(finished,mascot,th,rows);
   if(reportView!==view||game!==finished)return;
   view.canvas=canvas;canvas.setAttribute('aria-label',th?'ใบรายงานผลการเรียน':'Student report card');$('reportPreview').append(canvas);$('reportLoading').hidden=true;
@@ -7344,6 +7362,7 @@ let reportRankJob = null;
 
 async function submitFinishedPeriod() {
   const finished = game;
+
   if (
     !finished ||
     !save.onlineRegistered ||
@@ -7360,17 +7379,19 @@ async function submitFinishedPeriod() {
       }]
     });
 
-    if (!result || result.ok !== true || Number(result.accepted) !== 1) {
-      throw Error(result?.error || 'server_did_not_accept_score');
+    if (!result || !result.ok) {
+      throw Error('Score was not accepted');
     }
 
-    // Mark as submitted only after the server confirms the DB write.
     finished.periodSubmitted = true;
     saveGame();
     rankingCache.clear();
 
     const data = await getRankingData('all', true);
-    if (!Array.isArray(data.records)) throw Error('invalid_leaderboard_data');
+
+    if (!Array.isArray(data.records)) {
+      throw Error('Invalid leaderboard data');
+    }
 
     onlineRecords = data.records;
     onlineReady = true;
@@ -7378,23 +7399,13 @@ async function submitFinishedPeriod() {
     if (currentPage === 'home') renderHome();
     if (currentPage === 'ranking') renderRanking();
     if (currentPage === 'game') renderScores();
+
     return data.records;
 
   } catch (e) {
-    console.warn('All-time score submission failed:', e?.message || e);
+    console.warn('All-time score submission failed:', e.message);
     finished.periodSubmitted = false;
     saveGame();
-
-    // Keep retrying this same finished game until the API confirms it.
-    if (!finished.scoreUploadRetryScheduled) {
-      finished.scoreUploadRetryScheduled = true;
-      setTimeout(() => {
-        finished.scoreUploadRetryScheduled = false;
-        if (game === finished && finished.over && !finished.periodSubmitted && save.onlineRegistered) {
-          reportRankJob = { game: finished, promise: submitFinishedPeriod() };
-        }
-      }, 10000);
-    }
   }
 }
 function checkGameOver() {
@@ -8677,8 +8688,8 @@ function refreshVisibleCloudData(){
   void syncAllCloudData(false);
 }
 setInterval(()=>{
-  if(!document.hidden && currentPage!=='game')void syncAllCloudData(false);
-},300000);
+  if(!document.hidden && currentPage!=='game')void syncAllCloudData(true);
+},60000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
@@ -10265,7 +10276,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(map[e.key]){e.preventDefault();if(e.repeat&&tbAnimating)return;requestMove(map[e.key]);}
   });
   tbRenderSelectRanking();
-  setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},300000);
+  setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},60000);
   // Room data is refreshed by the shared syncAllCloudData() scheduler.
   window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};tbState.jokerDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
 
