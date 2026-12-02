@@ -342,8 +342,20 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     // ========================================
-    // AUTH - SECRET + MULTI DEVICE SESSION
+
     // ========================================
+    // AUTH + FIRST TIME GUEST PROFILE
+    // ========================================
+
+    if (
+      !b ||
+      typeof b.id !== "string" ||
+      !b.id ||
+      b.id.length > 100 ||
+      !validSecret(b.secret)
+    ) {
+      return reply({ error: "invalid" }, 400);
+    }
 
     const hash = await sha256(b.secret);
 
@@ -352,6 +364,118 @@ export async function onRequest({ request, env }) {
       FROM players
       WHERE id = ?
     `).bind(b.id).first();
+
+    // ========================================
+    // FIRST PROFILE CREATION
+    // ผู้เล่นใหม่ยังไม่มีข้อมูลใน players
+    // จึงต้องอนุญาตให้สร้างโปรไฟล์ได้
+    // ========================================
+
+    if (b.action === "profile") {
+      const name = String(b.name || "").trim();
+      const title = String(b.title || "").trim();
+      const avatar = String(b.avatar || "").trim();
+
+      const key = (title + name)
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[\s\p{Cf}]/gu, "");
+
+      if (
+        !name ||
+        !title ||
+        !key ||
+        name.length > 60 ||
+        title.length > 30 ||
+        !ids.includes(avatar)
+      ) {
+        return reply({ error: "invalid" }, 400);
+      }
+
+      try {
+        if (p) {
+          // Existing player: verify original device secret
+          // or a valid login session.
+
+          let authenticated = p.secret_hash === hash;
+
+          if (!authenticated) {
+            const session = await db.prepare(`
+              SELECT token_hash
+              FROM player_sessions
+              WHERE player_id = ?
+                AND token_hash = ?
+                AND expires_at > ?
+            `).bind(b.id, hash, now).first();
+
+            authenticated = !!session;
+          }
+
+          if (!authenticated) {
+            return reply({ error: "auth" }, 403);
+          }
+
+          await db.prepare(`
+            UPDATE players
+            SET
+              name_key = ?,
+              playerName = ?,
+              playerTitle = ?,
+              avatarMascot = ?
+            WHERE id = ?
+          `).bind(
+            key, name, title, avatar, b.id
+          ).run();
+
+        } else {
+          // New guest: create first profile.
+          // Keep the existing six-column players schema.
+
+          await db.prepare(`
+            INSERT INTO players (
+              id,
+              secret_hash,
+              name_key,
+              playerName,
+              playerTitle,
+              avatarMascot
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+          `).bind(
+            b.id,
+            hash,
+            key,
+            name,
+            title,
+            avatar
+          ).run();
+        }
+
+      } catch (e) {
+        console.error("FIRST PROFILE ERROR:", e);
+
+        if (String(e).includes("UNIQUE")) {
+          return reply({ error: "duplicate" }, 409);
+        }
+
+        throw e;
+      }
+
+      return reply({
+        ok: true,
+        player: {
+          id: b.id,
+          playerName: name,
+          playerTitle: title,
+          avatarMascot: avatar
+        }
+      });
+    }
+
+    // ========================================
+    // EXISTING PLAYER AUTH
+    // All other actions require an existing player.
+    // ========================================
 
     if (!p) {
       return reply({ error: "auth" }, 403);
@@ -375,7 +499,6 @@ export async function onRequest({ request, env }) {
       return reply({ error: "auth" }, 403);
     }
 
-    // ========================================
     // PROFILE
     // ========================================
 
