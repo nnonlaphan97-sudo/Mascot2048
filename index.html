@@ -5346,11 +5346,25 @@ function getChampion(id = "all") {
 
 function getPersonalBest(id) {
 
-  return getRecords(id).find(
+  const localBest = (save.records || [])
+    .filter(record =>
+      record.playerId === save.playerId &&
+      record.mascotId === id
+    )
+    .reduce((best, record) =>
+      Math.max(best, Number(record.score) || 0), 0
+    );
 
-    record => record.playerId === save.playerId
+  const onlineBest = (onlineRecords || [])
+    .filter(record =>
+      record.playerId === save.playerId &&
+      record.mascotId === id
+    )
+    .reduce((best, record) =>
+      Math.max(best, Number(record.score) || 0), 0
+    );
 
-  )?.score || 0;
+  return Math.max(localBest, onlineBest);
 
 }
 
