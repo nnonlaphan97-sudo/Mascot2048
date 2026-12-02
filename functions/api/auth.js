@@ -4,11 +4,14 @@ const encoder = new TextEncoder();
 const ITERATIONS = 100000;
 const WINDOW = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
+const SESSION_DURATION = 30 * 24 * 60 * 60 * 1000;
 
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store"
+    }
   });
 
 // ========================================
@@ -78,18 +81,22 @@ function equal(a, b) {
 }
 
 function normalizeUsername(value) {
-  return typeof value === "string"
-    ? value.normalize("NFKC").trim().toLowerCase()
-    : "";
+  if (typeof value !== "string") return "";
+
+  return value
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase();
 }
 
 function normalizeProfileName(value) {
-  return typeof value === "string"
-    ? value.normalize("NFKC")
-        .replace(/[\s\u200B-\u200D\uFEFF]/g, "")
-        .trim()
-        .toLowerCase()
-    : "";
+  if (typeof value !== "string") return "";
+
+  return value
+    .normalize("NFKC")
+    .replace(/\s+/g, "")
+    .trim()
+    .toLowerCase();
 }
 
 function validUsername(value) {
@@ -112,7 +119,8 @@ function validSecret(value) {
 }
 
 // ========================================
-// DATABASE TABLES
+// DATABASE
+// ใช้โครงสร้างตารางเดิมของ mascot2048
 // ========================================
 
 async function initializeTables(db) {
@@ -124,14 +132,8 @@ async function initializeTables(db) {
     )
   `).run();
 
-  await db.prepare(`
-    CREATE TABLE IF NOT EXISTS player_sessions (
-      secret_hash TEXT PRIMARY KEY,
-      player_id TEXT NOT NULL,
-      created_at INTEGER NOT NULL,
-      last_seen INTEGER NOT NULL
-    )
-  `).run();
+  // ตาราง player_sessions เดิมมีอยู่แล้ว
+  // ใช้ token_hash และ expires_at เท่านั้น
 
   await db.prepare(`
     CREATE INDEX IF NOT EXISTS
@@ -157,7 +159,6 @@ async function allowAttempt(db, key) {
 
     ON CONFLICT(attempt_key)
     DO UPDATE SET
-
       attempts = CASE
         WHEN window_start <= ?
         THEN 1
@@ -205,57 +206,50 @@ async function verifyPlayer(db, id, secret) {
 
   const hash = await sha256(secret);
 
-  // รองรับ Secret โปรไฟล์เดิม
+  // Secret หลักเดิมของผู้เล่น
   if (equal(player.secret_hash, hash)) {
     return player;
   }
 
-  // รองรับ Session ของเครื่องที่ล็อกอินไว้
+  // Session ของแต่ละเครื่อง
+  // ใช้ชื่อคอลัมน์ตาม D1 จริง
   const session = await db.prepare(`
-    SELECT secret_hash
+    SELECT token_hash
     FROM player_sessions
     WHERE player_id = ?
-      AND secret_hash = ?
-  `).bind(id, hash).first();
-
-  if (!session) return null;
-
-  await db.prepare(`
-    UPDATE player_sessions
-    SET last_seen = ?
-    WHERE player_id = ?
-      AND secret_hash = ?
+      AND token_hash = ?
+      AND expires_at > ?
   `).bind(
-    Date.now(),
     id,
-    hash
-  ).run();
+    hash,
+    Date.now()
+  ).first();
 
-  return player;
+  return session ? player : null;
 }
 
 // ========================================
-// CREATE DEVICE SESSION
+// CREATE SESSION
 // ========================================
 
 async function createSession(db, playerId) {
   const secret = randomHex(32);
-  const secretHash = await sha256(secret);
+  const tokenHash = await sha256(secret);
   const now = Date.now();
 
   await db.prepare(`
     INSERT INTO player_sessions (
-      secret_hash,
+      token_hash,
       player_id,
       created_at,
-      last_seen
+      expires_at
     )
     VALUES (?, ?, ?, ?)
   `).bind(
-    secretHash,
+    tokenHash,
     playerId,
     now,
-    now
+    now + SESSION_DURATION
   ).run();
 
   return secret;
@@ -285,8 +279,25 @@ async function playerData(db, id) {
 
   return {
     player,
-    scores: results
+    scores: results || []
   };
+}
+
+// ========================================
+// FIND ACCOUNT
+// ========================================
+
+async function findAccount(db, username) {
+  return await db.prepare(`
+    SELECT
+      pa.*,
+      p.playerName AS profile_player_name,
+      p.playerTitle AS profile_player_title
+    FROM player_accounts pa
+    INNER JOIN players p
+      ON p.id = pa.player_id
+    WHERE pa.username = ?
+  `).bind(username).first();
 }
 
 // ========================================
@@ -367,24 +378,27 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // VALIDATE
+    // VALIDATE INPUT
     // ========================================
 
     const username = normalizeUsername(b.username);
 
     if (!validUsername(username)) {
-      return reply({ error: "invalidUsername" }, 400);
+      return reply({
+        error: "invalidUsername"
+      }, 400);
     }
 
     if (
-      !["register", "login", "recover"]
-        .includes(b.action)
+      !["register", "login", "recover"].includes(b.action)
     ) {
       return reply({ error: "invalid" }, 400);
     }
 
     if (!validPassword(b.password)) {
-      return reply({ error: "invalidPassword" }, 400);
+      return reply({
+        error: "invalidPassword"
+      }, 400);
     }
 
     // ========================================
@@ -398,15 +412,11 @@ export async function onRequest({ request, env }) {
     const ipKey = await sha256("ip:" + ip);
     const userKey = await sha256("user:" + username);
 
-    const ipAllowed = await allowAttempt(db, ipKey);
-
-    if (!ipAllowed) {
+    if (!await allowAttempt(db, ipKey)) {
       return reply({ error: "rateLimit" }, 429);
     }
 
-    const userAllowed = await allowAttempt(db, userKey);
-
-    if (!userAllowed) {
+    if (!await allowAttempt(db, userKey)) {
       return reply({ error: "rateLimit" }, 429);
     }
 
@@ -426,10 +436,14 @@ export async function onRequest({ request, env }) {
       }
 
       const existing = await db.prepare(`
-        SELECT username
+        SELECT player_id, username
         FROM player_accounts
         WHERE player_id = ?
-      `).bind(player.id).first();
+           OR username = ?
+      `).bind(
+        player.id,
+        username
+      ).first();
 
       if (existing) {
         return reply({
@@ -451,8 +465,8 @@ export async function onRequest({ request, env }) {
             username,
             password_hash,
             password_salt,
-            recovery_hash,
-            created_at
+            created_at,
+            recovery_hash
           )
           VALUES (?, ?, ?, ?, ?, ?)
         `).bind(
@@ -460,8 +474,8 @@ export async function onRequest({ request, env }) {
           username,
           passwordHash,
           salt,
-          "",
-          Date.now()
+          Date.now(),
+          ""
         ).run();
 
       } catch (e) {
@@ -482,19 +496,10 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // FIND ACCOUNT
+    // GET EXISTING ACCOUNT
     // ========================================
 
-    const account = await db.prepare(`
-      SELECT
-        pa.*,
-        p.playerName AS profile_player_name,
-        p.playerTitle AS profile_player_title
-      FROM player_accounts pa
-      JOIN players p
-        ON p.id = pa.player_id
-      WHERE pa.username = ?
-    `).bind(username).first();
+    const account = await findAccount(db, username);
 
     // ========================================
     // LOGIN
@@ -525,10 +530,6 @@ export async function onRequest({ request, env }) {
         return reply({ error: "auth" }, 403);
       }
 
-      // สร้าง Session ใหม่ให้เครื่องนี้
-      // ไม่เปลี่ยน Secret หลักของผู้เล่น
-      // ไม่ตัด Session เครื่องอื่น
-
       const secret = await createSession(
         db,
         account.player_id
@@ -544,8 +545,8 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // FORGOT PASSWORD
-    // USERNAME + PROFILE NAME
+    // RECOVER PASSWORD
+    // USERNAME + ORIGINAL PROFILE NAME
     // ========================================
 
     if (b.action === "recover") {
@@ -568,26 +569,21 @@ export async function onRequest({ request, env }) {
       );
 
       const combinedName = normalizeProfileName(
-        (account.profile_player_title || "") +
-        (account.profile_player_name || "")
-      );
-
-      const combinedWithSpace = normalizeProfileName(
-        (account.profile_player_title || "") +
-        " " +
-        (account.profile_player_name || "")
+        String(account.profile_player_title || "") +
+        String(account.profile_player_name || "")
       );
 
       const validNames = [
         playerName,
         playerTitle,
-        combinedName,
-        combinedWithSpace
+        combinedName
       ].filter(Boolean);
 
       if (
         !enteredName ||
-        !validNames.some(name => equal(name, enteredName))
+        !validNames.some(name =>
+          equal(name, enteredName)
+        )
       ) {
         return reply({
           error: "profileMismatch"
@@ -600,10 +596,6 @@ export async function onRequest({ request, env }) {
         b.password,
         salt
       );
-
-      // เปลี่ยนรหัสผ่านบัญชีเดิม
-      // ไม่เปลี่ยน Player ID
-      // ไม่ลบคะแนน
 
       const result = await db.prepare(`
         UPDATE player_accounts
@@ -625,7 +617,6 @@ export async function onRequest({ request, env }) {
         }, 500);
       }
 
-      // ออก Session ใหม่ให้เครื่องที่กู้บัญชี
       const secret = await createSession(
         db,
         account.player_id
@@ -650,7 +641,7 @@ export async function onRequest({ request, env }) {
   } catch (e) {
     console.error(
       "AUTH ERROR:",
-      e?.message || e
+      e?.stack || e?.message || e
     );
 
     return reply({
