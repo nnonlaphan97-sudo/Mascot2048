@@ -8829,7 +8829,7 @@ function refreshVisibleCloudData(){
 }
 setInterval(()=>{
   if(!document.hidden)void syncAllCloudData(false);
-},30000);
+},180000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
@@ -9366,7 +9366,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<15000)return true;
+    if(!force && Date.now()-tbCloudLastSync<120000)return true;
     tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
@@ -9844,10 +9844,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbSave();
     // Push the completion immediately; other players in this room receive it on their next sync.
     const completedRoomId=tbTeam.id;
+    if(tbScreen==='detail')tbRenderDailyMissions();
     void tbSyncCloudRoomState(true).then(()=>{
       if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
     });
-    if(tbTeam.members.every(id=>!!d.completed[id])){
+    if(tbJokerUnlocked(tbTeam.id)){
       tbShowToast('ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
     }else{
       tbShowToast(`ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · แชร์ให้ทั้งห้องแล้ว`);
@@ -9970,8 +9971,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const alive=new Set([...tbTileIds.filter(Boolean).map(String),...tbMergeGhosts.keys()]);
     Array.from(layer.children).forEach(el=>{if(!alive.has(el.dataset.tileId))el.remove();});
 
-    if(!animate)boardEl.classList.add('tb-no-motion');
-    else boardEl.classList.remove('tb-no-motion');
+    boardEl.classList.remove('tb-no-motion');
 
     tbBoard.forEach((value,index)=>{
       if(!value)return;
@@ -10029,7 +10029,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     });
 
     tbAnimating=!!animate;
-    if(!animate)requestAnimationFrame(()=>boardEl.classList.remove('tb-no-motion'));
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;tbTileIds[index]=`tb-${tbNextTileId++}`;return index;}
