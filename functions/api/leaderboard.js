@@ -1,3 +1,4 @@
+
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -300,20 +301,37 @@ export async function onRequest({ request, env }) {
         const mvp = {};
         const jokerMissions = {};
 
-        // Highest score of each mascot
+        // Reconcile the room mascot table with each player's personal-best
+        // table. This repairs missing/stale room_mascot_scores rows without
+        // deleting or rewriting any historical records.
+        const addMascotBest = (roomId, mascotId, rawScore) => {
+          if (!ROOM_MEMBERS[roomId] || !mascotId) return;
+          const score = Math.max(0, Number(rawScore) || 0);
+          teamMascotScores[roomId] ||= {};
+          teamMascotScores[roomId][mascotId] = Math.max(
+            Number(teamMascotScores[roomId][mascotId]) || 0,
+            score
+          );
+        };
+
         for (const row of mascotResult.results || []) {
-          teamMascotScores[row.room_id] ||= {};
-
-          teamMascotScores[row.room_id][row.mascot_id] =
-            Number(row.score) || 0;
-
-          teamScores[row.room_id] ||= 0;
-
-          teamScores[row.room_id] +=
-            Number(row.score) || 0;
+          addMascotBest(row.room_id, row.mascot_id, row.score);
         }
 
-        // Highest score of each player
+        // The personal-best table is also authoritative evidence of a
+        // mascot's best score. Use MAX per room+mascot to fill gaps.
+        for (const row of playerResult.results || []) {
+          addMascotBest(row.room_id, row.mascot_id, row.best_score);
+        }
+
+        // Sum one best score per mascot, never every player's score.
+        for (const [roomId, scores] of Object.entries(teamMascotScores)) {
+          teamScores[roomId] = Object.values(scores).reduce(
+            (sum, score) => sum + (Number(score) || 0), 0
+          );
+        }
+
+        // Highest score of each player+mascot
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
 
@@ -440,6 +458,24 @@ export async function onRequest({ request, env }) {
       b = JSON.parse(raw);
     } catch {
       return reply({ error: "invalid_json" }, 400);
+    }
+
+    // ========================================
+    // ROOM BATTLE ACCESS CODE
+    // Keep the existing six-digit team gate working.
+    // Cloudflare Pages variable TEAM_ACCESS_CODE may override the fallback.
+    // ========================================
+    if (b.action === "adminVerify") {
+      const expected = String(env.TEAM_ACCESS_CODE || "894567").trim();
+      const submitted = typeof b.code === "string" ? b.code.trim() : "";
+      let mismatch = submitted.length ^ expected.length;
+      const length = Math.max(submitted.length, expected.length);
+      for (let i = 0; i < length; i++) {
+        mismatch |= (submitted.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+      }
+      return mismatch === 0
+        ? reply({ ok: true, role: "room_admin" })
+        : reply({ ok: false, error: "wrong_code" }, 403);
     }
 
     // ========================================
