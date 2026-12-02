@@ -1,829 +1,137 @@
-
 <!DOCTYPE html>
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex, nofollow">
-<title>Grandkid 2048 Admin</title>
-
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>My Little Grandkid 2048 · Admin</title>
 <style>
-@font-face {
-  font-family: SWU;
-  src: url("images/polcasan/Srinakharinwirot-Regular.ttf");
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: #edf3fb;
-  color: #34465e;
-  font-family: SWU, sans-serif;
-}
-
-main {
-  max-width: 1000px;
-  margin: auto;
-  padding: 24px 16px 50px;
-}
-
-h1, h2, h3, p {
-  margin-top: 0;
-}
-
-h1 {
-  font-size: 28px;
-}
-
-small {
-  color: #8498b2;
-}
-
-.card {
-  background: white;
-  border-radius: 22px;
-  padding: 20px;
-  margin-bottom: 16px;
-  box-shadow: 0 4px 0 #dce6f2;
-}
-
-.login {
-  max-width: 400px;
-  margin: 12vh auto 0;
-  text-align: center;
-}
-
-input, button {
-  font: inherit;
-  font-size: 16px;
-  border: 0;
-  border-radius: 14px;
-  padding: 14px;
-}
-
-input {
-  background: #edf3fb;
-  color: #34465e;
-  width: 100%;
-  outline: none;
-}
-
-button {
-  background: #88add6;
-  color: white;
-  cursor: pointer;
-}
-
-button:active {
-  transform: scale(.97);
-}
-
-.login button {
-  width: 100%;
-  margin-top: 12px;
-}
-
-.grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 12px;
-}
-
-.stat {
-  background: white;
-  border-radius: 20px;
-  padding: 18px;
-  box-shadow: 0 4px 0 #dce6f2;
-}
-
-.number {
-  font-size: 32px;
-  font-weight: bold;
-  color: #638ab9;
-  margin-top: 8px;
-}
-
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.section {
-  margin-top: 28px;
-}
-
-.person {
-  padding: 15px 0;
-  border-bottom: 1px solid #edf1f7;
-}
-
-.person:last-child {
-  border-bottom: none;
-}
-
-.person-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  align-items: center;
-}
-
-.person-name {
-  font-size: 18px;
-  font-weight: bold;
-  overflow-wrap: anywhere;
-}
-
-.score {
-  color: #638ab9;
-  font-size: 19px;
-  font-weight: bold;
-}
-
-.details {
-  color: #8498b2;
-  font-size: 14px;
-  line-height: 1.8;
-}
-
-.online {
-  color: #469b70;
-}
-
-.offline {
-  color: #9ca9ba;
-}
-
-.bar {
-  height: 10px;
-  background: #edf3fb;
-  border-radius: 10px;
-  overflow: hidden;
-  margin: 8px 0 18px;
-}
-
-.bar-fill {
-  height: 100%;
-  background: #91b7df;
-  border-radius: 10px;
-}
-
-.error {
-  color: #d15b65;
-  margin-top: 12px;
-}
-
-[hidden] {
-  display: none !important;
-}
-select { font: inherit; color: #34465e; background: #edf3fb; border: 0; border-radius: 14px; padding: 12px; width: 100%; }
-.period-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
-.period-tabs button { flex: 1; padding: 10px 5px; background: #edf3fb; color: #34465e; }
-.period-tabs button[aria-pressed="true"] { background: #638ab9; color: white; }
-.champion { background: #f4f7fc; border-radius: 16px; padding: 14px; margin-bottom: 10px; }
-.champion:last-child { margin-bottom: 0; }
-#rankingList { margin-top: 12px; }
-.score { white-space: nowrap; }
-@media(max-width: 420px) { .header h1 { font-size: 23px; } .number { font-size: 26px; } .card { padding: 15px; } }
-
+@font-face{font-family:SWU;src:url("images/polcasan/Srinakharinwirot-Regular.ttf")}
+*{box-sizing:border-box}
+:root{--bg:#f2f6fc;--card:#fff;--ink:#30435c;--muted:#8294aa;--blue:#638fbe;--line:#e8eef6;--green:#32966a}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:SWU,system-ui,sans-serif}
+main{max-width:1050px;margin:auto;padding:22px 15px 50px}
+[hidden]{display:none!important}
+button,input{font:inherit;border:0;border-radius:13px;padding:12px 14px}
+button{background:var(--blue);color:#fff;cursor:pointer}
+button:disabled{opacity:.6}
+input{width:100%;background:#f0f4fa;color:var(--ink);outline:none}
+.login{max-width:390px;margin:12vh auto;background:#fff;border-radius:22px;padding:25px;text-align:center;box-shadow:0 5px 20px #263d5c12}
+.login button{width:100%;margin-top:12px}
+.header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.header h1{font-size:25px;margin:3px 0}
+.header p{margin:0;color:var(--muted);font-size:13px}
+.header small,.eyebrow{color:var(--muted);letter-spacing:.08em;font-size:11px}
+.logout{background:#e8eef6;color:#52657e}
+.refresh-note{font-size:12px;color:var(--muted);text-align:right;margin:-8px 2px 15px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.stat,.panel{background:var(--card);border-radius:18px;padding:17px;box-shadow:0 3px 12px #263d5c0a}
+.stat span{display:block;color:var(--muted);font-size:13px}
+.stat strong{display:block;font-size:30px;color:var(--blue);line-height:1.25;margin:7px 0}
+.stat small{color:var(--muted);font-size:12px}
+.section{margin-top:20px}
+.section h2{font-size:19px;margin:0 0 12px}
+.tabs{display:flex;gap:8px;margin:20px 0 14px}
+.tabs button{background:#e5edf7;color:#52657e;flex:1}
+.tabs button.active{background:var(--blue);color:#fff}
+.panel{margin-bottom:14px}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.panel-head h2,.panel-head h3{margin:0;font-size:18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.name{font-weight:bold;overflow-wrap:anywhere}
+.meta{font-size:12px;color:var(--muted);line-height:1.7}
+.score{font-weight:bold;color:var(--blue);white-space:nowrap}
+.rank{width:27px;height:27px;display:inline-grid;place-items:center;border-radius:9px;background:#edf3fa;color:#557da8;margin-right:8px}
+.pill{font-size:11px;border-radius:20px;padding:4px 9px;background:#edf3fa;color:#60758e}
+.online{color:var(--green)}
+.offline{color:#9aa8b8}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.search{margin-bottom:10px}
+.error{color:#c34d59;margin-top:10px;white-space:pre-wrap}
+.empty{color:var(--muted);padding:15px 0;text-align:center}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.header h1{font-size:21px}.stat{padding:14px}.stat strong{font-size:26px}}
 </style>
 </head>
-
-<body>
-
-<main>
-
-<section id="loginPage" class="card login admin-login-card">
-
-  <div class="login-mark">MLG</div>
-  <small class="login-kicker">BLUE KINDERGARTEN</small>
-  <h1>My Little Grandkid 2048</h1>
-  <p class="login-subtitle">ระบบจัดการและดูข้อมูลหลังบ้าน</p>
-
-  <form id="loginForm" autocomplete="off">
-    <label class="login-label" for="password">รหัสผ่านผู้ดูแล</label>
-    <input
-      id="password"
-      type="password"
-      placeholder="กรอกรหัสผ่านเพื่อเข้าสู่ระบบ"
-      autocomplete="new-password"
-      autocapitalize="off"
-      spellcheck="false"
-      data-lpignore="true"
-      data-1p-ignore="true"
-      required
-    >
-    <button type="submit" id="loginButton">เข้าสู่ระบบ</button>
-  </form>
-
-  <p class="login-security-note">ระบบจะไม่บันทึกรหัสผ่านไว้ในเว็บไซต์ เมื่อออกจากระบบหรือปิดหน้านี้จะต้องเข้าสู่ระบบใหม่</p>
-  <div id="loginError" class="error"></div>
-
+<body><main>
+<section id="loginPage" class="login">
+<div class="eyebrow">MY LITTLE GRANDKID 2048</div>
+<h1>หลังบ้านผู้ดูแล</h1>
+<p class="meta">เข้าสู่ระบบเพื่อดูสถิติและอันดับ</p>
+<form id="loginForm"><input id="password" type="password" placeholder="รหัสผ่านผู้ดูแล" autocomplete="current-password" required><button id="loginButton">เข้าสู่ระบบ</button></form>
+<div id="loginError" class="error"></div>
 </section>
-
-
-<section id="dashboard" hidden class="admin-dashboard">
-
-  <header class="admin-header">
-    <div class="admin-brand">
-      <div class="admin-brand-mark">MLG</div>
-      <div>
-        <small>ADMIN DASHBOARD</small>
-        <h1>โรงเรียนอนุบาลสีฟ้า</h1>
-        <p id="updatedAt">กำลังโหลดข้อมูล...</p>
-      </div>
-    </div>
-    <button id="logoutButton" class="logout-button" type="button">ออกจากระบบ</button>
-  </header>
-
-  <div id="dashboardError" class="error admin-error"></div>
-
-  <nav class="admin-tabs" aria-label="เมนูระบบหลังบ้าน">
-    <button type="button" class="admin-tab active" data-admin-tab="overview" aria-selected="true">
-      <span>01</span> ภาพรวม
-    </button>
-    <button type="button" class="admin-tab" data-admin-tab="ranking" aria-selected="false">
-      <span>02</span> คะแนนและอันดับ
-    </button>
-    <button type="button" class="admin-tab" data-admin-tab="players" aria-selected="false">
-      <span>03</span> ผู้เล่น
-    </button>
-  </nav>
-
-  <!-- OVERVIEW -->
-  <section class="admin-tab-panel" id="adminTabOverview">
-    <div class="panel-heading">
-      <div><small>OVERVIEW</small><h2>ภาพรวมของเกม</h2></div>
-      <p>สรุปข้อมูลการใช้งานทั้งหมด</p>
-    </div>
-
-    <div class="admin-stats-grid">
-      <article class="admin-stat-card"><span>ผู้เข้าชมไม่ซ้ำ</span><strong id="visitors">0</strong><small>นับตามเบราว์เซอร์</small></article>
-      <article class="admin-stat-card"><span>ผู้ลงทะเบียน</span><strong id="players">0</strong><small>บัญชีผู้เล่น</small></article>
-      <article class="admin-stat-card"><span>กำลังออนไลน์</span><strong id="online" class="online">0</strong><small>ในช่วงเวลาล่าสุด</small></article>
-      <article class="admin-stat-card"><span>จำนวนรอบที่เล่น</span><strong id="games">0</strong><small>เกมทั้งหมด</small></article>
-      <article class="admin-stat-card admin-stat-wide"><span>จำนวนครั้งที่เข้าชมทั้งหมด</span><strong id="visits">0</strong><small>รวมการเข้าชมทุกครั้ง</small></article>
-    </div>
-
-    <div class="admin-content-grid">
-      <section class="admin-content-card">
-        <div class="panel-heading compact"><div><small>CHAMPIONS</small><h3>แชมป์ประจำช่วงเวลา</h3></div></div>
-        <div id="champions"></div>
-      </section>
-      <section class="admin-content-card">
-        <div class="panel-heading compact"><div><small>POPULAR MASCOTS</small><h3>หลานยอดนิยม</h3></div></div>
-        <p class="details">จำนวนผู้เล่นที่มีคะแนนสะสมของหลานแต่ละตัว</p>
-        <div id="popularity"></div>
-      </section>
-    </div>
-  </section>
-
-  <!-- RANKING -->
-  <section class="admin-tab-panel" id="adminTabRanking" hidden>
-    <div class="panel-heading">
-      <div><small>LEADERBOARD</small><h2>คะแนนและอันดับ</h2></div>
-      <p>เลือกช่วงเวลาและกรองตามตัวละคร</p>
-    </div>
-
-    <section class="admin-content-card">
-      <h3>ตารางจัดอันดับ</h3>
-      <div class="period-tabs" id="periodTabs">
-        <button type="button" data-period="week" aria-pressed="true">สัปดาห์</button>
-        <button type="button" data-period="month" aria-pressed="false">เดือน</button>
-        <button type="button" data-period="all" aria-pressed="false">ตลอดกาล</button>
-      </div>
-      <p class="details" id="periodLabel"></p>
-      <label class="admin-field-label" for="mascotFilter">กรองตามตัวละคร</label>
-      <select id="mascotFilter" aria-label="เลือกหลาน"><option value="all">หลานทุกตัว</option></select>
-      <div id="rankingList"></div>
-    </section>
-
-    <div class="panel-heading history-heading"><div><small>PAST RESULTS</small><h3>ประวัติแชมป์ย้อนหลัง</h3></div></div>
-    <div class="admin-content-grid history-grid">
-      <section class="admin-content-card"><h3>แชมป์ประจำสัปดาห์</h3><div id="weeklyHistory"></div></section>
-      <section class="admin-content-card"><h3>แชมป์ประจำเดือน</h3><div id="monthlyHistory"></div></section>
-    </div>
-  </section>
-
-  <!-- PLAYERS -->
-  <section class="admin-tab-panel" id="adminTabPlayers" hidden>
-    <div class="panel-heading">
-      <div><small>PLAYER MANAGEMENT</small><h2>ข้อมูลผู้เล่น</h2></div>
-      <p>ค้นหาและตรวจสอบสถานะผู้เล่น</p>
-    </div>
-
-    <section class="admin-content-card">
-      <div class="panel-heading compact"><div><h3>รายชื่อผู้เล่นทั้งหมด</h3><p class="details">ค้นหาจากชื่อที่ใช้ลงทะเบียน</p></div></div>
-      <input id="search" class="admin-search" placeholder="ค้นหาชื่อผู้เล่น..." autocomplete="off">
-      <div id="playerList"></div>
-    </section>
-
-    <section class="admin-content-card admin-recent-card">
-      <div class="panel-heading compact"><div><h3>ผู้เข้าชมล่าสุด</h3><p class="details">รายการกิจกรรมการเข้าชมล่าสุด</p></div></div>
-      <div id="recent"></div>
-    </section>
-  </section>
-
-  <footer class="admin-footer">My Little Grandkid 2048 · Admin</footer>
-
+<section id="dashboard" hidden>
+<header class="header"><div><small>ADMIN DASHBOARD</small><h1>My Little Grandkid 2048</h1><p id="updatedAt">กำลังโหลด...</p></div><button class="logout" id="logoutButton">ออกจากระบบ</button></header>
+<div class="refresh-note">อัปเดตข้อมูลอัตโนมัติทุก 1 ชั่วโมง · กดรีเฟรชเพื่อดูข้อมูลล่าสุด</div>
+<div id="dashboardError" class="error"></div>
+<div class="grid">
+<article class="stat"><span>กำลังออนไลน์</span><strong id="online">0</strong><small>ใช้งานใน 6 นาทีล่าสุด</small></article>
+<article class="stat"><span>ผู้เล่นทั้งหมด</span><strong id="players">0</strong><small>โปรไฟล์ที่สร้างแล้ว</small></article>
+<article class="stat"><span>เล่นเดี่ยว</span><strong id="soloPlayers">0</strong><small>ผู้เล่นที่มีประวัติคะแนนเดี่ยว</small></article>
+<article class="stat"><span>เล่นทีม</span><strong id="teamPlayers">0</strong><small>ผู้เล่นที่มีคะแนนในห้องทีม</small></article>
+<article class="stat"><span>จำนวนรอบเล่นเดี่ยว</span><strong id="soloGames">0</strong><small>จากบันทึกกิจกรรม</small></article>
+<article class="stat"><span>จำนวนผู้เล่นทีม</span><strong id="teamGames">0</strong><small>ผู้เล่นที่มีสถิติในทีม</small></article>
+<article class="stat"><span>เข้าชมทั้งหมด</span><strong id="visits">0</strong><small>รวมทุกครั้งที่เข้าชม</small></article>
+<article class="stat"><span>ผู้เข้าชมไม่ซ้ำ</span><strong id="visitors">0</strong><small>ตามเบราว์เซอร์</small></article>
+</div>
+<nav class="tabs"><button class="active" data-tab="solo">อันดับเดี่ยว</button><button data-tab="team">อันดับทีม</button><button data-tab="players">ผู้เล่น</button></nav>
+<section id="tabSolo">
+<div class="two">
+<div class="panel"><div class="panel-head"><h2>อันดับผู้เล่นเดี่ยว</h2><span class="pill">คะแนนสูงสุด</span></div><div id="soloRanking"></div></div>
+<div class="panel"><div class="panel-head"><h2>หลานที่มีคนเล่นมาก</h2></div><div id="mascotRanking"></div></div>
+</div>
 </section>
-
-</main>
-
+<section id="tabTeam" hidden>
+<div class="panel"><div class="panel-head"><h2>อันดับคะแนนรวมแต่ละห้อง</h2><span class="pill">รวมคะแนนสูงสุดรายมาสคอต</span></div><div id="teamRanking"></div></div>
+<div class="panel"><div class="panel-head"><h2>อันดับสมาชิกในทีม</h2><span class="pill">คะแนนสูงสุดรายผู้เล่น</span></div><div id="teamPlayerRanking"></div></div>
+</section>
+<section id="tabPlayers" hidden>
+<div class="panel"><div class="panel-head"><h2>รายชื่อผู้เล่น</h2></div><input id="search" class="search" placeholder="ค้นหาชื่อผู้เล่น..."><div id="playerList"></div></div>
+<div class="panel"><div class="panel-head"><h2>กิจกรรมล่าสุด</h2></div><div id="recent"></div></div>
+</section>
+</section></main>
 <script>
-
-const names = {
-  polcasan: "โพก้าซัง",
-  nongnooong: "น้องนุ่ง",
-  mrsaturnworld: "มิสเตอร์ แซตเทิร์นเวิลด์",
-  permpoon: "เพิ่มพูน",
-  yuzumumu: "ยูซุมุมุ",
-  jaidee: "ใจดี",
-  tomafox: "โทมะฟ้อกซ์",
-  avocean: "อะโวเชี่ยน",
-  jummo: "จัมโม่",
-  babii: "เบบี๋",
-  lookkhunnoo: "ลูกคุณหนู",
-  samruay: "สำรวย",
-  kingman: "คิงแมน",
-  muvmuv: "เมิฟเมิฟ",
-  lykyou: "ไลค์ยู",
-  paody: "เปาดี้",
-  lunar: "ลูน่า",
-  domaii: "โดเมียร์",
-  domiia: "โดเมียร์",
-  neona: "นีออนน่า",
-  smyle: "สไมล์",
-  wesley: "เวสลีย์",
-  metaa: "เมต้า",
-  any: "เอนี่",
-  guinzly: "กวินซ์ลี่",
-  momo: "โมโม่",
-  ceri: "เซรี่",
-  nilknhake: "นิ้ลเน้ค",
-  rexxa: "เร็กซ่า",
-  vimmy: "วิมมี่",
-  jewel: "เจเวล",
-  ponpon: "ป้อนป้อน",
-  flarey: "แฟลรี่",
-  flaery: "แฟลรี่",
-  renjin: "เร็นจิน"
-};
-
-let adminPassword = "";
-let refreshTimer = null;
-let playerData = [];
-let rankingData = null;
-let selectedPeriod = "week";
-let loading = false;
-let sessionVersion = 0;
-
-const $ = id => document.getElementById(id);
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(
-    /[&<>"']/g,
-    c => ({
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    })[c]
-  );
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('th-TH');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mascots={polcasan:'โพก้าซัง',nongnooong:'น้องนุ่ง',mrsaturnworld:'มิสเตอร์ แซตเทิร์นเวิลด์',permpoon:'เพิ่มพูน',yuzumumu:'ยูซุมุมุ',jaidee:'ใจดี',tomafox:'โทมะฟ้อกซ์',avocean:'อะโวเชี่ยน',jummo:'จัมโม่',babii:'เบบี๋',lookkhunnoo:'ลูกคุณหนู',samruay:'สำรวย',kingman:'คิงแมน',muvmuv:'เมิฟเมิฟ',lykyou:'ไลค์ยู',paody:'เปาดี้',lunar:'ลูน่า',domaii:'โดเมียร์',neona:'นีออนน่า',smyle:'สไมล์',wesley:'เวสลีย์',metaa:'เมต้า',any:'เอนี่',guinzly:'กวินซ์ลี่',momo:'โมโม่',ceri:'เซรี่',nilknhake:'นิ้ลเน้ค',rexxa:'เร็กซ่า',vimmy:'วิมมี่',jewel:'เจเวล',ponpon:'ป้อนป้อน',flarey:'แฟลรี่',renjin:'เร็นจิน'};
+const rooms={team1:'ห้อง 1',team2:'ห้อง 2',team3:'ห้อง 3',team4:'ห้อง 4',team5:'ห้อง 5',team6:'ห้อง 6',team7:'ห้อง 7',team8:'ห้อง 8'};
+let password='',timer=null,busy=false,version=0,dataCache=null;
+function playerName(p){return ((p.playerTitle||'')+(p.playerName||'')).trim()||'ผู้เล่นไม่ระบุชื่อ'}
+function date(v){return v?new Date(Number(v)).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'}):'ไม่มีข้อมูล'}
+function itemRow(rank,title,sub,score){return `<div class="row"><div><span class="rank">${rank}</span><span class="name">${esc(title)}</span><div class="meta">${esc(sub||'')}</div></div><div class="score">${fmt(score)}</div></div>`}
+function showTab(t){['solo','team','players'].forEach(x=>{$('tab'+x[0].toUpperCase()+x.slice(1)).hidden=x!==t;document.querySelector(`[data-tab="${x}"]`).classList.toggle('active',x===t)})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+async function load(){
+ if(!password||busy||document.hidden)return;busy=true;const v=version;
+ try{
+  const res=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({password})});
+  const d=await res.json();if(v!==version)return;
+  if(res.status===401){logout();$('loginError').textContent='รหัสผ่านไม่ถูกต้อง';return}
+  if(!res.ok||!d.ok)throw Error(d.error||'โหลดข้อมูลไม่สำเร็จ');
+  dataCache=d;$('loginPage').hidden=true;$('dashboard').hidden=false;
+  $('updatedAt').textContent='อัปเดตล่าสุด '+date(d.updatedAt);
+  for(const [id,key] of [['online','online'],['players','players'],['soloPlayers','soloPlayers'],['teamPlayers','teamPlayers'],['soloGames','soloGames'],['teamGames','teamGames'],['visits','visits'],['visitors','visitors']])$(id).textContent=fmt(d.stats[key]);
+  $('soloRanking').innerHTML=(d.soloRanking||[]).map((p,i)=>itemRow(i+1,playerName(p),mascots[p.mascotId]||p.mascotId,p.score)).join('')||'<div class="empty">ยังไม่มีคะแนนเดี่ยว</div>';
+  $('mascotRanking').innerHTML=(d.mascotRanking||[]).map((p,i)=>itemRow(i+1,mascots[p.mascotId]||p.mascotId,`${fmt(p.totalPlayers)} คน · คะแนนสูงสุด ${fmt(p.bestScore)}`,p.totalPlayers)).join('')||'<div class="empty">ยังไม่มีข้อมูล</div>';
+  $('teamRanking').innerHTML=(d.teamRanking||[]).map((p,i)=>itemRow(i+1,rooms[p.room_id]||p.room_id,`${fmt(p.memberCount)} มาสคอตมีคะแนน`,p.totalScore)).join('')||'<div class="empty">ยังไม่มีคะแนนทีม</div>';
+  $('teamPlayerRanking').innerHTML=(d.teamPlayerRanking||[]).map((p,i)=>itemRow(i+1,p.player_name,`${rooms[p.room_id]||p.room_id} · ${mascots[p.mascot_id]||p.mascot_id}`,p.best_score)).join('')||'<div class="empty">ยังไม่มีข้อมูลสมาชิกทีม</div>';
+  window.adminPlayers=d.playerList||[];renderPlayers();
+  $('recent').innerHTML=(d.recent||[]).map(p=>`<div class="row"><div><div class="name">${esc(playerName(p))}</div><div class="meta">${esc(mascots[p.mascot_id]||p.mascot_id||'ผู้เข้าชม')} · เข้าใช้ล่าสุด ${date(p.last_seen)}</div></div><span class="pill">${fmt(p.games_played)} เกม</span></div>`).join('')||'<div class="empty">ยังไม่มีข้อมูลกิจกรรม</div>';
+  $('dashboardError').textContent='';
+  if(!timer)timer=setInterval(load,3600000);
+ }catch(e){if(v===version)$('dashboardError').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message}
+ finally{busy=false;$('loginButton').disabled=false}
 }
-
-function number(value) {
-  return Number(value || 0).toLocaleString("th-TH");
+function renderPlayers(){
+ const q=$('search').value.trim().toLowerCase();
+ const list=(window.adminPlayers||[]).filter(p=>playerName(p).toLowerCase().includes(q));
+ $('playerList').innerHTML=list.map(p=>`<div class="row"><div><div class="name">${esc(playerName(p))}</div><div class="meta">${esc(mascots[p.avatarMascot]||p.avatarMascot||'ยังไม่เลือกหลาน')} · เล่น ${fmt(p.gamesPlayed)} เกม · ล่าสุด ${date(p.lastSeen)}</div></div><div class="score">${fmt(p.bestScore)}</div></div>`).join('')||'<div class="empty">ไม่พบผู้เล่น</div>';
 }
-
-function mascotName(id) {
-  return names[id] || id || "ยังไม่ได้เลือกหลาน";
-}
-
-function formatDate(value) {
-  if (!value) return "ยังไม่มีข้อมูล";
-
-  return new Date(Number(value)).toLocaleString(
-    "th-TH",
-    {
-      timeZone: "Asia/Bangkok",
-      dateStyle: "short",
-      timeStyle: "short"
-    }
-  );
-}
-
-function isOnline(value) {
-  return value &&
-    Date.now() - Number(value) < 360000;
-}
-
-function playerName(p) {
-  return (
-    (p.playerTitle || "") +
-    (p.playerName || "")
-  ).trim() || "ผู้เข้าชมทั่วไป";
-}
-
-
-// ADMIN DASHBOARD NAVIGATION
-function adminShowTab(tabName){
-  const allowed=["overview","ranking","players"];
-  const active=allowed.includes(tabName)?tabName:"overview";
-  allowed.forEach(name=>{
-    const panel=$("adminTab"+name.charAt(0).toUpperCase()+name.slice(1));
-    const button=document.querySelector(`[data-admin-tab="${name}"]`);
-    if(panel) panel.hidden=name!==active;
-    if(button){
-      button.classList.toggle("active",name===active);
-      button.setAttribute("aria-selected",String(name===active));
-    }
-  });
-  try{history.replaceState(null,"",`#${active}`);}catch{}
-  window.scrollTo({top:0,behavior:"smooth"});
-}
-document.querySelectorAll("[data-admin-tab]").forEach(button=>{
-  button.addEventListener("click",()=>adminShowTab(button.dataset.adminTab));
-});
-
-async function loadDashboard() {
-
-  if (!adminPassword || loading || document.hidden) return;
-
-  loading = true;
-
-  const version = sessionVersion;
-
-  try {
-
-    const response = await fetch("/api/admin", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      cache: "no-store",
-      body: JSON.stringify({
-        password: adminPassword
-      })
-    });
-
-    const raw = await response.text();
-    let data;
-    try { data = JSON.parse(raw); } catch { throw new Error("HTTP " + response.status + " | API ไม่ได้ส่ง JSON"); }
-
-    if (version !== sessionVersion) return;
-
-    if (response.status === 401) {
-      logout();
-      $("loginError").textContent =
-        "รหัสผ่านไม่ถูกต้อง";
-      return;
-    }
-
-    if (!response.ok || !data.ok) {
-      throw new Error("HTTP " + response.status + " | " + (data.error || "Unknown error"));
-    }
-
-    $("loginPage").hidden = true;
-    $("dashboard").hidden = false;
-    adminShowTab("overview");
-
-    $("dashboardError").textContent = "";
-    $("loginError").textContent = "";
-
-    $("password").value = "";
-
-    $("visitors").textContent =
-      number(data.stats.visitors);
-
-    $("players").textContent =
-      number(data.stats.players);
-
-    $("online").textContent =
-      number(data.stats.online);
-
-    $("games").textContent =
-      number(data.stats.games);
-
-    $("updatedAt").textContent =
-      "อัปเดตล่าสุด " +
-      formatDate(data.updatedAt);
-
-    $("visits").textContent = number(data.stats.visits);
-    rankingData = data;
-    renderCompetition();
-    playerData = data.playerList || [];
-
-    renderPlayers();
-    renderPopularity(data.popularity || []);
-    renderRecent(data.recent || []);
-
-    if (!refreshTimer) {
-      refreshTimer = setInterval(
-        loadDashboard,
-        300000
-      );
-    }
-
-  } catch (error) {
-
-    if (version !== sessionVersion) return;
-
-    const target = $("dashboard").hidden
-      ? $("loginError")
-      : $("dashboardError");
-
-    target.textContent =
-      "เกิดข้อผิดพลาด: " + error.message;
-    console.error("Admin Dashboard:", error);
-
-  } finally {
-
-    loading = false;
-    $("loginButton").disabled = false;
-
-  }
-}
-
-function periodText(type, key) {
-  if (type === "all") return "คะแนนสะสมทั้งหมด";
-  if (!key) return "ยังไม่มีข้อมูลช่วงเวลา";
-  const date = new Date((type === "month" ? key + "-01" : key) + "T00:00:00+07:00");
-  if (!Number.isFinite(date.getTime())) return "ยังไม่มีข้อมูลช่วงเวลา";
-  if (type === "month") return date.toLocaleDateString("th-TH", {month:"long",year:"numeric",timeZone:"Asia/Bangkok"});
-  const end = new Date(date.getTime() + 6 * 86400000);
-  const fmt = d => d.toLocaleDateString("th-TH", {day:"numeric",month:"short",year:"numeric",timeZone:"Asia/Bangkok"});
-  return fmt(date) + " – " + fmt(end);
-}
-function scoreRow(p, label) {
-  return `<div class="person"><div class="person-head"><div class="person-name">${escapeHTML(label)} ${escapeHTML(playerName(p))}</div><div class="score">${number(p.score)}</div></div><div class="details">${escapeHTML(mascotName(p.mascotId))}<br>ทำคะแนนเมื่อ ${escapeHTML(formatDate(p.date))}</div></div>`;
-}
-function renderRanking() {
-  if (!rankingData) return;
-  const d = rankingData;
-  const type = selectedPeriod;
-  const key = type === "week" ? d.weekKey : d.monthKey;
-  $("periodLabel").textContent = periodText(type,key);
-  const records = type === "week" ? d.weeklyRanking : type === "month" ? d.monthlyRanking : d.allTimeRanking;
-  const filter = $("mascotFilter").value;
-  const seen = new Set();
-  const items = (records || []).filter(p => {
-    if (filter !== "all" && p.mascotId !== filter) return false;
-    const id = filter === "all" ? p.mascotId : p.playerId;
-    if (seen.has(id)) return false;
-    seen.add(id); return true;
-  });
-  $("rankingList").innerHTML = items.map((p,i)=>scoreRow(p,(i+1)+".")).join("") || "ยังไม่มีคะแนนในช่วงเวลานี้";
-}
-function renderCompetition() {
-  const d = rankingData;
-  $("champions").innerHTML = [["ประจำสัปดาห์","week",d.weekKey,d.weeklyChampion],["ประจำเดือน","month",d.monthKey,d.monthlyChampion],["ตลอดกาล","all",null,d.allTimeChampion]].map(([label,type,key,p])=>`<div class="champion"><strong>${label}</strong><div class="details">${escapeHTML(periodText(type,key))}</div>${p ? scoreRow(p,"") : '<p class="details">ยังไม่มีคะแนน</p>'}</div>`).join("");
-  for (const [id,type,items] of [["weeklyHistory","week",d.weeklyHistory],["monthlyHistory","month",d.monthlyHistory]]) {
-    $(id).innerHTML = (items || []).map(p=>`<div class="details">${escapeHTML(periodText(type,p.periodKey))}</div>${scoreRow(p,"")}`).join("") || "ยังไม่มีประวัติแชมป์";
-  }
-  renderRanking();
-}
-for (const [id,name] of Object.entries(names).filter(([id])=>!['domiia','flaery'].includes(id)).sort((a,b)=>a[1].localeCompare(b[1],"th"))) {
-  const option = document.createElement("option"); option.value=id; option.textContent=name; $("mascotFilter").append(option);
-}
-$("mascotFilter").addEventListener("change",renderRanking);
-$("periodTabs").addEventListener("click",e=>{
-  const button=e.target.closest("button[data-period]"); if(!button) return;
-  selectedPeriod=button.dataset.period;
-  for(const b of $("periodTabs").querySelectorAll("button")) b.setAttribute("aria-pressed",String(b===button));
-  renderRanking();
-});
-
-function renderPlayers() {
-
-  const query = $("search").value
-    .trim()
-    .toLowerCase();
-
-  const filtered = playerData.filter(p =>
-    playerName(p).toLowerCase().includes(query)
-  );
-
-  $("playerList").innerHTML =
-    filtered.map(p => `
-
-      <div class="person">
-
-        <div class="person-head">
-
-          <div class="person-name">
-            ${escapeHTML(playerName(p))}
-          </div>
-
-          <div class="score">
-            ${number(p.bestScore)}
-          </div>
-
-        </div>
-
-        <div class="details">
-
-          <span class="${
-            isOnline(p.lastSeen)
-              ? "online"
-              : "offline"
-          }">
-
-            ${
-              isOnline(p.lastSeen)
-                ? "กำลังออนไลน์"
-                : "ออฟไลน์"
-            }
-
-          </span>
-
-          <br>
-
-          รูปโปรไฟล์:
-          ${escapeHTML(mascotName(p.avatarMascot))}
-
-          <br>
-
-          จำนวนรอบที่เล่น:
-          ${number(p.gamesPlayed)}
-
-          <br>
-
-          เข้าเล่นล่าสุด:
-          ${formatDate(p.lastSeen)}
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ไม่พบข้อมูลผู้เล่น";
-}
-
-function renderPopularity(items) {
-
-  const max = Math.max(
-    1,
-    ...items.map(p => Number(p.totalPlayers || 0))
-  );
-
-  $("popularity").innerHTML =
-    items.map((p, i) => `
-
-      <div>
-
-        <div class="person-head">
-
-          <strong>
-            ${i + 1}.
-            ${escapeHTML(mascotName(p.mascotId))}
-          </strong>
-
-          <span>
-            ${number(p.totalPlayers)} คน
-          </span>
-
-        </div>
-
-        <div class="bar">
-
-          <div
-            class="bar-fill"
-            style="width:${
-              Number(p.totalPlayers || 0) / max * 100
-            }%"
-          ></div>
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ยังไม่มีข้อมูล";
-}
-
-function renderRecent(items) {
-
-  $("recent").innerHTML =
-    items.map(p => `
-
-      <div class="person">
-
-        <div class="person-name">
-          ${escapeHTML(playerName(p))}
-        </div>
-
-        <div class="details">
-
-          <span class="${
-            isOnline(p.last_seen)
-              ? "online"
-              : "offline"
-          }">
-
-            ${
-              isOnline(p.last_seen)
-                ? "กำลังออนไลน์"
-                : "ออฟไลน์"
-            }
-
-          </span>
-
-          <br>
-
-          หลานที่เล่นล่าสุด:
-          ${escapeHTML(mascotName(p.mascot_id))}
-
-          <br>
-
-          จำนวนครั้งที่เข้าชม:
-          ${number(p.visit_count)}
-
-          <br>
-
-          จำนวนรอบที่เล่น:
-          ${number(p.games_played)}
-
-          <br>
-
-          เข้าครั้งแรก:
-          ${formatDate(p.first_seen)}
-
-          <br>
-
-          ล่าสุด:
-          ${formatDate(p.last_seen)}
-
-        </div>
-
-      </div>
-
-    `).join("") ||
-    "ยังไม่มีข้อมูลผู้เข้าชม";
-}
-
-function logout() {
-
-  sessionVersion++;
-
-  adminPassword = "";
-  playerData = [];
-  rankingData = null;
-  for (const id of ["champions","rankingList","weeklyHistory","monthlyHistory","periodLabel"]) $(id).textContent = "";
-  for (const id of ["visitors","visits","players","online","games"]) $(id).textContent = "0";
-
-  clearInterval(refreshTimer);
-  refreshTimer = null;
-
-  $("dashboard").hidden = true;
-  $("loginPage").hidden = false;
-
-  $("playerList").innerHTML = "";
-  $("recent").innerHTML = "";
-  $("popularity").innerHTML = "";
-
-  $("password").value = "";
-  $("loginError").textContent = "";
-
-}
-
-$("loginForm").addEventListener(
-  "submit",
-  event => {
-
-    event.preventDefault();
-
-    if (loading) return;
-
-    adminPassword = $("password").value;
-
-    $("loginButton").disabled = true;
-    $("loginError").textContent = "";
-
-    loadDashboard();
-
-  }
-);
-
-$("logoutButton").addEventListener(
-  "click",
-  logout
-);
-
-$("search").addEventListener(
-  "input",
-  renderPlayers
-);
-
-
-</script>
-
-</body>
-</html>
-
+$('search').addEventListener('input',renderPlayers);
+$('loginForm').addEventListener('submit',e=>{e.preventDefault();if(busy)return;password=$('password').value;$('loginButton').disabled=true;$('loginError').textContent='';version++;load()});
+$('logoutButton').addEventListener('click',logout);
+function logout(){version++;password='';if(timer)clearInterval(timer);timer=null;$('dashboard').hidden=true;$('loginPage').hidden=false;$('password').value='';$('loginError').textContent='';}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&password)load()});
+</script></body></html>
