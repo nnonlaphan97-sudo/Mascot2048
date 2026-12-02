@@ -9109,41 +9109,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 @media(max-width:370px){.tb-solo-exit{padding:7px 9px;font-size:10px}.tb-game-banner.tb-team-cover-only{height:108px}}
 
 
-/* V9 hard stop: Room Battle board never blinks or animates. */
-#teamPage #tbGameScreen,
-#teamPage #tbGameScreen.active,
-#teamPage #tbGameScreen .tb-board,
-#teamPage #tbGameScreen .tb-board *,
-#teamPage #tbGameScreen .tb-board *::before,
-#teamPage #tbGameScreen .tb-board *::after{
-  animation:none!important;
-  transition:none!important;
-  transform:none!important;
-  opacity:1!important;
-  filter:none!important;
-  will-change:auto!important;
-  backface-visibility:visible!important;
-  -webkit-backface-visibility:visible!important;
-}
-#teamPage #tbGameScreen .tb-board{
-  contain:none!important;
-  will-change:auto!important;
-}
-#teamPage #tbGameScreen .tb-piece,
-#teamPage #tbGameScreen .tb-piece img{
-  position:absolute!important;
-  inset:0!important;
-  transform:none!important;
-  opacity:1!important;
-  animation:none!important;
-  transition:none!important;
-  will-change:auto!important;
-}
-#teamPage #tbGameScreen .tb-piece img{
-  width:100%!important;
-  height:100%!important;
-  object-fit:cover!important;
-}
 /* Solo undo counter */
 .game-actions .cute-undo .mascot-decoration{height:58px!important;flex-basis:58px!important}
 .game-actions .cute-undo .mascot-decoration svg{height:58px!important}
@@ -9158,21 +9123,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 }
 
 
-/* Final board animation kill-switch: also neutralize legacy tile classes. */
-#teamPage #tbBoard,
-#teamPage #tbBoard *,
-#teamPage #tbBoard *::before,
-#teamPage #tbBoard *::after,
-#teamPage #tbBoard .tb-piece-slide,
-#teamPage #tbBoard .tb-piece-spawn,
-#teamPage #tbBoard .tb-piece-merge{
-  animation:none!important;
-  transition-property:none!important;
-  transform:none!important;
-  opacity:1!important;
-  filter:none!important;
-  will-change:auto!important;
-}
 </style>
 
 <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
