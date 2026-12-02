@@ -1,87 +1,35 @@
+
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
-    headers: {
-      "Cache-Control": "no-store"
-    }
+    headers: { "Cache-Control": "no-store" }
   });
 
-// ========================================
-// THAILAND TIME
-// ========================================
-
-function getPeriods(now) {
-
-  const thai = new Date(now + 7 * 3600000);
-  const monday = new Date(thai);
-
-  monday.setUTCDate(
-    thai.getUTCDate() -
-    ((thai.getUTCDay() + 6) % 7)
-  );
-
-  return {
-    week: monday.toISOString().slice(0, 10),
-    month: thai.toISOString().slice(0, 7)
-  };
-
-}
-
-// ========================================
-// ADMIN API
-// ========================================
-
 export async function onRequest({ request, env }) {
-
   if (request.method !== "POST") {
-
-    return reply({
-      error: "method"
-    }, 405);
-
+    return reply({ error: "method" }, 405);
   }
 
-  let stage = "request";
-
   try {
+    const body = await request.json();
 
-    const b = await request.json();
-
-    // ========================================
-    // ADMIN PASSWORD
-    // ========================================
-
+    // ตรวจสอบรหัสผ่านผู้ดูแล
     if (
       !env.ADMIN_PASSWORD ||
-      typeof b?.password !== "string" ||
-      b.password !== env.ADMIN_PASSWORD
+      typeof body?.password !== "string" ||
+      body.password !== env.ADMIN_PASSWORD
     ) {
-
-      return reply({
-        error: "auth"
-      }, 401);
-
+      return reply({ error: "auth" }, 401);
     }
-
-    stage = "database";
 
     const db = env.DB;
 
     if (!db) {
-
-      throw new Error(
-        "Missing DB binding"
-      );
-
+      return reply({ error: "database_unavailable" }, 503);
     }
 
     const now = Date.now();
-
-    const {
-      week: weekKey,
-      month: monthKey
-    } = getPeriods(now);
-
+    const onlineSince = now - 6 * 60 * 1000;
     const warnings = [];
 
     // ========================================
@@ -89,190 +37,167 @@ export async function onRequest({ request, env }) {
     // ========================================
 
     async function first(label, sql, ...args) {
+      try {
+        let q = db.prepare(sql);
 
-      stage = label;
+        if (args.length) {
+          q = q.bind(...args);
+        }
 
-      let stmt = db.prepare(sql);
+        return await q.first();
 
-      if (args.length) {
-
-        stmt = stmt.bind(...args);
-
+      } catch (e) {
+        console.error("ADMIN QUERY:", label, e);
+        warnings.push(label);
+        return null;
       }
-
-      return await stmt.first();
-
     }
 
     async function all(label, sql, ...args) {
+      try {
+        let q = db.prepare(sql);
 
-      stage = label;
+        if (args.length) {
+          q = q.bind(...args);
+        }
 
-      let stmt = db.prepare(sql);
+        const result = await q.all();
 
-      if (args.length) {
+        return result.results || [];
 
-        stmt = stmt.bind(...args);
-
+      } catch (e) {
+        console.error("ADMIN QUERY:", label, e);
+        warnings.push(label);
+        return [];
       }
-
-      const result = await stmt.all();
-
-      return result.results || [];
-
     }
 
     // ========================================
-    // TOTAL STATISTICS
+    // LOAD DASHBOARD DATA
     // ========================================
 
-    const activityStats = await first(
-      "activityStats",
-      `
-      SELECT
+    const [
+      activity,
+      playerCount,
+      soloPlayerCount,
+      teamPlayerCount,
+      soloGames,
+      playerList,
+      recent,
+      mascotRanking,
+      soloRanking,
+      teamRanking,
+      teamPlayerRanking
+    ] = await Promise.all([
 
-        COUNT(*) AS visitors,
-
-        COALESCE(
-          SUM(visit_count), 0
-        ) AS visits,
-
-        COALESCE(
-          SUM(games_played), 0
-        ) AS games,
-
-        COALESCE(
-          SUM(
-            CASE
-              WHEN last_seen >= ?
-              THEN 1
-              ELSE 0
-            END
-          ), 0
-        ) AS online
-
-      FROM player_activity
-      `,
-      now - 360000
-    );
-
-    // ========================================
-    // REGISTERED PLAYERS
-    // ========================================
-
-    const players = await first(
-      "players",
-      `
-      SELECT COUNT(*) AS total
-      FROM players
-      `
-    );
-
-    // ========================================
-    // PLAYER LIST
-    // ========================================
-
-    const playerList = await all(
-      "playerList",
-      `
-      WITH score_stats AS (
-
+      // จำนวนผู้เข้าชมและออนไลน์
+      first("activity", `
         SELECT
-          playerId,
-          MAX(score) AS bestScore
+          COUNT(*) AS visitors,
 
-        FROM scores
-
-        GROUP BY playerId
-
-      ),
-
-      activity_stats AS (
-
-        SELECT
-
-          player_id,
-
-          MAX(last_seen) AS lastSeen,
+          COALESCE(
+            SUM(visit_count), 0
+          ) AS visits,
 
           COALESCE(
             SUM(games_played), 0
-          ) AS gamesPlayed
+          ) AS games,
+
+          COALESCE(
+            SUM(
+              CASE
+                WHEN last_seen >= ?
+                THEN 1
+                ELSE 0
+              END
+            ), 0
+          ) AS online
 
         FROM player_activity
+      `, onlineSince),
 
+      // จำนวนโปรไฟล์ทั้งหมด
+      first("playerCount", `
+        SELECT COUNT(*) AS total
+        FROM players
+      `),
+
+      // จำนวนผู้เล่นเดี่ยว
+      first("soloPlayerCount", `
+        SELECT COUNT(DISTINCT playerId) AS total
+        FROM scores
+      `),
+
+      // จำนวนผู้เล่นทีม
+      first("teamPlayerCount", `
+        SELECT COUNT(DISTINCT player_id) AS total
+        FROM room_player_scores
+      `),
+
+      // จำนวนรอบเล่นเดี่ยว
+      first("soloGames", `
+        SELECT
+          COALESCE(SUM(games_played), 0) AS total
+        FROM player_activity
         WHERE player_id IS NOT NULL
+      `),
 
-        GROUP BY player_id
-
-      )
-
-      SELECT
-
-        p.id,
-        p.playerName,
-        p.playerTitle,
-        p.avatarMascot,
-
-        COALESCE(
-          s.bestScore, 0
-        ) AS bestScore,
-
-        a.lastSeen,
-
-        COALESCE(
-          a.gamesPlayed, 0
-        ) AS gamesPlayed
-
-      FROM players p
-
-      LEFT JOIN score_stats s
-        ON s.playerId = p.id
-
-      LEFT JOIN activity_stats a
-        ON a.player_id = p.id
-
-      ORDER BY
-
-        lastSeen DESC,
-        bestScore DESC
-
-      `
-    );
-
-    // ========================================
-    // RECENT ACTIVITY
-    // ========================================
-
-    let recent = [];
-
-    try {
-
-      recent = await all(
-        "recent",
-        `
-        WITH latest_activity AS (
-
+      // รายชื่อผู้เล่น
+      all("playerList", `
+        WITH score_stats AS (
           SELECT
+            playerId,
+            MAX(score) AS bestScore
+          FROM scores
+          GROUP BY playerId
+        ),
 
-            visitor_id,
+        activity_stats AS (
+          SELECT
             player_id,
-            mascot_id,
-            first_seen,
-            last_seen,
-            visit_count,
-            games_played
+            MAX(last_seen) AS lastSeen,
+
+            COALESCE(
+              SUM(games_played), 0
+            ) AS gamesPlayed
 
           FROM player_activity
-
-          ORDER BY last_seen DESC
-
-          LIMIT 20
-
+          WHERE player_id IS NOT NULL
+          GROUP BY player_id
         )
 
         SELECT
+          p.id,
+          p.playerName,
+          p.playerTitle,
+          p.avatarMascot,
 
+          COALESCE(
+            s.bestScore, 0
+          ) AS bestScore,
+
+          a.lastSeen,
+
+          COALESCE(
+            a.gamesPlayed, 0
+          ) AS gamesPlayed
+
+        FROM players p
+
+        LEFT JOIN score_stats s
+          ON s.playerId = p.id
+
+        LEFT JOIN activity_stats a
+          ON a.player_id = p.id
+
+        ORDER BY
+          lastSeen DESC,
+          bestScore DESC
+      `),
+
+      // กิจกรรมล่าสุด
+      all("recent", `
+        SELECT
           a.visitor_id,
           a.player_id,
           a.mascot_id,
@@ -285,373 +210,165 @@ export async function onRequest({ request, env }) {
           p.playerTitle,
           p.avatarMascot
 
-        FROM latest_activity a
+        FROM player_activity a
 
         LEFT JOIN players p
           ON p.id = a.player_id
 
         ORDER BY a.last_seen DESC
-        `
-      );
 
-    } catch (error) {
+        LIMIT 25
+      `),
 
-      console.error(
-        "Recent activity error:",
-        error
-      );
+      // อันดับหลานยอดนิยม
+      all("mascotRanking", `
+        SELECT
+          mascotId,
 
-      // หาก JOIN ไม่สำเร็จ
-      // ให้ลองอ่านข้อมูลกิจกรรมโดยตรง
+          COUNT(DISTINCT playerId)
+            AS totalPlayers,
 
-      try {
+          MAX(score)
+            AS bestScore
 
-        recent = await all(
-          "recentFallback",
-          `
-          SELECT
+        FROM scores
 
-            visitor_id,
-            player_id,
-            mascot_id,
-            first_seen,
-            last_seen,
-            visit_count,
-            games_played
+        GROUP BY mascotId
 
-          FROM player_activity
+        ORDER BY
+          totalPlayers DESC,
+          bestScore DESC
+      `),
 
-          ORDER BY last_seen DESC
-
-          LIMIT 20
-          `
-        );
-
-        const playerMap = new Map(
-          playerList.map(
-            p => [p.id, p]
-          )
-        );
-
-        recent = recent.map(a => {
-
-          const p = playerMap.get(
-            a.player_id
-          );
-
-          return {
-
-            ...a,
-
-            playerName:
-              p?.playerName || "",
-
-            playerTitle:
-              p?.playerTitle || "",
-
-            avatarMascot:
-              p?.avatarMascot || ""
-
-          };
-
-        });
-
-      } catch (fallbackError) {
-
-        console.error(
-          "Recent fallback error:",
-          fallbackError
-        );
-
-        warnings.push({
-          section: "recent",
-          error: "recent_unavailable"
-        });
-
-        recent = [];
-
-      }
-
-    }
-
-    // ========================================
-    // MASCOT POPULARITY
-    // ========================================
-
-    const popularity = await all(
-      "popularity",
-      `
-      SELECT
-
-        mascotId,
-
-        COUNT(DISTINCT playerId)
-          AS totalPlayers,
-
-        MAX(score)
-          AS bestScore
-
-      FROM scores
-
-      GROUP BY mascotId
-
-      ORDER BY
-
-        totalPlayers DESC,
-        bestScore DESC
-      `
-    );
-
-    // ========================================
-    // RANKING FIELDS
-    // ========================================
-
-    const fields = `
-
-      s.playerId,
-      s.mascotId,
-      s.score,
-      s.date,
-
-      p.playerName,
-      p.playerTitle,
-      p.avatarMascot
-
-    `;
-
-    const order = `
-
-      s.score DESC,
-      s.date ASC,
-      s.playerId ASC,
-      s.mascotId ASC
-
-    `;
-
-    // ========================================
-    // ALL TIME RANKING
-    // ========================================
-
-    const allTimeRanking = await all(
-      "allTimeRanking",
-      `
-      SELECT ${fields}
-
-      FROM scores s
-
-      JOIN players p
-        ON p.id = s.playerId
-
-      ORDER BY ${order}
-      `
-    );
-
-    // ========================================
-    // WEEKLY / MONTHLY RANKING
-    // ========================================
-
-    async function getRanking(type, key) {
-
-      return await all(
-
-        type + "Ranking",
-
-        `
-        SELECT ${fields}
-
-        FROM period_scores s
-
-        JOIN players p
-          ON p.id = s.playerId
-
-        WHERE
-
-          s.period_type = ?
-          AND s.period_key = ?
-
-        ORDER BY ${order}
-        `,
-
-        type,
-        key
-
-      );
-
-    }
-
-    const weeklyRanking =
-      await getRanking(
-        "week",
-        weekKey
-      );
-
-    const monthlyRanking =
-      await getRanking(
-        "month",
-        monthKey
-      );
-
-    // ========================================
-    // CHAMPION HISTORY
-    // ========================================
-
-    async function getHistory(type, key) {
-
-      return await all(
-
-        type + "History",
-
-        `
+      // อันดับผู้เล่นเดี่ยว
+      // ใช้คะแนนสูงสุดของแต่ละคน
+      all("soloRanking", `
         WITH ranked AS (
 
           SELECT
+            s.playerId,
+            s.mascotId,
+            s.score,
+            s.date,
 
-            s.period_key AS periodKey,
-
-            ${fields},
+            p.playerName,
+            p.playerTitle,
+            p.avatarMascot,
 
             ROW_NUMBER() OVER (
+              PARTITION BY s.playerId
+              ORDER BY
+                s.score DESC,
+                s.date ASC
+            ) AS rn
 
-              PARTITION BY s.period_key
-
-              ORDER BY ${order}
-
-            ) AS rank
-
-          FROM period_scores s
+          FROM scores s
 
           JOIN players p
             ON p.id = s.playerId
-
-          WHERE
-
-            s.period_type = ?
-            AND s.period_key < ?
-
         )
 
-        SELECT *
+        SELECT
+          playerId,
+          mascotId,
+          score,
+          date,
+          playerName,
+          playerTitle,
+          avatarMascot
 
         FROM ranked
 
-        WHERE rank = 1
+        WHERE rn = 1
 
-        ORDER BY periodKey DESC
+        ORDER BY
+          score DESC,
+          date ASC
 
-        LIMIT 52
-        `,
+        LIMIT 100
+      `),
 
-        type,
-        key
+      // คะแนนรวมแต่ละทีม
+      all("teamRanking", `
+        SELECT
+          room_id,
+          SUM(score) AS totalScore,
+          COUNT(*) AS memberCount
 
-      );
+        FROM room_mascot_scores
 
-    }
+        GROUP BY room_id
 
-    const weeklyHistory =
-      await getHistory(
-        "week",
-        weekKey
-      );
+        ORDER BY totalScore DESC
+      `),
 
-    const monthlyHistory =
-      await getHistory(
-        "month",
-        monthKey
-      );
+      // อันดับสมาชิกภายในทีม
+      all("teamPlayerRanking", `
+        SELECT
+          room_id,
+          player_id,
+          player_name,
+          best_score,
+          mascot_id,
+          avatar_mascot,
+          updated_at
+
+        FROM room_player_scores
+
+        ORDER BY
+          best_score DESC,
+          updated_at ASC
+
+        LIMIT 100
+      `)
+
+    ]);
 
     // ========================================
     // RESPONSE
     // ========================================
 
-    return reply({
+    const teamGames = teamPlayerCount?.total || 0;
 
+    return reply({
       ok: true,
 
       stats: {
+        visitors: activity?.visitors || 0,
+        visits: activity?.visits || 0,
+        players: playerCount?.total || 0,
+        online: activity?.online || 0,
 
-        visitors:
-          activityStats?.visitors || 0,
+        soloPlayers:
+          soloPlayerCount?.total || 0,
 
-        visits:
-          activityStats?.visits || 0,
+        teamPlayers:
+          teamPlayerCount?.total || 0,
 
-        players:
-          players?.total || 0,
+        soloGames:
+          soloGames?.total || 0,
 
-        online:
-          activityStats?.online || 0,
-
-        games:
-          activityStats?.games || 0
-
+        teamGames
       },
 
       playerList,
-
       recent,
-
-      popularity,
-
-      weekKey,
-
-      monthKey,
-
-      allTimeRanking,
-
-      weeklyRanking,
-
-      monthlyRanking,
-
-      allTimeChampion:
-        allTimeRanking[0] || null,
-
-      weeklyChampion:
-        weeklyRanking[0] || null,
-
-      monthlyChampion:
-        monthlyRanking[0] || null,
-
-      weeklyHistory,
-
-      monthlyHistory,
+      mascotRanking,
+      soloRanking,
+      teamRanking,
+      teamPlayerRanking,
 
       warnings,
 
       updatedAt: now
-
     });
 
-  } catch (e) {
+  } catch (error) {
+    console.error("Admin API error:", error);
 
-    console.error(
-
-      "Admin API error:",
-
-      stage,
-
-      e
-
-    );
-
-    return reply(
-
-      {
-
-        error: stage === "request"
-
-          ? "invalid_request"
-
-          : "server:" + stage
-
-      },
-
-      stage === "request"
-        ? 400
-        : 503
-
-    );
-
+    return reply({
+      error: "server_error",
+      message: String(error?.message || error)
+    }, 503);
   }
-
 }
