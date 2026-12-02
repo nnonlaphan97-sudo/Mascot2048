@@ -341,7 +341,9 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // AUTH - MULTI DEVICE SESSION
+    
+    // ========================================
+    // AUTH + FIRST TIME GUEST PROFILE
     // ========================================
 
     const hash = await sha256(b.secret);
@@ -351,6 +353,106 @@ export async function onRequest({ request, env }) {
       FROM players
       WHERE id = ?
     `).bind(b.id).first();
+
+    // ========================================
+    // PROFILE
+    // ผู้เล่นใหม่สร้างโปรไฟล์ได้โดยไม่ต้องมี
+    // players record มาก่อน
+    // ========================================
+
+    if (b.action === "profile") {
+      const name = String(b.name || "").trim();
+      const title = String(b.title || "").trim();
+
+      const key = (title + name)
+        .normalize("NFKC")
+        .toLowerCase()
+        .replace(/[\s\p{Cf}]/gu, "");
+
+      if (
+        !name ||
+        !title ||
+        !key ||
+        name.length > 60 ||
+        title.length > 30 ||
+        !ids.includes(b.avatar)
+      ) {
+        return reply({ error: "invalid" }, 400);
+      }
+
+      // Existing player must authenticate.
+      if (p && p.secret_hash !== hash) {
+        const session = await db.prepare(`
+          SELECT token_hash
+          FROM player_sessions
+          WHERE player_id = ?
+            AND token_hash = ?
+            AND expires_at > ?
+        `).bind(b.id, hash, now).first();
+
+        if (!session) {
+          return reply({ error: "auth" }, 403);
+        }
+      }
+
+      try {
+        if (p) {
+          await db.prepare(`
+            UPDATE players
+            SET name_key = ?,
+                playerName = ?,
+                playerTitle = ?,
+                avatarMascot = ?
+            WHERE id = ?
+          `).bind(
+            key, name, title, b.avatar, b.id
+          ).run();
+
+        } else {
+          await db.prepare(`
+            INSERT INTO players (
+              id,
+              secret_hash,
+              name_key,
+              playerName,
+              playerTitle,
+              avatarMascot
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+          `).bind(
+            b.id,
+            hash,
+            key,
+            name,
+            title,
+            b.avatar
+          ).run();
+        }
+
+      } catch (e) {
+        console.error("PROFILE SAVE ERROR:", e);
+
+        if (String(e).includes("UNIQUE")) {
+          return reply({ error: "duplicate" }, 409);
+        }
+
+        throw e;
+      }
+
+      return reply({
+        ok: true,
+        player: {
+          id: b.id,
+          playerName: name,
+          playerTitle: title,
+          avatarMascot: b.avatar
+        }
+      });
+    }
+
+    // ========================================
+    // EXISTING PLAYER AUTH
+    // ========================================
 
     if (!p) {
       return reply({ error: "auth" }, 403);
@@ -374,52 +476,6 @@ export async function onRequest({ request, env }) {
       return reply({ error: "auth" }, 403);
     }
 
-    // ========================================
-    // PROFILE
-    // ========================================
-
-    if (b.action === "profile") {
-      const name = String(b.name || "").trim();
-      const title = String(b.title || "").trim();
-
-      const key = (title + name)
-        .normalize("NFKC")
-        .toLowerCase()
-        .replace(/[\s\p{Cf}]/gu, "");
-
-      if (
-        !name ||
-        !title ||
-        !key ||
-        name.length > 60 ||
-        title.length > 30 ||
-        !ids.includes(b.avatar)
-      ) {
-        return reply({ error: "invalid" }, 400);
-      }
-
-      try {
-        await db.prepare(`
-          UPDATE players
-          SET name_key = ?,
-              playerName = ?,
-              playerTitle = ?,
-              avatarMascot = ?
-          WHERE id = ?
-        `).bind(key, name, title, b.avatar, b.id).run();
-
-      } catch (e) {
-        if (String(e).includes("UNIQUE")) {
-          return reply({ error: "duplicate" }, 409);
-        }
-
-        throw e;
-      }
-
-      return reply({ ok: true });
-    }
-
-    // ========================================
     // ROOM BATTLE CLOUD SYNC
     // ========================================
 
