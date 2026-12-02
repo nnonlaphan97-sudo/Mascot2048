@@ -8829,7 +8829,7 @@ function refreshVisibleCloudData(){
 }
 setInterval(()=>{
   if(!document.hidden)void syncAllCloudData(false);
-},180000);
+},600000);
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)refreshVisibleCloudData();
 });
@@ -9373,7 +9373,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<120000)return true;
+    if(!force && Date.now()-tbCloudLastSync<300000)return true;
     tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
@@ -9834,22 +9834,27 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     return team.members.every(id=>tbIsValidJokerCompletion(teamId,id,d.completed?.[id]));
   }
   function tbMissionSatisfied(m){switch(m.type){case'tile':return tbHighest>=m.target;case'score':return tbScore>=m.target;case'merges':return tbMergeCount>=m.target;case'tileNoUndo':return tbHighest>=m.target&&tbUndoUsed===0;case'tileMoves':return tbHighest>=m.target&&tbMoveCount<=m.moves;case'double256':return tbHadDouble256;case'double512':return tbHadDouble512;case'tileNoUndoMerges':return tbHighest>=m.target&&tbUndoUsed===0&&tbMergeCount>=m.merges;case'tileScore':return tbHighest>=m.target&&tbScore>=m.score;default:return false;}}
-  function tbJokerNoticeKey(teamId, date, mascotId){
-    return `tb_joker_notice_${teamId}_${date}_${mascotId}`;
+  function tbJokerNoticeKey(teamId, date, missionId){
+    const safeId=String(missionId||'mission').normalize('NFKC')
+      .toLowerCase().replace(/[^a-z0-9ก-๙_-]+/g,'_').slice(0,90);
+    return `tb_mission_notice_${teamId}_${date}_${safeId}`;
   }
-  function tbShowJokerCompletionOnce(teamId, mascotId, message){
-    const key=tbJokerNoticeKey(teamId,tbTodayKey(),mascotId);
+  function tbShowMissionCompletionOnce(teamId, missionId, message){
+    const key=tbJokerNoticeKey(teamId,tbTodayKey(),missionId);
     try{
       if(localStorage.getItem(key)==='1')return false;
-      localStorage.setItem(key,'1');
     }catch(_){}
     tbShowToast(message);
+    try{localStorage.setItem(key,'1');}catch(_){}
     return true;
   }
   function tbRecordJokerMission(){
     if(tbIsJoker||!tbTeam||!tbSelected)return false;
     const d=tbEnsureJokerDaily(tbTeam.id);
-    if(d.completed[tbSelected])return false;
+    if(d.completed[tbSelected]){
+      if(tbIsValidJokerCompletion(tbTeam.id,tbSelected,d.completed[tbSelected]))return false;
+      delete d.completed[tbSelected];
+    }
     const memberOrder=tbOrdered(tbTeam);
     const slot=memberOrder.indexOf(tbSelected);
     if(slot<0)return false;
@@ -9867,12 +9872,13 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     void tbSyncCloudRoomState(true).then(()=>{
       if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
     });
+    const missionNoticeId=`${tbSelected}_${mission.title}`;
     if(tbJokerUnlocked(tbTeam.id)){
-      tbShowJokerCompletionOnce(tbTeam.id,tbSelected,
-        'ภารกิจครบทั้ง 4 หลานแล้ว · ปลดล็อกลูกคุณหนูให้ทั้งห้อง!');
+      tbShowMissionCompletionOnce(tbTeam.id,missionNoticeId,
+        `ภารกิจ ${mission.title} สำเร็จแล้ว · ครบทั้ง 4 หลาน ปลดล็อกลูกคุณหนู!`);
     }else{
-      tbShowJokerCompletionOnce(tbTeam.id,tbSelected,
-        `ภารกิจ ${tbName(tbSelected)} สำเร็จแล้ว · บันทึกไว้ในเครื่องและกำลังซิงก์ให้ทั้งห้อง`);
+      tbShowMissionCompletionOnce(tbTeam.id,missionNoticeId,
+        `ภารกิจ ${mission.title} ของ ${tbName(tbSelected)} สำเร็จแล้ว`);
     }
     return true;
   }
@@ -9992,8 +9998,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const alive=new Set([...tbTileIds.filter(Boolean).map(String),...tbMergeGhosts.keys()]);
     Array.from(layer.children).forEach(el=>{if(!alive.has(el.dataset.tileId))el.remove();});
 
-    if(!animate)boardEl.classList.add('tb-no-motion');
-    else boardEl.classList.remove('tb-no-motion');
+    // Keep board animation state stable; do not toggle no-motion on every draw.
 
     tbBoard.forEach((value,index)=>{
       if(!value)return;
@@ -10051,7 +10056,6 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     });
 
     tbAnimating=!!animate;
-    if(!animate)requestAnimationFrame(()=>boardEl.classList.remove('tb-no-motion'));
     tbUpdateUndoButton();
   }
   function tbAddTile(){const empty=tbBoard.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return -1;const index=empty[Math.floor(Math.random()*empty.length)];tbBoard[index]=Math.random()<.9?2:4;tbTileIds[index]=`tb-${tbNextTileId++}`;return index;}
