@@ -2316,14 +2316,12 @@ html, body { width:100%; max-width:100%; overflow-x:clip; }
 #teamPage .tb-piece img{
   animation:none!important;
   opacity:1!important;
-  transition:none!important;
-  transform:none!important;
   filter:none!important;
 }
-#teamPage .tb-piece{will-change:auto!important;backface-visibility:visible!important}
+#teamPage .tb-piece{will-change:transform!important;backface-visibility:hidden!important}
 #teamPage .tb-board,
 #teamPage .tb-tile{will-change:auto!important}
-#teamPage .tb-tile.filled{animation:none!important;transition:none!important}
+#teamPage .tb-tile.filled{animation:none!important}
 @media(max-width:370px){
   #teamPage .tb-actions{gap:7px!important}
   #teamPage .tb-actions .cute-btn{height:90px!important;min-height:90px!important;grid-template-rows:51px 21px 11px!important}
@@ -5019,7 +5017,7 @@ let periodPending = false;
 
 // Ranking data is refreshed frequently and never relies on an old page cache.
 const rankingCache = new Map();
-const RANK_REFRESH_MS = 30000;
+const RANK_REFRESH_MS = 300000;
 async function getRankingData(period = 'all', force = false) {
   if (force) rankingCache.delete(period);
 
@@ -8840,17 +8838,18 @@ renderHome();
 // Unified online sync: solo leaderboard + room leaderboard + MVP + daily Joker missions.
 // Delayed one task so the TeamBattle module below is available before first sync.
 setTimeout(()=>void syncAllCloudData(true),0);
+let lastScheduledCloudRefresh = 0;
 function refreshVisibleCloudData(){
-  if(document.hidden)return;
-  rankingCache.clear();
-  void syncAllCloudData(true);
+  if(document.hidden || Date.now()-lastScheduledCloudRefresh < 300000)return;
+  lastScheduledCloudRefresh=Date.now();
+  void syncAllCloudData(false);
 }
 setInterval(()=>{
-  if(!document.hidden)void syncAllCloudData(false);
-},30000);
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden)refreshVisibleCloudData();
-});
+  if(document.hidden)return;
+  lastScheduledCloudRefresh=Date.now();
+  void syncAllCloudData(false);
+},300000);
+document.addEventListener('visibilitychange',refreshVisibleCloudData);
 window.addEventListener('focus',refreshVisibleCloudData);
 window.addEventListener('pageshow',refreshVisibleCloudData);
 reportActivity('visit');
@@ -9176,21 +9175,15 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 }
 
 
-/* Final board animation kill-switch: also neutralize legacy tile classes. */
-#teamPage #tbBoard,
-#teamPage #tbBoard *,
-#teamPage #tbBoard *::before,
-#teamPage #tbBoard *::after,
-#teamPage #tbBoard .tb-piece-slide,
-#teamPage #tbBoard .tb-piece-spawn,
-#teamPage #tbBoard .tb-piece-merge{
+/* Keep tile transforms active so the board moves like solo 2048. */
+#teamPage #tbBoard .tb-piece,
+#teamPage #tbBoard .tb-piece img,
+#teamPage #tbBoard .tb-piece span{
   animation:none!important;
-  transition-property:none!important;
-  transform:none!important;
   opacity:1!important;
   filter:none!important;
-  will-change:auto!important;
 }
+#teamPage #tbBoard .tb-piece{will-change:transform!important;backface-visibility:hidden!important;}
 </style>
 
 <div id="tbToast" class="tb-toast" role="status" aria-live="polite"></div>
@@ -9245,7 +9238,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   let tbFireworksFrame = 0;
   try { tbState = JSON.parse(localStorage.getItem(TB_STORAGE_KEY)||'{}')||{}; } catch(e) { tbState = {}; }
   tbState.teamScores ||= {}; tbState.teamMascotScores ||= {}; tbState.mvp ||= {}; tbState.missions ||= {}; tbState.personalBest ||= {}; tbState.dailyMissions ||= {}; tbState.jokerDaily ||= {}; tbState.jokerPlayDaily ||= {}; tbState.sessions ||= {};
-  const TB_COMPETITION_END_AT = Date.parse('2026-12-10T23:59:59+07:00');
+  const TB_JOKER_RESET_VERSION = '2026-12-02-day1-reset-v2';
+  const TB_JOKER_RESET_AT = Date.parse('2026-12-02T20:45:00+07:00');
+  try {
+    if (localStorage.getItem('mascot2048_joker_reset_version') !== TB_JOKER_RESET_VERSION) {
+      tbState.jokerDaily = {};
+      tbState.jokerPlayDaily = {};
+      localStorage.setItem('mascot2048_joker_reset_version', TB_JOKER_RESET_VERSION);
+      localStorage.setItem(TB_STORAGE_KEY, JSON.stringify(tbState));
+    }
+  } catch(e) { tbState.jokerDaily = {}; tbState.jokerPlayDaily = {}; }
+  const TB_COMPETITION_END_AT = Date.parse('2026-12-11T23:59:59+07:00');
   let tbEndAt = TB_COMPETITION_END_AT;
   try { localStorage.setItem(TB_END_KEY, String(TB_COMPETITION_END_AT)); } catch(e) {}
   function tbSave(){try{localStorage.setItem(TB_STORAGE_KEY,JSON.stringify(tbState));}catch(e){console.warn('Room Battle save unavailable',e);}}
@@ -9304,7 +9307,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const remoteDaily=remote?.jokerMissions?.[roomId];
       for(const [mascotId,record] of Object.entries(daily.completed||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
-        if(remoteDaily?.date===today && remoteDaily?.completed?.[mascotId])continue;
+        if(remoteDaily?.date===today && Number(remoteDaily?.completed?.[mascotId]?.completedAt||0)>=TB_JOKER_RESET_AT)continue;
         missionCompletions.push({
           roomId,mascotId,
           missionName:String(record?.name||'ภารกิจประจำวัน').slice(0,100),
@@ -9391,8 +9394,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const roomId=team.id;
       const local=localDaily[roomId]?.date===today
         ? (localDaily[roomId].completed||{}) : {};
-      const cloud=cloudDaily[roomId]?.date===today
+      const rawCloud=cloudDaily[roomId]?.date===today
         ? (cloudDaily[roomId].completed||{}) : {};
+      const cloud=Object.fromEntries(Object.entries(rawCloud).filter(([,record])=>Number(record?.completedAt||0)>=TB_JOKER_RESET_AT));
       const completed={};
       for(const mascotId of [...team.members]){
         const localRecord=local[mascotId]||null;
@@ -9862,8 +9866,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     ]
   ];
   function tbMissionDayIndex(){
-    const campaignStart=Date.parse('2026-12-01T00:00:00+07:00');
-    const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
+    const campaignStart=Date.parse('2026-12-02T00:00:00Z');
+    const todayStart=Date.parse(tbTodayKey()+'T00:00:00Z');
+    const elapsed=Math.floor((todayStart-campaignStart)/86400000);
     return Math.max(0,Math.min(9,elapsed));
   }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
@@ -9893,7 +9898,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
     return true;
   }
-  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/10 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
+  function tbRenderDailyMissions(){const d=tbEnsureJokerDaily(tbTeam.id);const missions=tbCurrentJokerMissions();const members=tbOrdered(tbTeam);const done=members.filter(id=>!!d.completed[id]).length;const dayNames=['พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์'];$tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/10 · รีเซ็ต 00:00 น.`;$tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+members.map((id,i)=>{const m=missions[i],complete=!!d.completed[id];return `<div class="tb-daily-mission-row ${complete?'done':''}"><img class="tb-daily-mission-avatar" src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.visibility='hidden'"><div class="tb-daily-copy"><b>${tbEsc(tbName(id))} · ${tbEsc(m.title)}</b><small>${tbEsc(m.detail)}</small></div><span class="tb-daily-mission-status">${complete?'สำเร็จ ✓':'รอทำ'}</span></div>`;}).join('');const unlocked=done===4;$tb('tbJokerStatus').textContent=unlocked?'ปลดล็อกแล้ว · เล่นได้ถึง 23:59 น.':`ทำสำเร็จ ${done}/4 คน · ต้องครบทั้งห้อง`;const button=$tb('tbJokerButton');button.disabled=!unlocked;button.textContent=unlocked?'เล่นลูกคุณหนู':'ล็อกอยู่ · ทำภารกิจให้ครบ';tbUpdateJokerPlayStatus();}
 
   function tbRenderDetail(){if(!tbTeam)return;$tb('tbTeamTitle').textContent=tbTeam.name;tbRenderMvp();$tb('tbTeamTotal').textContent=tbFmt(tbTeamScore(tbTeam.id));
     const members=tbOrdered(tbTeam);$tb('tbMemberGrid').innerHTML=members.map(id=>`<button type="button" class="tb-member" onclick="TeamBattle.pick('${id}')"><img src="${tbPortrait(id)}" alt="${tbEsc(tbName(id))}" onerror="this.style.opacity='.22'"><b>${tbEsc(tbName(id))}</b></button>`).join('');
@@ -10072,29 +10077,34 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(tbAnimating||tbGameEnded||tbSubmitted)return;
     const session=tbGameSession;
     const before=tbBoard.slice(),beforeIds=tbTileIds.slice(),oldScore=tbScore;
-    let next=Array(16).fill(0),nextIds=Array(16).fill(null),gain=0,merges=0;
-    const mergeGhosts=[];
-    for(let n=0;n<4;n++){
-      const idx=[];
-      for(let k=0;k<4;k++){
-        if(dir==='left')idx.push(n*4+k);
-        if(dir==='right')idx.push(n*4+3-k);
-        if(dir==='up')idx.push(k*4+n);
-        if(dir==='down')idx.push((3-k)*4+n);
+    // Same move-planning rules as solo planMove(): compact in movement order,
+    // merge each equal pair once, keep the first tile identity as the survivor.
+    const next=Array(16).fill(0),nextIds=Array(16).fill(null);
+    const movements=[],mergedIds=new Set(),removedIds=new Set(),mergeGhosts=[];
+    let gain=0,merges=0;
+    const vertical=dir==='up'||dir==='down';
+    const reverse=dir==='right'||dir==='down';
+    for(let line=0;line<4;line++){
+      const source=tbBoard.map((value,index)=>({value,id:tbTileIds[index],row:Math.floor(index/4),col:index%4}))
+        .filter(tile=>tile.value&&(vertical?tile.col===line:tile.row===line))
+        .sort((a,b)=>{const av=vertical?a.row:a.col,bv=vertical?b.row:b.col;return reverse?bv-av:av-bv;});
+      let cursor=0,output=0;
+      while(cursor<source.length){
+        const first=source[cursor],second=source[cursor+1];
+        const position=reverse?3-output:output;
+        const row=vertical?position:line,col=vertical?line:position;
+        movements.push({id:String(first.id),row,col});
+        let value=first.value;
+        if(second&&first.value===second.value){
+          value*=2;gain+=value;merges++;
+          mergedIds.add(String(first.id));removedIds.add(String(second.id));
+          movements.push({id:String(second.id),row,col});
+          mergeGhosts.push({id:String(second.id),target:row*4+col});
+          cursor+=2;
+        }else cursor++;
+        const destination=row*4+col;
+        next[destination]=value;nextIds[destination]=first.id;output++;
       }
-      const items=idx.map(i=>({value:tbBoard[i],id:tbTileIds[i]})).filter(x=>x.value);
-      const out=[];
-      for(let j=0;j<items.length;j++){
-        if(items[j+1]&&items[j].value===items[j+1].value){
-          const value=items[j].value*2;
-          out.push({value,id:items[j].id});
-          gain+=value;merges++;
-          if(items[j+1].id)mergeGhosts.push({id:String(items[j+1].id),target:idx[out.length-1]});
-          j++;
-        }else out.push(items[j]);
-      }
-      while(out.length<4)out.push(null);
-      out.forEach((item,j)=>{if(item){next[idx[j]]=item.value;nextIds[idx[j]]=item.id;}});
     }
     if(next.every((v,i)=>v===tbBoard[i])){
       if(!tbCanMove())await tbFinishGame();
