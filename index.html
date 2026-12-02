@@ -5246,7 +5246,10 @@ async function syncOnline(){
         best.set(r.mascotId,Math.max(best.get(r.mascotId)||0,score));
       }
     }
-    if(best.size) await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
+    if(best.size){
+      const result=await onlinePost('score',{records:[...best].map(([mascotId,score])=>({mascotId,score}))});
+      if(!result || result.ok!==true) throw Error(result?.error || 'score_upload_not_confirmed');
+    }
     soloSyncDirty=false;
     return true;
   }catch(e){
@@ -6206,7 +6209,7 @@ function normalizeGame(stored) {
     over: Boolean(stored.over),
     celebrationBase: stored.celebrationBase || null,
     personalCelebrated: Boolean(stored.personalCelebrated),
-    periodSubmitted: Boolean(stored.periodSubmitted || stored.over),
+    periodSubmitted: Boolean(stored.periodSubmitted),
     celebrationDone: Boolean(stored.celebrationDone || stored.over)
   };
 }
@@ -7323,52 +7326,67 @@ async function celebrateFinishedGame() {
 
 let reportRankJob = null;
 
-async function submitFinishedPeriod() {
-  const finished = game;
-
+async function submitFinishedPeriod(finished = game, mascot = currentMascot) {
   if (
-    !finished ||
-    !save.onlineRegistered ||
-    !currentMascot ||
-    !Number.isSafeInteger(finished.score) ||
-    finished.score <= 0
+    !finished || !finished.over || finished.periodSubmitted ||
+    finished.periodSubmitInFlight || !save.onlineRegistered || !mascot ||
+    !MASCOTS.some(m => m.id === mascot.id) ||
+    !Number.isSafeInteger(finished.score) || finished.score <= 0
   ) return;
 
+  finished.periodSubmitInFlight = true;
   try {
+    // Keep the API contract used by the existing solo leaderboard:
+    // POST /api/leaderboard { action:'score', records:[{mascotId,score}] }.
     const result = await onlinePost('score', {
-      records: [{
-        mascotId: currentMascot.id,
-        score: finished.score
-      }]
+      records: [{ mascotId: mascot.id, score: finished.score }]
     });
-
-    if (!result || !result.ok) {
-      throw Error('Score was not accepted');
+    if (!result || result.ok !== true) {
+      throw Error(result?.error || 'score_upload_not_confirmed');
     }
 
+    // Only mark the round submitted after the server explicitly accepts it.
     finished.periodSubmitted = true;
+    finished.periodRetryCount = 0;
     saveGame();
     rankingCache.clear();
 
-    const data = await getRankingData('all', true);
-
-    if (!Array.isArray(data.records)) {
-      throw Error('Invalid leaderboard data');
+    // A leaderboard read failure must not undo a successful score write.
+    try {
+      const data = await getRankingData('all', true);
+      if (!Array.isArray(data.records)) throw Error('invalid_leaderboard_response');
+      onlineRecords = data.records;
+      onlineReady = true;
+      if (currentPage === 'home') renderHome();
+      if (currentPage === 'ranking') renderRanking();
+      if (currentPage === 'game') renderScores();
+      return data.records;
+    } catch (refreshError) {
+      console.warn('Leaderboard refresh after accepted score failed:', refreshError?.message || refreshError);
+      // The score is already safely stored in the cloud. A later normal refresh will display it.
+      return;
     }
-
-    onlineRecords = data.records;
-    onlineReady = true;
-
-    if (currentPage === 'home') renderHome();
-    if (currentPage === 'ranking') renderRanking();
-    if (currentPage === 'game') renderScores();
-
-    return data.records;
-
   } catch (e) {
-    console.warn('All-time score submission failed:', e.message);
     finished.periodSubmitted = false;
-    saveGame();
+    if (game === finished && currentMascot?.id === mascot.id) saveGame();
+    console.warn('Solo score submission failed:', e?.message || e);
+
+    // Retry transient failures while this exact finished game remains active.
+    const attempts = Number(finished.periodRetryCount || 0);
+    if (attempts < 8 && !finished.periodRetryScheduled) {
+      finished.periodRetryCount = attempts + 1;
+      finished.periodRetryScheduled = true;
+      const delay = Math.min(60000, 5000 * (2 ** attempts));
+      setTimeout(() => {
+        finished.periodRetryScheduled = false;
+        if (game === finished && finished.over && !finished.periodSubmitted &&
+            save.onlineRegistered && currentMascot?.id === mascot.id) {
+          reportRankJob = { game: finished, promise: submitFinishedPeriod(finished, mascot) };
+        }
+      }, delay);
+    }
+  } finally {
+    finished.periodSubmitInFlight = false;
   }
 }
 function checkGameOver() {
@@ -7384,7 +7402,7 @@ function checkGameOver() {
     clearQueue();
 
     saveGame();
-    if(reportRankJob?.game!==game)reportRankJob={game,promise:submitFinishedPeriod()};
+    if(reportRankJob?.game!==game)reportRankJob={game,promise:submitFinishedPeriod(game,currentMascot)};
     celebrateFinishedGame();
 
   }
