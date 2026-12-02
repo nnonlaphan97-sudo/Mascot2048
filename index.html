@@ -2577,6 +2577,9 @@ html[data-mode="dark"] #teamPage .tb-special-secondary,html[data-mode="dark"] #t
 #teamPage #tbGameScreen #tbBoard .tb-piece.tb-no-motion{transition:none!important}
 #teamPage #tbGameScreen #tbBoard .tb-piece img,
 #teamPage #tbGameScreen #tbBoard .tb-piece span{animation:none!important;transition:none!important;opacity:1!important;filter:none!important}
+/* Keep merged tile artwork stable: only the tile container moves. */
+#teamPage #tbGameScreen #tbBoard .tb-piece img{display:block!important;opacity:1!important;visibility:visible!important;transition:none!important;animation:none!important;backface-visibility:hidden!important;-webkit-backface-visibility:hidden!important}
+#teamPage #tbGameScreen #tbBoard .tb-piece{contain:layout paint!important;}
 #teamPage #tbGameScreen #tbBoard .tb-piece{transform:translate3d(var(--tb-tile-x,0px),var(--tb-tile-y,0px),0)!important}
 #teamPage #tbGameScreen #tbGameOver{display:none!important}
 /* Compact awards: keep the podium hierarchy without making the ranking page oversized. */
@@ -9712,6 +9715,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbState.jokerPlayDaily ||= {};
     const playerId=tbPlayerId();
     const today=tbTodayKey();
+    // One-time reset requested for the current campaign; do not reset on every refresh.
+    if(tbState.jokerPlayResetVersion!=='2026-12-02-joker-reset-v1'){
+      tbState.jokerPlayDaily[playerId]={date:today,plays:0};
+      tbState.jokerPlayResetVersion='2026-12-02-joker-reset-v1';
+      tbState.sessions ||= {};
+      const suffix='|'+playerId+'|joker';
+      for(const key of Object.keys(tbState.sessions)){
+        if(key.endsWith(suffix))delete tbState.sessions[key];
+      }
+      tbSave();
+    }
     let usage=tbState.jokerPlayDaily[playerId];
     if(!usage||usage.date!==today){
       usage={date:today,plays:0};
@@ -9720,6 +9734,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     }
     usage.plays=Math.max(0,Number(usage.plays)||0);
     return usage;
+  }
+  function tbResetJokerPlayForCurrentPlayer(){
+    const playerId=tbPlayerId();
+    tbState.jokerPlayDaily ||= {};
+    tbState.jokerPlayDaily[playerId]={date:tbTodayKey(),plays:0};
+    tbState.sessions ||= {};
+    const prefix='|'+playerId+'|joker';
+    for(const key of Object.keys(tbState.sessions)){
+      if(key.endsWith(prefix))delete tbState.sessions[key];
+    }
+    tbSave();
+    tbUpdateJokerPlayStatus();
   }
   function tbBeginJokerPlay(){
     const usage=tbEnsureJokerPlayDaily();
@@ -10035,7 +10061,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
               const currentIndex=tbTileIds.findIndex(tileId=>String(tileId)===id);
               if(!piece.isConnected||piece.dataset.tileId!==id||currentIndex<0||Number(tbBoard[currentIndex])!==value)return;
               piece.dataset.pendingImageLoaded='1';
-              if(!tbAnimating){img.src=src;img.style.visibility='visible';piece.dataset.imageSrc=src;delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}
+              if(!tbAnimating){
+                const commitImage=()=>{
+                  if(!piece.isConnected||piece.dataset.pendingImageSrc!==src)return;
+                  img.src=src;
+                  img.style.visibility='visible';
+                  piece.dataset.imageSrc=src;
+                  delete piece.dataset.pendingImageSrc;
+                  delete piece.dataset.pendingImageLoaded;
+                };
+                if(preload.decode)preload.decode().then(commitImage).catch(commitImage);
+                else commitImage();
+              }
             };
             preload.onerror=()=>{if(piece.dataset.pendingImageSrc===src){delete piece.dataset.pendingImageSrc;delete piece.dataset.pendingImageLoaded;}};
             preload.src=src;
@@ -10130,8 +10167,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     tbHighest=Math.max(tbHighest,...tbBoard);
     tbHadDouble256=tbHadDouble256||tbBoard.filter(v=>v===256).length>=2;
     tbHadDouble512=tbHadDouble512||tbBoard.filter(v=>v===512).length>=2;
-    // Mission checks happen during play, not only when the board ends.
-    if(!tbIsJoker)tbRecordJokerMission();
+    // Mission completion is evaluated at game end, not on every move.
     tbDraw(true);
     tbPersistSession();
 
@@ -10309,6 +10345,8 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   async function tbFinishGame(){
     if(tbFinishHandled||tbSubmitted)return;
     tbFinishHandled=true;tbGameEnded=true;tbClearMoveQueue();
+    // Evaluate and persist the selected mascot's daily mission at game end.
+    if(!tbIsJoker)tbRecordJokerMission();
     const result=tbCommitScore();
     const synced=await tbSyncCloudRoomState(true);
     if(!synced)tbShowToast('บันทึกคะแนนไว้ในเครื่องแล้ว · จะซิงก์เมื่อออนไลน์');
