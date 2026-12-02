@@ -110,10 +110,6 @@ export async function onRequest({ request, env }) {
       return reply({ error: "database_unavailable" }, 503);
     }
 
-    // ========================================
-    // GET LEADERBOARD
-    // ========================================
-
     if (request.method === "GET") {
       const url = new URL(request.url);
 
@@ -281,10 +277,6 @@ export async function onRequest({ request, env }) {
       });
     }
 
-    // ========================================
-    // POST
-    // ========================================
-
     if (request.method !== "POST") {
       return reply({ error: "method" }, 405);
     }
@@ -302,11 +294,6 @@ export async function onRequest({ request, env }) {
     } catch {
       return reply({ error: "invalid_json" }, 400);
     }
-
-    // ========================================
-    // ROOM BATTLE ADMIN PASSWORD CHECK
-    // Cloudflare Secret: ROOM_ADMIN_CODE
-    // ========================================
 
     if (b?.action === "adminVerify") {
       const expected = String(env.ROOM_ADMIN_CODE || "");
@@ -340,10 +327,6 @@ export async function onRequest({ request, env }) {
       return reply({ error: "invalid" }, 400);
     }
 
-    // ========================================
-    // AUTH - MULTI DEVICE SESSION
-    // ========================================
-
     const hash = await sha256(b.secret);
 
     const p = await db.prepare(`
@@ -373,10 +356,6 @@ export async function onRequest({ request, env }) {
     if (!authenticated) {
       return reply({ error: "auth" }, 403);
     }
-
-    // ========================================
-    // PROFILE
-    // ========================================
 
     if (b.action === "profile") {
       const name = String(b.name || "").trim();
@@ -418,10 +397,6 @@ export async function onRequest({ request, env }) {
 
       return reply({ ok: true });
     }
-
-    // ========================================
-    // ROOM BATTLE CLOUD SYNC
-    // ========================================
 
     if (b.action === "roomSync") {
       const mascotScores = Array.isArray(b.mascotScores)
@@ -570,7 +545,15 @@ export async function onRequest({ request, env }) {
              mission_name, score, highest, completed_at)
           VALUES (?, ?, ?, ?, ?, ?, ?, ?)
           ON CONFLICT(room_id, date_key, mascot_id)
-          DO NOTHING
+          DO UPDATE SET
+            player_id = excluded.player_id,
+            mission_name = excluded.mission_name,
+            score = MAX(room_joker_missions.score, excluded.score),
+            highest = MAX(room_joker_missions.highest, excluded.highest),
+            completed_at = MAX(
+              room_joker_missions.completed_at,
+              excluded.completed_at
+            )
         `).bind(
           roomId, todayKey, mascotId, b.id,
           missionName, score, highest, now
@@ -587,10 +570,6 @@ export async function onRequest({ request, env }) {
         updatedAt: now
       });
     }
-
-    // ========================================
-    // SOLO ALL-TIME SCORES
-    // ========================================
 
     if (b.action === "score") {
       if (
@@ -650,10 +629,6 @@ export async function onRequest({ request, env }) {
         updatedAt: now
       });
     }
-
-    // ========================================
-    // SOLO CURRENT GAME SCORE
-    // ========================================
 
     if (b.action === "gameScore") {
       const row = {
