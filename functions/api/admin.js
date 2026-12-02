@@ -1,4 +1,3 @@
-
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
@@ -265,7 +264,7 @@ export async function onRequest({ request, env }) {
       `),
 
       // MASCOT POPULARITY
-      // Based on recorded player_activity.
+      // นับผู้เล่นไม่ซ้ำจาก player_activity
       all("mascotPopularity", `
         SELECT
           mascot_id AS mascotId,
@@ -468,16 +467,24 @@ export async function onRequest({ request, env }) {
 
       const mvp = roomPlayers[0] || null;
 
+      // นับจำนวนผู้เล่นจริงแบบไม่ซ้ำ
+      const uniqueTeamPlayers = new Set(
+        roomPlayers
+          .map(x => String(x.player_id || "").trim())
+          .filter(Boolean)
+      );
+
       roomMap[roomId] = {
         roomId,
         roomName: `ห้อง ${roomId.replace("team", "")}`,
         totalScore,
-        memberCount: scores.length,
+        memberCount: uniqueTeamPlayers.size,
         mvp,
         mascotScores: scores
       };
     }
 
+    // เรียงอันดับห้องตามคะแนนรวมเหมือนเดิม
     const teamRanking = Object.values(roomMap)
       .sort((a, b) => b.totalScore - a.totalScore);
 
