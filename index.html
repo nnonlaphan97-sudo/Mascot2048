@@ -7308,23 +7308,47 @@ async function celebrateFinishedGame() {
 }
 
 let reportRankJob = null;
+
 async function submitFinishedPeriod() {
   const finished = game;
   if (!finished || finished.periodSubmitted || !save.onlineRegistered || !currentMascot || !Number.isSafeInteger(finished.score) || finished.score <= 0) return;
+
   const mascotId = currentMascot.id;
   finished.periodSubmitted = true;
   saveGame();
+
   try {
-    await onlinePost('gameScore',{mascotId,score:finished.score});
+    await onlinePost('gameScore', {
+      mascotId,
+      score: finished.score
+    });
+
     rankingCache.clear();
-    const data=await getRankingData('all');
-    onlineRecords=data.records; onlineReady=true;
+
+    const data = await getRankingData('all', true);
+    onlineRecords = data.records;
+    onlineReady = true;
+
+    // Update the visible page immediately after a successful upload.
+    if (currentPage === 'home') {
+      renderHome();
+    }
+
+    if (currentPage === 'game') {
+      renderScores();
+    }
+
+    if (currentPage === 'ranking' && rankingMode === 'solo') {
+      if (rankingPeriod !== 'all') {
+        await refreshPeriod();
+      }
+      renderRanking();
+    }
+
     return data.records;
-    if (currentPage === 'home') { refreshOnline();  }
-    if (currentPage === 'ranking') { refreshOnline(); refreshPeriod(); }
+
   } catch(e) {
-    console.warn('Period score submission failed:',e.message);
-    // Do not replay old scores into a later competition period.
+    console.warn('Period score submission failed:', e.message);
   }
 }
 
