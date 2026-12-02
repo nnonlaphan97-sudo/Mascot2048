@@ -1,3 +1,4 @@
+
 const ids = [
   "polcasan", "nongnooong", "mrsaturnworld", "permpoon",
   "yuzumumu", "jaidee", "tomafox", "avocean", "jummo",
@@ -22,7 +23,10 @@ const ROOM_MEMBERS = {
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
-    headers: { "Cache-Control": "no-store" }
+    headers: {
+      "Cache-Control": "no-store",
+      "Pragma": "no-cache"
+    }
   });
 
 function getPeriods(now = Date.now()) {
@@ -32,8 +36,7 @@ function getPeriods(now = Date.now()) {
   const monday = new Date(thai);
 
   monday.setUTCDate(
-    thai.getUTCDate() -
-    ((thai.getUTCDay() + 6) % 7)
+    thai.getUTCDate() - ((thai.getUTCDay() + 6) % 7)
   );
 
   return {
@@ -58,14 +61,12 @@ function getBangkokDateKey(now = Date.now()) {
 }
 
 function validSecret(value) {
-  return (
-    typeof value === "string" &&
-    /^[a-f0-9]{64}$/.test(value)
-  );
+  return typeof value === "string" &&
+    /^[a-f0-9]{64}$/.test(value);
 }
 
 function validScore(r) {
-  return (
+  return !!(
     r &&
     ids.includes(r.mascotId) &&
     Number.isSafeInteger(r.score) &&
@@ -80,14 +81,23 @@ function validRoomScore(roomId, mascotId, score) {
 
   return !!(
     members &&
-    (
-      mascotId === "lookkhunnoo" ||
-      members.includes(mascotId)
-    ) &&
+    (mascotId === "lookkhunnoo" || members.includes(mascotId)) &&
     Number.isSafeInteger(score) &&
     score > 0 &&
     score <= 100000000
   );
+}
+
+async function sha256(value) {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+
+  return Array.from(
+    new Uint8Array(digest),
+    x => x.toString(16).padStart(2, "0")
+  ).join("");
 }
 
 export async function onRequest({ request, env }) {
@@ -103,13 +113,11 @@ export async function onRequest({ request, env }) {
     if (request.method === "GET") {
       const url = new URL(request.url);
 
+      // ROOM LEADERBOARD
       if (url.searchParams.get("scope") === "rooms") {
         const requestedRoom = url.searchParams.get("roomId");
 
-        if (
-          requestedRoom &&
-          !ROOM_MEMBERS[requestedRoom]
-        ) {
+        if (requestedRoom && !ROOM_MEMBERS[requestedRoom]) {
           return reply({ error: "invalid_room" }, 400);
         }
 
@@ -126,27 +134,15 @@ export async function onRequest({ request, env }) {
 
         const playerQuery = requestedRoom
           ? db.prepare(`
-              SELECT
-                room_id,
-                player_id,
-                player_name,
-                best_score,
-                mascot_id,
-                avatar_mascot,
-                updated_at
+              SELECT room_id, player_id, player_name,
+                     best_score, mascot_id, avatar_mascot, updated_at
               FROM room_player_scores
               WHERE room_id = ?
               ORDER BY best_score DESC, updated_at ASC
             `).bind(requestedRoom)
           : db.prepare(`
-              SELECT
-                room_id,
-                player_id,
-                player_name,
-                best_score,
-                mascot_id,
-                avatar_mascot,
-                updated_at
+              SELECT room_id, player_id, player_name,
+                     best_score, mascot_id, avatar_mascot, updated_at
               FROM room_player_scores
               ORDER BY best_score DESC, updated_at ASC
             `);
@@ -155,40 +151,24 @@ export async function onRequest({ request, env }) {
 
         const missionQuery = requestedRoom
           ? db.prepare(`
-              SELECT
-                room_id,
-                mascot_id,
-                player_id,
-                mission_name,
-                score,
-                highest,
-                completed_at
+              SELECT room_id, mascot_id, player_id, mission_name,
+                     score, highest, completed_at
               FROM room_joker_missions
-              WHERE date_key = ?
-                AND room_id = ?
+              WHERE date_key = ? AND room_id = ?
             `).bind(todayKey, requestedRoom)
           : db.prepare(`
-              SELECT
-                room_id,
-                mascot_id,
-                player_id,
-                mission_name,
-                score,
-                highest,
-                completed_at
+              SELECT room_id, mascot_id, player_id, mission_name,
+                     score, highest, completed_at
               FROM room_joker_missions
               WHERE date_key = ?
             `).bind(todayKey);
 
-        const [
-          mascotResult,
-          playerResult,
-          missionResult
-        ] = await Promise.all([
-          mascotQuery.all(),
-          playerQuery.all(),
-          missionQuery.all()
-        ]);
+        const [mascotResult, playerResult, missionResult] =
+          await Promise.all([
+            mascotQuery.all(),
+            playerQuery.all(),
+            missionQuery.all()
+          ]);
 
         const teamMascotScores = {};
         const teamScores = {};
@@ -197,19 +177,15 @@ export async function onRequest({ request, env }) {
 
         for (const row of mascotResult.results || []) {
           teamMascotScores[row.room_id] ||= {};
-
           teamMascotScores[row.room_id][row.mascot_id] =
             Number(row.score) || 0;
 
           teamScores[row.room_id] ||= 0;
-
-          teamScores[row.room_id] +=
-            Number(row.score) || 0;
+          teamScores[row.room_id] += Number(row.score) || 0;
         }
 
         for (const row of playerResult.results || []) {
           mvp[row.room_id] ||= {};
-
           mvp[row.room_id][row.player_id] = {
             playerId: row.player_id,
             name: row.player_name,
@@ -252,9 +228,7 @@ export async function onRequest({ request, env }) {
       }
 
       // SOLO LEADERBOARD
-
-      const period =
-        url.searchParams.get("period") || "all";
+      const period = url.searchParams.get("period") || "all";
 
       if (!["all", "week", "month"].includes(period)) {
         return reply({ error: "invalid" }, 400);
@@ -269,7 +243,7 @@ export async function onRequest({ request, env }) {
             p.avatarMascot
           FROM scores s
           JOIN players p ON p.id = s.playerId
-          ORDER BY score DESC, date ASC
+          ORDER BY s.score DESC, s.date ASC
         `).all();
 
         return reply({
@@ -328,6 +302,7 @@ export async function onRequest({ request, env }) {
     }
 
     if (
+      !b ||
       typeof b.id !== "string" ||
       !b.id ||
       b.id.length > 100 ||
@@ -336,15 +311,13 @@ export async function onRequest({ request, env }) {
       return reply({ error: "invalid" }, 400);
     }
 
-    const hash = Array.from(
-      new Uint8Array(
-        await crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(b.secret)
-        )
-      ),
-      x => x.toString(16).padStart(2, "0")
-    ).join("");
+    // ========================================
+    // AUTH
+    // Match auth.js: SHA256(secret) stored in players.secret_hash.
+    // No player_sessions table dependency.
+    // ========================================
+
+    const hash = await sha256(b.secret);
 
     const p = await db.prepare(`
       SELECT *
@@ -352,18 +325,11 @@ export async function onRequest({ request, env }) {
       WHERE id = ?
     `).bind(b.id).first();
 
-    // AUTH - MATCH auth.js LOGIN CONTRACT
-    // auth.js stores SHA-256(secret) in players.secret_hash.
-    // No player_sessions lookup is required.
-
     if (p && p.secret_hash !== hash) {
       return reply({ error: "auth" }, 403);
     }
 
-    // ========================================
     // PROFILE
-    // ========================================
-
     if (b.action === "profile") {
       const name = String(b.name || "").trim();
       const title = String(b.title || "").trim();
@@ -393,33 +359,19 @@ export async function onRequest({ request, env }) {
                 playerTitle = ?,
                 avatarMascot = ?
             WHERE id = ?
-          `).bind(
-            key,
-            name,
-            title,
-            b.avatar,
-            b.id
-          ).run();
-
+          `).bind(key, name, title, b.avatar, b.id).run();
         } else {
           await db.prepare(`
             INSERT INTO players
             VALUES (?,?,?,?,?,?)
           `).bind(
-            b.id,
-            hash,
-            key,
-            name,
-            title,
-            b.avatar
+            b.id, hash, key, name, title, b.avatar
           ).run();
         }
-
       } catch (e) {
         if (String(e).includes("UNIQUE")) {
           return reply({ error: "duplicate" }, 409);
         }
-
         throw e;
       }
 
@@ -429,27 +381,25 @@ export async function onRequest({ request, env }) {
     if (!p) {
       return reply({ error: "auth" }, 403);
     }
-        // ========================================
+
+    // ========================================
     // ROOM BATTLE CLOUD SYNC
     // ========================================
 
     if (b.action === "roomSync") {
       const mascotScores = Array.isArray(b.mascotScores)
-        ? b.mascotScores
-        : [];
+        ? b.mascotScores : [];
 
       const playerScores = Array.isArray(b.playerScores)
-        ? b.playerScores
-        : [];
+        ? b.playerScores : [];
 
       const missionCompletions =
         Array.isArray(b.missionCompletions)
-          ? b.missionCompletions
-          : [];
+          ? b.missionCompletions : [];
 
       if (
         mascotScores.length > 40 ||
-        playerScores.length > 8 ||
+        playerScores.length > 40 ||
         missionCompletions.length > 32
       ) {
         return reply({ error: "too_many_records" }, 400);
@@ -457,7 +407,7 @@ export async function onRequest({ request, env }) {
 
       const statements = [];
       const seenMascots = new Set();
-      const seenRooms = new Set();
+      const seenPlayers = new Set();
       const seenMissions = new Set();
 
       for (const row of mascotScores) {
@@ -470,29 +420,20 @@ export async function onRequest({ request, env }) {
         }
 
         const key = `${roomId}|${mascotId}`;
-
         if (seenMascots.has(key)) continue;
         seenMascots.add(key);
 
-        statements.push(
-          db.prepare(`
-            INSERT INTO room_mascot_scores
-              (room_id, mascot_id, score, player_id, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(room_id, mascot_id)
-            DO UPDATE SET
-              score = excluded.score,
-              player_id = excluded.player_id,
-              updated_at = excluded.updated_at
-            WHERE excluded.score > room_mascot_scores.score
-          `).bind(
-            roomId,
-            mascotId,
-            score,
-            b.id,
-            now
-          )
-        );
+        statements.push(db.prepare(`
+          INSERT INTO room_mascot_scores
+            (room_id, mascot_id, score, player_id, updated_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(room_id, mascot_id)
+          DO UPDATE SET
+            score = excluded.score,
+            player_id = excluded.player_id,
+            updated_at = excluded.updated_at
+          WHERE excluded.score > room_mascot_scores.score
+        `).bind(roomId, mascotId, score, b.id, now));
       }
 
       const playerName = String(
@@ -501,8 +442,7 @@ export async function onRequest({ request, env }) {
       ).trim().slice(0, 100) || "ผู้เล่น";
 
       const avatarMascot = ids.includes(p.avatarMascot)
-        ? p.avatarMascot
-        : "polcasan";
+        ? p.avatarMascot : "polcasan";
 
       for (const row of playerScores) {
         const roomId = row?.roomId;
@@ -513,62 +453,48 @@ export async function onRequest({ request, env }) {
           return reply({ error: "invalid_player_score" }, 400);
         }
 
-        if (seenRooms.has(roomId)) continue;
-        seenRooms.add(roomId);
+        const key = `${roomId}|${mascotId}`;
+        if (seenPlayers.has(key)) continue;
+        seenPlayers.add(key);
 
-        statements.push(
-          db.prepare(`
-            INSERT INTO room_mascot_scores
-              (room_id, mascot_id, score, player_id, updated_at)
-            VALUES (?, ?, ?, ?, ?)
-            ON CONFLICT(room_id, mascot_id)
-            DO UPDATE SET
-              score = excluded.score,
-              player_id = excluded.player_id,
-              updated_at = excluded.updated_at
-            WHERE excluded.score > room_mascot_scores.score
-          `).bind(
-            roomId,
-            mascotId,
-            score,
-            b.id,
-            now
-          )
-        );
+        statements.push(db.prepare(`
+          INSERT INTO room_mascot_scores
+            (room_id, mascot_id, score, player_id, updated_at)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(room_id, mascot_id)
+          DO UPDATE SET
+            score = excluded.score,
+            player_id = excluded.player_id,
+            updated_at = excluded.updated_at
+          WHERE excluded.score > room_mascot_scores.score
+        `).bind(roomId, mascotId, score, b.id, now));
 
-        statements.push(
-          db.prepare(`
-            INSERT INTO room_player_scores
-              (room_id, player_id, player_name, best_score,
-               mascot_id, avatar_mascot, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(room_id, player_id)
-            DO UPDATE SET
-              player_name = excluded.player_name,
-              avatar_mascot = excluded.avatar_mascot,
-              mascot_id = CASE
-                WHEN excluded.best_score > room_player_scores.best_score
-                THEN excluded.mascot_id
-                ELSE room_player_scores.mascot_id
-              END,
-              best_score = MAX(
-                room_player_scores.best_score,
-                excluded.best_score
-              ),
-              updated_at = MAX(
-                room_player_scores.updated_at,
-                excluded.updated_at
-              )
-          `).bind(
-            roomId,
-            b.id,
-            playerName,
-            score,
-            mascotId,
-            avatarMascot,
-            now
-          )
-        );
+        statements.push(db.prepare(`
+          INSERT INTO room_player_scores
+            (room_id, player_id, player_name, best_score,
+             mascot_id, avatar_mascot, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(room_id, player_id)
+          DO UPDATE SET
+            player_name = excluded.player_name,
+            avatar_mascot = excluded.avatar_mascot,
+            mascot_id = CASE
+              WHEN excluded.best_score > room_player_scores.best_score
+              THEN excluded.mascot_id
+              ELSE room_player_scores.mascot_id
+            END,
+            best_score = MAX(
+              room_player_scores.best_score,
+              excluded.best_score
+            ),
+            updated_at = MAX(
+              room_player_scores.updated_at,
+              excluded.updated_at
+            )
+        `).bind(
+          roomId, b.id, playerName, score,
+          mascotId, avatarMascot, now
+        ));
       }
 
       const todayKey = getBangkokDateKey(now);
@@ -578,7 +504,6 @@ export async function onRequest({ request, env }) {
         const mascotId = row?.mascotId;
         const score = Number(row?.score);
         const highest = Number(row?.highest);
-
         const missionName = String(
           row?.missionName || "ภารกิจประจำวัน"
         ).trim();
@@ -588,13 +513,10 @@ export async function onRequest({ request, env }) {
         if (
           !ROOM_MEMBERS[roomId]?.includes(mascotId) ||
           !Number.isSafeInteger(score) ||
-          score < 0 ||
-          score > 100000000 ||
+          score < 0 || score > 100000000 ||
           !Number.isSafeInteger(highest) ||
-          highest < 0 ||
-          highest > 100000000 ||
-          !missionName ||
-          missionName.length > 100
+          highest < 0 || highest > 100000000 ||
+          !missionName || missionName.length > 100
         ) {
           return reply({ error: "invalid_mission" }, 400);
         }
@@ -602,25 +524,17 @@ export async function onRequest({ request, env }) {
         if (seenMissions.has(key)) continue;
         seenMissions.add(key);
 
-        statements.push(
-          db.prepare(`
-            INSERT INTO room_joker_missions
-              (room_id, date_key, mascot_id, player_id,
-               mission_name, score, highest, completed_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT(room_id, date_key, mascot_id)
-            DO NOTHING
-          `).bind(
-            roomId,
-            todayKey,
-            mascotId,
-            b.id,
-            missionName,
-            score,
-            highest,
-            now
-          )
-        );
+        statements.push(db.prepare(`
+          INSERT INTO room_joker_missions
+            (room_id, date_key, mascot_id, player_id,
+             mission_name, score, highest, completed_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(room_id, date_key, mascot_id)
+          DO NOTHING
+        `).bind(
+          roomId, todayKey, mascotId, b.id,
+          missionName, score, highest, now
+        ));
       }
 
       if (statements.length) {
@@ -635,20 +549,17 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // SOLO: ALL-TIME SCORES
+    // SOLO ALL-TIME SCORES
     // ========================================
 
     if (b.action === "score") {
       if (
         !Array.isArray(b.records) ||
-        !b.records.length ||
-        b.records.length > ids.length
+        b.records.length === 0 ||
+        b.records.length > ids.length ||
+        !b.records.every(validScore)
       ) {
         return reply({ error: "invalid_records" }, 400);
-      }
-
-      if (!b.records.every(validScore)) {
-        return reply({ error: "invalid_score_record" }, 400);
       }
 
       const statements = b.records.map(row =>
@@ -660,34 +571,19 @@ export async function onRequest({ request, env }) {
             score = excluded.score,
             date = excluded.date
           WHERE excluded.score > scores.score
-        `).bind(
-          b.id,
-          row.mascotId,
-          row.score,
-          now
-        )
+        `).bind(b.id, row.mascotId, row.score, now)
       );
 
-      const results = await db.batch(statements);
-      const accepted = results.length;
+      await db.batch(statements);
 
-      if (accepted !== b.records.length) {
-        console.error("SOLO SCORE WRITE COUNT MISMATCH", {
-          playerId: b.id,
-          requested: b.records.length,
-          accepted
-        });
-
-        return reply({ error: "score_write_incomplete" }, 503);
-      }
-
+      // Verify that D1 contains at least the submitted best scores.
       const saved = await db.prepare(`
-        SELECT mascotId, score, date
+        SELECT mascotId, score
         FROM scores
         WHERE playerId = ?
       `).bind(b.id).all();
 
-      const savedByMascot = new Map(
+      const savedMap = new Map(
         (saved.results || []).map(row => [
           row.mascotId,
           Number(row.score)
@@ -695,27 +591,26 @@ export async function onRequest({ request, env }) {
       );
 
       const verified = b.records.every(row =>
-        (savedByMascot.get(row.mascotId) || 0) >= row.score
+        (savedMap.get(row.mascotId) || 0) >= row.score
       );
 
       if (!verified) {
-        console.error("SOLO SCORE READBACK FAILED", {
+        console.error("SOLO_SCORE_VERIFY_FAILED", {
           playerId: b.id
         });
-
-        return reply({ error: "score_readback_failed" }, 503);
+        return reply({ error: "score_not_verified" }, 503);
       }
 
       return reply({
         ok: true,
-        accepted,
         verified: true,
+        accepted: b.records.length,
         updatedAt: now
       });
     }
 
     // ========================================
-    // SOLO: CURRENT GAME SCORE
+    // SOLO CURRENT GAME SCORE
     // ========================================
 
     if (b.action === "gameScore") {
@@ -728,9 +623,7 @@ export async function onRequest({ request, env }) {
         return reply({ error: "invalid" }, 400);
       }
 
-      const statements = [];
-
-      statements.push(
+      const statements = [
         db.prepare(`
           INSERT INTO scores
           VALUES (?,?,?,?)
@@ -739,60 +632,46 @@ export async function onRequest({ request, env }) {
             score = excluded.score,
             date = excluded.date
           WHERE excluded.score > scores.score
-        `).bind(
-          b.id,
-          row.mascotId,
-          row.score,
-          now
-        )
-      );
+        `).bind(b.id, row.mascotId, row.score, now)
+      ];
 
       for (const type of ["week", "month"]) {
-        statements.push(
-          db.prepare(`
-            INSERT INTO period_scores (
-              period_type,
-              period_key,
-              playerId,
-              mascotId,
-              score,
-              date
-            )
-            VALUES (?,?,?,?,?,?)
-            ON CONFLICT(
-              period_type,
-              period_key,
-              playerId,
-              mascotId
-            )
-            DO UPDATE SET
-              score = excluded.score,
-              date = excluded.date
-            WHERE excluded.score > period_scores.score
-          `).bind(
-            type,
-            periods[type],
-            b.id,
-            row.mascotId,
-            row.score,
-            now
+        statements.push(db.prepare(`
+          INSERT INTO period_scores (
+            period_type, period_key, playerId,
+            mascotId, score, date
           )
-        );
+          VALUES (?,?,?,?,?,?)
+          ON CONFLICT(
+            period_type, period_key, playerId, mascotId
+          )
+          DO UPDATE SET
+            score = excluded.score,
+            date = excluded.date
+          WHERE excluded.score > period_scores.score
+        `).bind(
+          type, periods[type], b.id,
+          row.mascotId, row.score, now
+        ));
       }
 
       await db.batch(statements);
 
       return reply({
         ok: true,
+        updatedAt: now,
         periods
       });
     }
 
-    return reply({ error: "invalid" }, 400);
+    return reply({ error: "invalid_action" }, 400);
 
   } catch (e) {
     console.error("LEADERBOARD ERROR:", e);
 
-    return reply({ error: "server" }, 503);
+    return reply({
+      error: "server",
+      diagnostic: String(e?.message || e)
+    }, 503);
   }
 }
