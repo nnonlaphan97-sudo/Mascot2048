@@ -170,19 +170,21 @@ async function verifyPlayer(db, id, secret) {
   }
 
   const player = await db.prepare(`
-    SELECT * FROM players WHERE id = ?
+    SELECT *
+    FROM players
+    WHERE id = ?
   `).bind(id).first();
 
-  if (!player) return null;
+  if (!player) {
+    return null;
+  }
 
   const hash = await sha256(secret);
 
-  // รองรับ Secret โปรไฟล์เดิม
   if (equal(player.secret_hash, hash)) {
     return player;
   }
 
-  // รองรับ Session แยกแต่ละเครื่อง
   const session = await db.prepare(`
     SELECT secret_hash
     FROM player_sessions
@@ -306,98 +308,6 @@ export async function onRequest({
     `).run();
 
     // ========================================
-    // ADMIN PASSWORD RESET
-    // ========================================
-
-    if (b.action === "adminReset") {
-      const suppliedKey =
-        request.headers.get("X-Reset-Key") || "";
-
-      if (
-        !env.ACCOUNT_RESET_KEY ||
-        !equal(
-          suppliedKey,
-          env.ACCOUNT_RESET_KEY
-        )
-      ) {
-        return reply({
-          error: "unauthorized"
-        }, 401);
-      }
-
-      const resetUsername =
-        normalizeUsername(b.username);
-
-      const newPassword = b.newPassword;
-
-      if (
-        !validUsername(resetUsername) ||
-        !validPassword(newPassword)
-      ) {
-        return reply({
-          error: "invalid"
-        }, 400);
-      }
-
-      const target = await db.prepare(`
-        SELECT player_id
-        FROM player_accounts
-        WHERE username = ?
-      `).bind(resetUsername).first();
-
-      if (!target) {
-        return reply({
-          error: "accountNotFound"
-        }, 404);
-      }
-
-      const salt = randomHex(32);
-
-      const passwordHash = await hashPassword(
-        newPassword,
-        salt
-      );
-
-      const updated = await db.prepare(`
-        UPDATE player_accounts
-        SET
-          password_hash = ?,
-          password_salt = ?,
-          recovery_hash = ''
-        WHERE player_id = ?
-          AND username = ?
-      `).bind(
-        passwordHash,
-        salt,
-        target.player_id,
-        resetUsername
-      ).run();
-
-      if (
-        !updated.meta ||
-        updated.meta.changes !== 1
-      ) {
-        return reply({
-          error: "resetFailed"
-        }, 500);
-      }
-
-      // ยกเลิก Session เก่าเท่านั้น
-      // ไม่ลบ Player ID และคะแนน
-
-      await db.prepare(`
-        DELETE FROM player_sessions
-        WHERE player_id = ?
-      `).bind(target.player_id).run();
-
-      return reply({
-        ok: true,
-        username: resetUsername,
-        id: target.player_id
-      });
-    }
-
-    // ========================================
     // ACCOUNT STATUS
     // ========================================
 
@@ -457,7 +367,7 @@ export async function onRequest({
     }
 
     // ========================================
-    // RATE LIMIT
+    // LIMIT AUTH ATTEMPTS
     // ========================================
 
     const ip = request.headers.get(
@@ -613,14 +523,11 @@ export async function onRequest({
       }
 
       const secret = randomHex(32);
-
       const secretHash = await sha256(secret);
-
       const loginTime = Date.now();
 
-      // สำคัญ:
-      // ไม่เปลี่ยน players.secret_hash อีกต่อไป
-      // สร้าง Session แยกของแต่ละเครื่องแทน
+      // ไม่เปลี่ยน players.secret_hash
+      // สร้าง Session แยกสำหรับแต่ละเครื่อง
 
       await db.prepare(`
         INSERT INTO player_sessions
@@ -647,23 +554,66 @@ export async function onRequest({
 
     // ========================================
     // FORGOT PASSWORD
-    // Requires existing profile/session proof.
+    // Username + existing in-game profile name
     // ========================================
 
     if (b.action === "recover") {
-      const player = await verifyPlayer(
-        db,
-        b.id,
-        b.secret
-      );
-
-      if (
-        !account ||
-        !player ||
-        account.player_id !== player.id
-      ) {
+      if (!account) {
         return reply({
-          error: "auth"
+          error: "accountNotFound"
+        }, 404);
+      }
+
+      const norm = value => String(value || "")
+        .normalize("NFKC")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase();
+
+      const suppliedName = norm(b.profileName);
+
+      if (!suppliedName) {
+        return reply({
+          error: "profileNameRequired"
+        }, 400);
+      }
+
+      const player = await db.prepare(`
+        SELECT
+          id,
+          playerName,
+          playerTitle,
+          avatarMascot
+        FROM players
+        WHERE id = ?
+      `).bind(account.player_id).first();
+
+      if (!player) {
+        return reply({
+          error: "accountNotFound"
+        }, 404);
+      }
+
+      const validNames = [
+        norm(player.playerName),
+        norm(player.playerTitle),
+        norm(
+          [
+            player.playerTitle,
+            player.playerName
+          ].filter(Boolean).join("")
+        ),
+        norm(
+          [
+            player.playerTitle,
+            player.playerName
+          ].filter(Boolean).join(" ")
+        )
+      ].filter(Boolean);
+
+      if (!validNames.includes(suppliedName)) {
+        return reply({
+          error: "profileNameMismatch"
         }, 403);
       }
 
@@ -682,36 +632,47 @@ export async function onRequest({
           recovery_hash = ''
         WHERE player_id = ?
           AND username = ?
-          AND EXISTS (
-            SELECT 1
-            FROM players
-            WHERE id = player_accounts.player_id
-              AND secret_hash = ?
-          )
       `).bind(
         passwordHash,
         salt,
-        player.id,
-        username,
-        player.secret_hash
+        account.player_id,
+        username
       ).run();
 
-      if (!result.meta.changes) {
+      if (
+        !result.meta ||
+        result.meta.changes !== 1
+      ) {
         return reply({
-          error: "auth"
-        }, 403);
+          error: "resetFailed"
+        }, 500);
       }
+
+      const secret = randomHex(32);
+      const secretHash = await sha256(secret);
+      const now = Date.now();
+
+      await db.prepare(`
+        INSERT INTO player_sessions
+          (secret_hash, player_id, created_at, last_seen)
+        VALUES (?, ?, ?, ?)
+      `).bind(
+        secretHash,
+        account.player_id,
+        now,
+        now
+      ).run();
 
       const data = await playerData(
         db,
-        player.id
+        account.player_id
       );
 
       return reply({
         ok: true,
         username,
-        id: player.id,
-        secret: b.secret,
+        id: account.player_id,
+        secret,
         ...data
       });
     }
