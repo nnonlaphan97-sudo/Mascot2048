@@ -303,6 +303,33 @@ export async function onRequest({ request, env }) {
       return reply({ error: "invalid_json" }, 400);
     }
 
+    // ========================================
+    // ROOM BATTLE ADMIN PASSWORD CHECK
+    // Cloudflare Secret: ROOM_ADMIN_CODE
+    // ========================================
+
+    if (b?.action === "adminVerify") {
+      const expected = String(env.ROOM_ADMIN_CODE || "");
+      const supplied = String(b.code || "");
+
+      if (!expected) {
+        return reply({ error: "admin_not_configured" }, 503);
+      }
+
+      if (
+        !supplied ||
+        supplied.length > 32 ||
+        supplied !== expected
+      ) {
+        return reply({ error: "wrong_code" }, 403);
+      }
+
+      return reply({
+        ok: true,
+        role: "room_admin"
+      });
+    }
+
     if (
       !b ||
       typeof b.id !== "string" ||
