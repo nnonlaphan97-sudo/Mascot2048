@@ -3587,7 +3587,10 @@ html[data-mode="dark"] .tb-joker-play-status{
   <form id="accountForm">
    <label for="accountUser" id="accountUserLabel"></label>
    <input id="accountUser" class="name-input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="30">
-   <div id="accountProfileNameRow" class="hidden"><label for="accountProfileName" id="accountProfileNameLabel">ชื่อโปรไฟล์ในเกมเดิม</label><input id="accountProfileName" class="name-input" autocomplete="name" maxlength="80"></div>
+   <div id="accountProfileRow" class="hidden">
+    <label for="accountProfileName" id="accountProfileLabel">ชื่อโปรไฟล์เดิม (คำเรียก + ชื่อ)</label>
+    <input id="accountProfileName" class="name-input" type="text" autocomplete="off" maxlength="60" placeholder="กรอกชื่อโปรไฟล์เดิม">
+   </div>
    <label for="accountPass" id="accountPassLabel"></label>
    <input id="accountPass" class="name-input" type="password" required minlength="8" maxlength="128">
    <div id="accountRecoveryRow" class="hidden"><label for="accountRecovery" id="accountRecoveryLabel"></label><input id="accountRecovery" class="name-input" type="password" autocomplete="new-password" maxlength="128" minlength="8"></div>
@@ -8316,11 +8319,12 @@ function openAccount(action){
  $('accountUserLabel').textContent=accountText('ชื่อผู้ใช้ (a-z, 0-9, . และ _)','Username (a-z, 0-9, . and _)');
  $('accountPassLabel').textContent=action==='recover'?accountText('รหัสผ่านใหม่','New password'):accountText('รหัสผ่าน (อย่างน้อย 8 ตัว)','Password (at least 8 characters)');
  $('accountRecoveryLabel').textContent=accountText('ยืนยันรหัสผ่านใหม่','Confirm new password');
+ $('accountProfileLabel').textContent=accountText('ชื่อโปรไฟล์เดิม (คำเรียก + ชื่อ)','Original profile name (title + name)');
+ $('accountProfileName').placeholder=accountText('กรอกชื่อโปรไฟล์เดิมให้ตรงกับที่เคยบันทึก','Enter the original profile name');
  $('accountCancel').textContent=accountText('ยกเลิก','Cancel');$('accountSubmit').textContent=$('accountHeading').textContent;
  $('accountForm').reset();$('accountUser').value=save.accountUsername||'';$('accountPass').autocomplete=action==='login'?'current-password':'new-password';
+ $('accountProfileRow').classList.toggle('hidden',action!=='recover');$('accountProfileName').required=action==='recover';
  $('accountRecoveryRow').classList.toggle('hidden',action!=='recover');$('accountRecovery').required=action==='recover';
- $('accountProfileNameRow').classList.toggle('hidden',action!=='recover');$('accountProfileName').required=action==='recover';
- $('accountProfileNameLabel').textContent=accountText('ชื่อโปรไฟล์ในเกมเดิม','Existing in-game profile name');
  $('accountError').textContent='';$('accountForm').classList.remove('hidden');$('accountCodeBox').classList.add('hidden');openModal('accountModal');
 }
 const LEGACY_CLOUD_IMPORT_KEY = SAVE_KEY + '_legacy_cloud_import_v1';
@@ -8749,19 +8753,22 @@ $('accountForm').addEventListener('submit',async e=>{
  const username=$('accountUser').value.trim().normalize('NFKC').toLowerCase();
  if(!/^[a-z0-9_.]{4,30}$/.test(username)){$('accountError').textContent=accountText('ชื่อผู้ใช้ต้องมี 4–30 ตัว','Username must contain 4–30 valid characters.');return;}
  if(accountAction==='recover'&&$('accountPass').value!==$('accountRecovery').value){$('accountError').textContent=accountText('รหัสผ่านไม่ตรงกัน','Passwords do not match');return;}
+ if(accountAction==='recover'&&!$('accountProfileName').value.trim()){$('accountError').textContent=accountText('กรุณากรอกชื่อโปรไฟล์เดิม','Enter your original profile name');return;}
  if(accountAction==='login'){const localRoom=legacyReadRoomState();const hasLocal=!save.accountUsername&&((save.records||[]).some(r=>r.playerId===save.playerId&&Number(r.score)>0)||Object.keys(localRoom.teamMascotScores||{}).length>0||Object.values(localRoom.mvp||{}).some(players=>Number(players?.[save.playerId]?.best)>0));const prompt=hasLocal?accountText('ต้องการเข้าสู่ระบบและนำคะแนนเก่าจากอุปกรณ์นี้ไปรวมกับบัญชีนี้หรือไม่?','Sign in and import the old scores stored on this device into this account?'):accountText('เปลี่ยนไปใช้บัญชีนี้หรือไม่? ข้อมูลจากบัญชีอื่นที่เคยเข้าสู่ระบบจะไม่ถูกรวม','Switch to this account? Data from another signed-in account will not be merged.');if(!confirm(prompt))return;}
  accountBusy=true;$('accountSubmit').disabled=true;$('accountCancel').disabled=true;$('accountError').textContent='';
  try{
   if(accountAction!=='register')archiveAccountSave();
-  const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:accountAction,username,password:$('accountPass').value,profileName:$('accountProfileName').value,id:save.playerId,secret:onlineSecret()})});
+  const authPayload={action:accountAction,username,password:$('accountPass').value,id:save.playerId,secret:onlineSecret()};
+  if(accountAction==='recover')authPayload.profileName=$('accountProfileName').value.trim();
+  const response=await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(authPayload)});
   const b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
   let legacyImportResult=null;if(accountAction==='register'){save.accountUsername=b.username;persist();}else{installAccount(b,{importLegacy:accountAction==='login'});if(accountAction==='login')legacyImportResult=await resumeLegacyCloudImport({silent:true});}
   $('accountForm').reset();renderProfile();
   if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
   else if(legacyImportResult?.complete)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${legacyImportResult.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${legacyImportResult.snapshot.roomMascotScores.length} รายการ`);
-  if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านแล้ว','Password changed'));
+  if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านสำเร็จ เข้าสู่ระบบด้วยรหัสผ่านใหม่ได้เลย','Password reset successfully. You can now sign in with your new password.'));
   closeModal('accountModal');location.reload();
- }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.'],profileNameRequired:['กรุณากรอกชื่อโปรไฟล์ในเกมเดิม','Enter your existing in-game profile name.'],profileNameMismatch:['ชื่อโปรไฟล์ไม่ตรงกับบัญชีนี้','The profile name does not match this account.'],accountNotFound:['ไม่พบบัญชีนี้','Account not found'],resetFailed:['เปลี่ยนรหัสผ่านไม่สำเร็จ','Password reset failed']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
+ }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือชื่อโปรไฟล์ไม่ตรงกับบัญชีเดิม','Username, password, or original profile name is incorrect'],profileMismatch:['ชื่อโปรไฟล์ไม่ตรงกับข้อมูลบัญชีเดิม กรุณาตรวจสอบคำเรียกและชื่อ','The profile name does not match the original account'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['ไม่สามารถยืนยันบัญชีได้ กรุณาตรวจสอบข้อมูล','Unable to verify this account. Check your information.'],server:['เซิร์ฟเวอร์มีปัญหา กรุณาลองใหม่อีกครั้ง','Server error. Please try again.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
  finally{accountBusy=false;$('accountSubmit').disabled=false;$('accountCancel').disabled=false;}
 });
 
