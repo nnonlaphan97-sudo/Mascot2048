@@ -9892,12 +9892,9 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       return false;
     }
     tbSave();
-    // Push the completion immediately; other players in this room receive it on their next sync.
-    const completedRoomId=tbTeam.id;
+    // Persist locally now. The Game Over handler awaits one cloud sync
+    // after this function returns, avoiding two overlapping sync requests.
     if(tbScreen==='detail')tbRenderDailyMissions();
-    void tbSyncCloudRoomState(true).then(()=>{
-      if(tbTeam?.id===completedRoomId && tbScreen==='detail')tbRenderDailyMissions();
-    });
     const missionNoticeId=`${tbSelected}_${mission.title}`;
     if(tbJokerUnlocked(tbTeam.id)){
       tbShowMissionCompletionOnce(tbTeam.id,missionNoticeId,
@@ -10346,9 +10343,11 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(tbFinishHandled||tbSubmitted)return;
     tbFinishHandled=true;tbGameEnded=true;tbClearMoveQueue();
     // Evaluate and persist the selected mascot's daily mission at game end.
-    if(!tbIsJoker)tbRecordJokerMission();
+    const missionRecorded=!tbIsJoker ? tbRecordJokerMission() : false;
     const result=tbCommitScore();
+    // Await the single sync after local mission + score have both been saved.
     const synced=await tbSyncCloudRoomState(true);
+    if(missionRecorded && tbScreen==='detail')tbRenderDailyMissions();
     if(!synced)tbShowToast('บันทึกคะแนนไว้ในเครื่องแล้ว · จะซิงก์เมื่อออนไลน์');
     const report=tbBuildRoomReport({
       playerId:tbPlayerId(),playerName:tbPlayerName(),profileAvatar:save?.avatarMascot||'polcasan',
@@ -10362,8 +10361,17 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
   function backToTeam(){
     if(tbAnimating){tbShowToast('กำลังเลื่อนภาพ รอสักครู่นะคะ');return;}
-    if(tbGameEnded){if(tbRoomReportView){tbShowScreen('game');return;}tbFinishGame();return;}
+    if(tbGameEnded){
+      if(tbRoomReportView){
+        tbShowScreen('detail');
+        if(tbTeam)tbRenderDailyMissions();
+        return;
+      }
+      tbFinishGame();
+      return;
+    }
     tbCommitPartialScore();tbClearMoveQueue();tbGameSession++;tbShowScreen('detail');
+    if(tbTeam)tbRenderDailyMissions();
   }
   function openPlayerRanking(){if(!tbTeam)return;tbPlayerRankingReturn='game';tbShowScreen('playerRanking');}
   function tbRenderPlayerRanking(){
