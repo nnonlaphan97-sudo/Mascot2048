@@ -8638,38 +8638,56 @@ async function recoverLegacyBackupIfAvailable(options={}){
 
  legacyRecoveryScanBusy=true;
  try{
-   // Resume a previously staged upload first.
+   // Resume a staged legacy import first. Never discard a partially uploaded snapshot.
    const pending=await resumeLegacyCloudImport({silent:true});
    if(pending.found){
      if(pending.complete){
        if(!options.silent)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${pending.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${pending.snapshot.roomMascotScores.length} รายการ`);
-     }else if(!legacyRecoveryScanDone){
-       legacyRecoveryScanDone=true;
-       alert('พบข้อมูลคะแนนเก่าที่รอส่งขึ้นออนไลน์ แต่ส่งไม่สำเร็จ ข้อมูลยังเก็บอยู่ในเครื่อง กรุณาตรวจสอบการเชื่อมต่อและ Session แล้วลองอีกครั้ง');
+     }else if(!legacyRecoveryScanDone && !options.silent){
+       alert('พบข้อมูลคะแนนเก่าที่รอส่งขึ้นออนไลน์ แต่ส่งไม่สำเร็จ ข้อมูลยังเก็บอยู่ในเครื่อง ระบบจะลองใหม่อีกครั้ง');
      }
      return pending;
    }
 
    const candidates=legacyFindBackupCandidates();
 
+   // No separate *_backup_* file does NOT mean this browser has no local scores.
+   // Upload the active profile's local solo and Room Battle scores instead.
    if(!candidates.length){
-     if(!legacyRecoveryScanDone && !options.silent){
-       const soloCount=(save.records||[]).filter(r=>
-         r?.playerId===save.playerId && legacyValidSoloScore(r.mascotId,Number(r.score))
-       ).length;
-       const room=legacyReadRoomState();
-       const roomCount=Object.values(room.teamMascotScores||{}).reduce(
-         (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
-       );
-       alert(
-         'ยังไม่พบไฟล์สำรองคะแนนจากโปรไฟล์เก่าในเบราว์เซอร์นี้\\n\\n'+
-         `คะแนนในโปรไฟล์ปัจจุบัน: ${soloCount} รายการ\\n`+
-         `คะแนนห้องในเครื่อง: ${roomCount} รายการ\\n\\n`+
-         'หากคะแนนเดิมอยู่ในเบราว์เซอร์หรืออุปกรณ์อื่น ต้องเปิดเว็บไซต์จากอุปกรณ์นั้นเพื่อกู้คะแนน'
-       );
+     const soloCount=(save.records||[]).filter(r=>
+       r?.playerId===save.playerId &&
+       legacyValidSoloScore(r.mascotId,Number(r.score))
+     ).length;
+     const room=legacyReadRoomState();
+     const roomCount=Object.values(room.teamMascotScores||{}).reduce(
+       (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
+     );
+
+     let soloOK=true, roomOK=true;
+     if(soloCount){
+       soloOK=await syncOnline();
      }
-     legacyRecoveryScanDone=true;
-     return {found:false,complete:false,reason:'no_backup'};
+     if(window.TeamBattle?.syncCloudRoomState){
+       const roomSyncResult=await window.TeamBattle.syncCloudRoomState(true);
+       // Team Battle retains this key whenever an upload is pending/failed.
+       roomOK=!!roomSyncResult && !localStorage.getItem('mascot2048_room_pending_cloud_v1');
+     }
+
+     if(soloOK && roomOK){
+       legacyRecoveryScanDone=true;
+       if(!options.silent && (soloCount||roomCount)){
+         alert(`พบคะแนนในอุปกรณ์นี้และส่งข้อมูลเพื่อซิงก์ออนไลน์แล้ว\nเกมเดี่ยว ${soloCount} รายการ\nคะแนนห้องในเครื่อง ${roomCount} รายการ`);
+       }
+       return {found:!!(soloCount||roomCount),complete:true,reason:'active_device_synced',
+         snapshot:{soloScores:Array(soloCount),roomMascotScores:Array(roomCount),roomPlayerScores:[]}};
+     }
+
+     // Leave the scan eligible for retry on the next online sync.
+     legacyRecoveryScanDone=false;
+     if(!options.silent){
+       alert('พบคะแนนในอุปกรณ์นี้ แต่การส่งขึ้นออนไลน์ยังไม่สำเร็จ ข้อมูลในเครื่องยังอยู่ ระบบจะลองใหม่เมื่อเชื่อมต่อได้');
+     }
+     return {found:!!(soloCount||roomCount),complete:false,reason:'upload_failed'};
    }
 
    let selected=null;
@@ -8678,12 +8696,12 @@ async function recoverLegacyBackupIfAvailable(options={}){
      selected=candidates[0];
      const snap=selected.snapshot;
      const profileName=[selected.data.playerTitle,selected.data.playerName].filter(Boolean).join('')||'ไม่ทราบชื่อ';
-     const accountLine=selected.accountUsername?`\\nบัญชีเดิม: ${selected.accountUsername}`:'';
+     const accountLine=selected.accountUsername?`\nบัญชีเดิม: ${selected.accountUsername}`:'';
      const message=
-       `พบข้อมูลสำรองคะแนนเก่า\\nโปรไฟล์: ${profileName}${accountLine}\\n`+
-       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
-       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
-       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\\n\\n`+
+       `พบข้อมูลสำรองคะแนนเก่า\nโปรไฟล์: ${profileName}${accountLine}\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\n`+
+       `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ\n\n`+
        'ต้องการนำคะแนนจากโปรไฟล์นี้ไปรวมกับบัญชีที่กำลังเข้าสู่ระบบหรือไม่?';
      if(!confirm(message)){
        localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),'declined:'+Date.now());
@@ -8698,11 +8716,11 @@ async function recoverLegacyBackupIfAvailable(options={}){
        return `${i+1}. ${name}${account} | เดี่ยว ${s.soloScores.length} | ห้อง ${s.roomMascotScores.length}`;
      });
      const answer=prompt(
-       'พบไฟล์สำรองหลายโปรไฟล์ กรุณาเลือกเฉพาะโปรไฟล์ของคุณ\\n\\n'+
-       lines.join('\\n')+
-       '\\n\\nพิมพ์หมายเลขที่ต้องการกู้ (กดยกเลิกเพื่อยังไม่กู้)'
+       'พบไฟล์สำรองหลายโปรไฟล์ กรุณาเลือกเฉพาะโปรไฟล์ของคุณ\n\n'+
+       lines.join('\n')+
+       '\n\nพิมพ์หมายเลขที่ต้องการกู้ (กดยกเลิกเพื่อยังไม่กู้)'
      );
-     if(answer===null || !/^\\d+$/.test(answer) ||
+     if(answer===null || !/^\d+$/.test(answer) ||
         Number(answer)<1 || Number(answer)>candidates.length){
        legacyRecoveryScanDone=true;
        return {found:true,complete:false,declined:true};
@@ -8732,22 +8750,22 @@ async function recoverLegacyBackupIfAvailable(options={}){
      localStorage.setItem(legacyImportMarker(selected.data.playerId,save.playerId),String(Date.now()));
      legacyRecoveryScanDone=true;
      alert(
-       `กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\\n`+
-       `เกมเดี่ยว ${snap.soloScores.length} รายการ\\n`+
-       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\\n`+
+       `กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\n`+
+       `เกมเดี่ยว ${snap.soloScores.length} รายการ\n`+
+       `คะแนนห้อง ${snap.roomMascotScores.length} รายการ\n`+
        `อันดับผู้เล่น ${snap.roomPlayerScores.length} รายการ`
      );
    }else{
      alert(
-       'พบคะแนนเก่าแล้ว แต่ส่งขึ้น Cloudflare ไม่สำเร็จ\\n'+
-       'ข้อมูลยังเก็บอยู่ในเครื่องและจะไม่ถูกลบ\\n\\n'+
+       'พบคะแนนเก่าแล้ว แต่ส่งขึ้น Cloudflare ไม่สำเร็จ\n'+
+       'ข้อมูลยังเก็บอยู่ในเครื่องและจะไม่ถูกลบ\n\n'+
        `สาเหตุ: ${result.error||'ตรวจสอบ API / Session / D1'}`
      );
    }
    return result;
  }catch(error){
    console.error('Legacy score recovery failed:',error);
-   alert('ระบบกู้คะแนนพบข้อผิดพลาด: '+(error?.message||'unknown error')+'\\nข้อมูลในเครื่องยังไม่ถูกลบ');
+   alert('ระบบกู้คะแนนพบข้อผิดพลาด: '+(error?.message||'unknown error')+'\nข้อมูลในเครื่องยังไม่ถูกลบ');
    return {found:false,complete:false,error:error?.message||'recovery_failed'};
  }finally{
    legacyRecoveryScanBusy=false;
