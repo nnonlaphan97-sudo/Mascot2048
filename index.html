@@ -9020,7 +9020,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbGetCloudRoomState(){
-    const response=await fetch('/api/leaderboard?scope=rooms',{cache:'default'});
+    const response=await fetch('/api/leaderboard?scope=rooms',{cache:'no-store'});
     if(!response.ok)throw Error('room_leaderboard_unavailable');
     const data=await response.json();
     if(!data || typeof data.teamMascotScores!=='object' || typeof data.mvp!=='object' || typeof data.jokerMissions!=='object'){
@@ -9216,7 +9216,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 
   async function tbSyncCloudRoomState(force=false){
     if(tbCloudSyncBusy)return false;
-    if(!force && Date.now()-tbCloudLastSync<300000)return true; // room snapshot: max once per 5 minutes
+    if(!force && Date.now()-tbCloudLastSync<60000)return true; // room snapshot: max once per 60 seconds
     tbCloudSyncBusy=true;
     const pendingKey='mascot2048_room_pending_cloud_v1';
     try{
