@@ -3025,7 +3025,7 @@ html[data-mode="dark"] .tb-joker-play-status{
         <button type="button" class="tb-solo-exit" onclick="TeamBattle.close()">‹ กลับหน้าเดี่ยว</button>
       </div>
       <section class="tb-select-ranking" aria-label="สามอันดับคะแนนห้อง">
-        <div class="tb-select-ranking-head"><b>TOP 3 · อันดับห้อง</b><span>อัปเดตทุก 5 นาที</span></div>
+        <div class="tb-select-ranking-head"><b>TOP 3 · อันดับห้อง</b><span>อัปเดตอัตโนมัติทุก 30 วินาที</span></div>
         <div id="tbSelectRankingList" class="tb-select-ranking-list"></div>
       </section>
       <div class="tb-countdown">
@@ -9446,7 +9446,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   function tbMvpRows(id){return Object.values(tbState.mvp[id]||{}).flatMap(x=>Array.isArray(x)?x:[x]).map(x=>({...x})).sort((a,b)=>(Number(b.best)||0)-(Number(a.best)||0)||String(a.name).localeCompare(String(b.name),'th'));}
   function tbPersonalBestKey(){return tbTeam.id+'|'+tbPlayerId();}
   function tbShowToast(message){const el=$tb('tbToast');el.textContent=message;el.style.display='block';clearTimeout(tbToastTimer);tbToastTimer=setTimeout(()=>el.style.display='none',2200);}
-  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(false);window.scrollTo(0,0);}
+  function tbShowScreen(screen){tbScreen=screen;document.querySelectorAll('#teamPage .tb-screen').forEach(el=>el.classList.toggle('active',el.id==='tb'+screen.charAt(0).toUpperCase()+screen.slice(1)+'Screen'));if(screen==='game')$tb('bottomNav').classList.add('hidden');else $tb('bottomNav').classList.remove('hidden');if(screen==='select'){tbRenderTeams();tbRenderSelectRanking();tbUpdateClock();}if(screen==='detail')tbRenderDetail();if(screen==='ranking')tbRenderRanking();if(screen==='playerRanking')tbRenderPlayerRanking();if(screen==='game')tbDraw();if(['select','detail','ranking','playerRanking'].includes(screen))void syncAllCloudData(true);window.scrollTo(0,0);}
   function tbEnter(){showPage('team');tbShowScreen('select');tbUpdateClock();}
   // Temporary Room Battle maintenance announcement.
   // Existing players already inside a live game are not interrupted.
@@ -10183,7 +10183,18 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     if(map[e.key]){e.preventDefault();if(e.repeat&&tbAnimating)return;requestMove(map[e.key]);}
   });
   tbRenderSelectRanking();
-  setInterval(tbUpdateClock,1000);setInterval(()=>{if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='detail')tbRenderDailyMissions();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='select')tbRenderSelectRanking();},300000);
+  setInterval(tbUpdateClock,1000);setInterval(()=>{
+    if(!$tb('teamPage').classList.contains('active'))return;
+    if(tbScreen==='detail')tbRenderDailyMissions();
+    if(tbScreen==='ranking'){
+      tbRenderRanking();
+      void syncAllCloudData(true);
+    }
+    if(tbScreen==='select'){
+      tbRenderSelectRanking();
+      void syncAllCloudData(true);
+    }
+  },30000);
   // Room data is refreshed by the shared syncAllCloudData() scheduler.
   window.addEventListener('storage',e=>{if(e.key===TB_STORAGE_KEY){try{tbState=JSON.parse(e.newValue||'{}')||{};}catch(_){tbState={};}tbState.teamScores||={};tbState.teamMascotScores||={};tbState.mvp||={};tbState.missions||={};tbState.personalBest||={};tbState.dailyMissions||={};tbState.jokerPlayDaily||={};tbState.jokerDaily||={};if(!$tb('teamPage').classList.contains('active'))return;if(tbScreen==='select')tbRenderTeams();tbRenderSelectRanking();if(tbScreen==='detail')tbRenderDetail();if(tbScreen==='ranking')tbRenderRanking();if(tbScreen==='playerRanking')tbRenderPlayerRanking();}});
 
