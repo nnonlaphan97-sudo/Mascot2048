@@ -1,45 +1,34 @@
+
 const encoder = new TextEncoder();
 
 const ITERATIONS = 100000;
 const WINDOW = 15 * 60 * 1000;
 const MAX_ATTEMPTS = 10;
+const SESSION_DAYS = 30;
 
 const reply = (data, status = 200) =>
   Response.json(data, {
     status,
-    headers: {
-      "Cache-Control": "no-store"
-    }
+    headers: { "Cache-Control": "no-store" }
   });
 
-// ========================================
-// SECURITY
-// ========================================
-
 function hex(bytes) {
-  return Array.from(
-    bytes,
-    x => x.toString(16).padStart(2, "0")
+  return Array.from(bytes, x =>
+    x.toString(16).padStart(2, "0")
   ).join("");
 }
 
 function randomHex(length = 32) {
-  return hex(
-    crypto.getRandomValues(
-      new Uint8Array(length)
-    )
-  );
+  return hex(crypto.getRandomValues(new Uint8Array(length)));
 }
 
 async function sha256(value) {
-  return hex(
-    new Uint8Array(
-      await crypto.subtle.digest(
-        "SHA-256",
-        encoder.encode(value)
-      )
+  return hex(new Uint8Array(
+    await crypto.subtle.digest(
+      "SHA-256",
+      encoder.encode(value)
     )
-  );
+  ));
 }
 
 async function hashPassword(password, salt) {
@@ -51,47 +40,32 @@ async function hashPassword(password, salt) {
     ["deriveBits"]
   );
 
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: "PBKDF2",
-      hash: "SHA-256",
-      salt: encoder.encode(salt),
-      iterations: ITERATIONS
-    },
-    key,
-    256
-  );
+  const bits = await crypto.subtle.deriveBits({
+    name: "PBKDF2",
+    hash: "SHA-256",
+    salt: encoder.encode(salt),
+    iterations: ITERATIONS
+  }, key, 256);
 
   return hex(new Uint8Array(bits));
 }
 
 function equal(a, b) {
-  if (
-    typeof a !== "string" ||
-    typeof b !== "string" ||
-    a.length !== b.length
-  ) {
-    return false;
-  }
+  if (typeof a !== "string" ||
+      typeof b !== "string" ||
+      a.length !== b.length) return false;
 
   let diff = 0;
-
   for (let i = 0; i < a.length; i++) {
     diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   }
-
   return diff === 0;
 }
 
 function normalizeUsername(value) {
-  if (typeof value !== "string") {
-    return "";
-  }
-
-  return value
-    .normalize("NFKC")
-    .trim()
-    .toLowerCase();
+  return typeof value === "string"
+    ? value.normalize("NFKC").trim().toLowerCase()
+    : "";
 }
 
 function validUsername(value) {
@@ -99,50 +73,35 @@ function validUsername(value) {
 }
 
 function validPassword(value) {
-  return (
-    typeof value === "string" &&
+  return typeof value === "string" &&
     value.length >= 8 &&
-    value.length <= 128
-  );
+    value.length <= 128;
 }
 
 function validSecret(value) {
-  return (
-    typeof value === "string" &&
-    /^[a-f0-9]{64}$/.test(value)
-  );
+  return typeof value === "string" &&
+    /^[a-f0-9]{64}$/.test(value);
 }
-
-// ========================================
-// RATE LIMIT
-// ========================================
 
 async function allowAttempt(db, key) {
   const now = Date.now();
 
   const row = await db.prepare(`
     INSERT INTO auth_attempts (
-      attempt_key,
-      attempts,
-      window_start
+      attempt_key, attempts, window_start
     )
     VALUES (?, 1, ?)
-
     ON CONFLICT(attempt_key)
     DO UPDATE SET
-
       attempts = CASE
-        WHEN window_start <= ?
-        THEN 1
+        WHEN window_start <= ? THEN 1
         ELSE attempts + 1
       END,
-
       window_start = CASE
         WHEN window_start <= ?
         THEN excluded.window_start
         ELSE window_start
       END
-
     RETURNING attempts
   `).bind(
     key,
@@ -151,13 +110,8 @@ async function allowAttempt(db, key) {
     now - WINDOW
   ).first();
 
-  return row &&
-    row.attempts <= MAX_ATTEMPTS;
+  return !!row && row.attempts <= MAX_ATTEMPTS;
 }
-
-// ========================================
-// VERIFY EXISTING PLAYER
-// ========================================
 
 async function verifyPlayer(db, id, secret) {
   if (
@@ -165,9 +119,7 @@ async function verifyPlayer(db, id, secret) {
     !id ||
     id.length > 100 ||
     !validSecret(secret)
-  ) {
-    return null;
-  }
+  ) return null;
 
   const player = await db.prepare(`
     SELECT *
@@ -175,44 +127,36 @@ async function verifyPlayer(db, id, secret) {
     WHERE id = ?
   `).bind(id).first();
 
-  if (!player) {
-    return null;
-  }
+  if (!player) return null;
 
   const hash = await sha256(secret);
 
-  // Accept the original profile token and independent device login sessions.
   if (equal(player.secret_hash, hash)) {
     return player;
   }
 
-  const now = Date.now();
   const session = await db.prepare(`
     SELECT token_hash
     FROM player_sessions
     WHERE player_id = ?
       AND token_hash = ?
       AND expires_at > ?
-  `).bind(id, hash, now).first();
+  `).bind(id, hash, Date.now()).first();
 
-  if (!session) return null;
-
-  return player;
+  return session ? player : null;
 }
-
-// ========================================
-// GET PLAYER DATA
-// ========================================
 
 async function playerData(db, id) {
   const player = await db.prepare(`
-    SELECT
-      id,
-      playerName,
-      playerTitle,
-      avatarMascot
+    SELECT id, playerName, playerTitle, avatarMascot
     FROM players
     WHERE id = ?
+  `).bind(id).first();
+
+  const account = await db.prepare(`
+    SELECT username
+    FROM player_accounts
+    WHERE player_id = ?
   `).bind(id).first();
 
   const { results } = await db.prepare(`
@@ -223,376 +167,362 @@ async function playerData(db, id) {
   `).bind(id).all();
 
   return {
-    player,
-    scores: results
+    player: player ? {
+      ...player,
+      username: account?.username || null
+    } : null,
+    scores: results || []
   };
 }
 
-// ========================================
-// MAIN AUTH API
-// ========================================
+async function createSession(db, playerId) {
+  const token = randomHex(32);
+  const tokenHash = await sha256(token);
+  const now = Date.now();
+  const expiresAt =
+    now + SESSION_DAYS * 24 * 60 * 60 * 1000;
 
-export async function onRequest({
-  request,
-  env
-}) {
+  await db.prepare(`
+    INSERT INTO player_sessions (
+      token_hash,
+      player_id,
+      created_at,
+      expires_at
+    )
+    VALUES (?, ?, ?, ?)
+  `).bind(
+    tokenHash,
+    playerId,
+    now,
+    expiresAt
+  ).run();
+
+  return { token, expiresAt };
+}
+
+export async function onRequest({ request, env }) {
   try {
     if (request.method !== "POST") {
-      return reply({
-        error: "method"
-      }, 405);
+      return reply({ error: "method" }, 405);
     }
 
     const origin = request.headers.get("Origin");
 
-    if (
-      origin &&
-      origin !== new URL(request.url).origin
-    ) {
-      return reply({
-        error: "origin"
-      }, 403);
+    if (origin && origin !== new URL(request.url).origin) {
+      return reply({ error: "origin" }, 403);
     }
 
     const raw = await request.text();
 
-    if (raw.length > 8192) {
-      return reply({
-        error: "invalid"
-      }, 400);
+    if (raw.length > 20000) {
+      return reply({ error: "payload_too_large" }, 413);
     }
 
-    let b;
+    let body;
 
     try {
-      b = JSON.parse(raw);
+      body = JSON.parse(raw);
     } catch {
-      return reply({
-        error: "invalid"
-      }, 400);
-    }
-
-    if (!b || typeof b !== "object") {
-      return reply({
-        error: "invalid"
-      }, 400);
+      return reply({ error: "invalid_json" }, 400);
     }
 
     const db = env.DB;
 
-    // ========================================
-    // ACCOUNT STATUS
-    // ========================================
-
-    if (b.action === "status") {
-      const player = await verifyPlayer(
-        db,
-        b.id,
-        b.secret
-      );
-
-      if (!player) {
-        return reply({
-          error: "auth"
-        }, 403);
-      }
-
-      const account = await db.prepare(`
-        SELECT username
-        FROM player_accounts
-        WHERE player_id = ?
-      `).bind(player.id).first();
-
-      return reply({
-        ok: true,
-        registered: !!account,
-        username: account?.username || null
-      });
+    if (!db) {
+      return reply({ error: "database_unavailable" }, 503);
     }
 
-    // ========================================
-    // VALIDATE USERNAME AND PASSWORD
-    // ========================================
-
-    const username = normalizeUsername(
-      b.username
-    );
-
-    if (!validUsername(username)) {
-      return reply({
-        error: "invalidUsername"
-      }, 400);
-    }
-
-    if (
-      !["register", "login", "recover"]
-        .includes(b.action)
-    ) {
-      return reply({
-        error: "invalid"
-      }, 400);
-    }
-
-    if (!validPassword(b.password)) {
-      return reply({
-        error: "invalidPassword"
-      }, 400);
-    }
-
-    // ========================================
-    // LIMIT AUTH ATTEMPTS
-    // ========================================
-
-    const ip = request.headers.get(
-      "CF-Connecting-IP"
-    ) || "unknown";
-
-    const ipKey = await sha256(
-      "ip:" + ip
-    );
-
-    if (!await allowAttempt(db, ipKey)) {
-      return reply({
-        error: "rateLimit"
-      }, 429);
-    }
-
-    const userKey = await sha256(
-      "user:" + username
-    );
-
-    if (!await allowAttempt(db, userKey)) {
-      return reply({
-        error: "rateLimit"
-      }, 429);
-    }
+    const action = String(body.action || "");
 
     // ========================================
     // REGISTER
+    // ผูกบัญชีเข้ากับโปรไฟล์เดิม
+    // ไม่สร้าง Player ID ใหม่
     // ========================================
 
-    if (b.action === "register") {
+    if (action === "register") {
+      const username = normalizeUsername(body.username);
+      const password = body.password;
+
+      if (!validUsername(username)) {
+        return reply({ error: "invalid_username" }, 400);
+      }
+
+      if (!validPassword(password)) {
+        return reply({ error: "invalid_password" }, 400);
+      }
+
+      const ip =
+        request.headers.get("CF-Connecting-IP") || "unknown";
+
+      const allowed = await allowAttempt(
+        db,
+        "register:" + await sha256(ip)
+      );
+
+      if (!allowed) {
+        return reply({ error: "too_many_attempts" }, 429);
+      }
+
+      if (!body.id || !validSecret(body.secret)) {
+        return reply({ error: "auth" }, 403);
+      }
+
+      // Verify the existing guest profile.
       const player = await verifyPlayer(
         db,
-        b.id,
-        b.secret
+        body.id,
+        body.secret
       );
 
       if (!player) {
-        return reply({
-          error: "auth"
-        }, 403);
+        return reply({ error: "auth" }, 403);
       }
 
       const existing = await db.prepare(`
-        SELECT username
+        SELECT player_id
+        FROM player_accounts
+        WHERE username = ?
+      `).bind(username).first();
+
+      if (existing) {
+        return reply({ error: "username_exists" }, 409);
+      }
+
+      const existingAccount = await db.prepare(`
+        SELECT player_id
         FROM player_accounts
         WHERE player_id = ?
       `).bind(player.id).first();
 
-      if (existing) {
-        return reply({
-          error: "alreadyRegistered"
-        }, 409);
+      if (existingAccount) {
+        return reply({ error: "alreadyRegistered" }, 409);
       }
 
-      const salt = randomHex(32);
-
-      const passwordHash = await hashPassword(
-        b.password,
-        salt
-      );
+      const salt = randomHex(16);
+      const passwordHash = await hashPassword(password, salt);
 
       try {
-        const result = await db.prepare(`
+        await db.prepare(`
           INSERT INTO player_accounts (
             player_id,
             username,
             password_hash,
             password_salt,
-            recovery_hash,
             created_at
           )
-          SELECT ?, ?, ?, ?, ?, ?
-          FROM players
-          WHERE id = ?
-            AND secret_hash = ?
+          VALUES (?, ?, ?, ?, ?)
         `).bind(
           player.id,
           username,
           passwordHash,
           salt,
-          "",
-          Date.now(),
-          player.id,
-          player.secret_hash
+          Date.now()
         ).run();
+      } catch (error) {
+        console.error("REGISTER ERROR:", error);
 
-        if (!result.meta.changes) {
-          return reply({
-            error: "auth"
-          }, 403);
+        if (String(error).includes("UNIQUE")) {
+          return reply({ error: "username_exists" }, 409);
         }
 
-      } catch (e) {
-        if (String(e).includes("UNIQUE")) {
-          return reply({
-            error: "duplicateAccount"
-          }, 409);
-        }
-
-        throw e;
+        throw error;
       }
 
       return reply({
         ok: true,
         username,
-        id: player.id
+        player: {
+          id: player.id,
+          username,
+          playerName: player.playerName,
+          playerTitle: player.playerTitle,
+          avatarMascot: player.avatarMascot
+        },
+        secret: body.secret
       });
     }
 
     // ========================================
-    // FIND ACCOUNT
+    // LOGIN
     // ========================================
 
-    const account = await db.prepare(`
-      SELECT *
-      FROM player_accounts
-      WHERE username = ?
-    `).bind(username).first();
+    if (action === "login") {
+      const username = normalizeUsername(body.username);
+      const password = body.password;
 
-    // ========================================
-    // LOGIN - MULTI DEVICE
-    // ========================================
-
-    if (b.action === "login") {
-      const passwordHash = await hashPassword(
-        b.password,
-        account?.password_salt ||
-          "00000000000000000000000000000000"
-      );
-
-      if (
-        !account ||
-        !equal(
-          passwordHash,
-          account.password_hash
-        )
-      ) {
-        return reply({
-          error: "wrongCredentials"
-        }, 401);
+      if (!validUsername(username) ||
+          typeof password !== "string") {
+        return reply({ error: "invalid_credentials" }, 400);
       }
 
-      const data = await playerData(
+      const ip =
+        request.headers.get("CF-Connecting-IP") || "unknown";
+
+      const allowed = await allowAttempt(
         db,
-        account.player_id
+        "login:" + await sha256(ip + ":" + username)
       );
 
-      if (!data.player) {
-        return reply({
-          error: "auth"
-        }, 403);
+      if (!allowed) {
+        return reply({ error: "too_many_attempts" }, 429);
       }
 
-      const secret = randomHex(32);
-      const tokenHash = await sha256(secret);
-      const loginTime = Date.now();
-      const expiresAt = loginTime + 30 * 24 * 60 * 60 * 1000;
+      const account = await db.prepare(`
+        SELECT
+          player_id,
+          username,
+          password_hash,
+          password_salt
+        FROM player_accounts
+        WHERE username = ?
+      `).bind(username).first();
 
-      // Store a separate 30-day session for this device.
-      // Keep the original players.secret_hash and other devices signed in.
-      await db.prepare(`
-        INSERT INTO player_sessions
-          (player_id, token_hash, expires_at, created_at)
-        VALUES (?, ?, ?, ?)
-      `).bind(
-        account.player_id,
-        tokenHash,
-        expiresAt,
-        loginTime
-      ).run();
+      if (!account) {
+        return reply({ error: "wrongCredentials" }, 401);
+      }
+
+      const passwordHash = await hashPassword(
+        password,
+        account.password_salt
+      );
+
+      if (!equal(passwordHash, account.password_hash)) {
+        return reply({ error: "wrongCredentials" }, 401);
+      }
+
+      const player = await db.prepare(`
+        SELECT *
+        FROM players
+        WHERE id = ?
+      `).bind(account.player_id).first();
+
+      if (!player) {
+        return reply({ error: "player_not_found" }, 404);
+      }
+
+      const session = await createSession(db, player.id);
 
       return reply({
         ok: true,
-        username,
-        id: account.player_id,
-        secret,
-        ...data
+        username: account.username,
+        player: {
+          id: player.id,
+          username: account.username,
+          playerName: player.playerName,
+          playerTitle: player.playerTitle,
+          avatarMascot: player.avatarMascot
+        },
+        secret: session.token,
+        expiresAt: session.expiresAt
       });
     }
 
     // ========================================
-    // FORGOT PASSWORD
+    // ME
     // ========================================
 
-    if (b.action === "recover") {
+    if (action === "me") {
       const player = await verifyPlayer(
         db,
-        b.id,
-        b.secret
+        body.id,
+        body.secret
       );
 
-      if (
-        !account ||
-        !player ||
-        account.player_id !== player.id
-      ) {
-        return reply({
-          error: "auth"
-        }, 403);
+      if (!player) {
+        return reply({ error: "unauthorized" }, 401);
       }
-
-      const salt = randomHex(32);
-
-      const passwordHash = await hashPassword(
-        b.password,
-        salt
-      );
-
-      const result = await db.prepare(`
-        UPDATE player_accounts
-        SET password_hash = ?,
-            password_salt = ?,
-            recovery_hash = ''
-        WHERE player_id = ?
-          AND username = ?
-      `).bind(
-        passwordHash,
-        salt,
-        player.id,
-        username
-      ).run();
-
-      if (!result.meta.changes) {
-        return reply({
-          error: "auth"
-        }, 403);
-      }
-
-      const data = await playerData(
-        db,
-        player.id
-      );
 
       return reply({
         ok: true,
-        username,
-        id: player.id,
-        secret: b.secret,
-        ...data
+        ...(await playerData(db, player.id))
       });
     }
 
-    return reply({
-      error: "invalid"
-    }, 400);
+    // ========================================
+    // LOGOUT
+    // ========================================
 
-  } catch (e) {
-    console.error("AUTH ERROR:", e.message);
+    if (action === "logout") {
+      const id = String(body.id || "");
+      const secret = String(body.secret || "");
+
+      if (!validSecret(secret)) {
+        return reply({ error: "unauthorized" }, 401);
+      }
+
+      const tokenHash = await sha256(secret);
+
+      // Revoke only this device's session.
+      await db.prepare(`
+        DELETE FROM player_sessions
+        WHERE player_id = ?
+          AND token_hash = ?
+      `).bind(id, tokenHash).run();
+
+      return reply({ ok: true });
+    }
+
+    // ========================================
+    // UPDATE PROFILE
+    // ========================================
+
+    if (action === "profile") {
+      const player = await verifyPlayer(
+        db,
+        body.id,
+        body.secret
+      );
+
+      if (!player) {
+        return reply({ error: "unauthorized" }, 401);
+      }
+
+      const playerName = String(body.playerName || "")
+        .trim().slice(0, 100);
+
+      const playerTitle = String(body.playerTitle || "")
+        .trim().slice(0, 30);
+
+      const avatarMascot = String(body.avatarMascot || "")
+        .trim().slice(0, 50);
+
+      if (!playerName || !playerTitle || !avatarMascot) {
+        return reply({ error: "invalid_profile" }, 400);
+      }
+
+      await db.prepare(`
+        UPDATE players
+        SET
+          playerName = ?,
+          playerTitle = ?,
+          avatarMascot = ?
+        WHERE id = ?
+      `).bind(
+        playerName,
+        playerTitle,
+        avatarMascot,
+        player.id
+      ).run();
+
+      return reply({
+        ok: true,
+        player: {
+          id: player.id,
+          playerName,
+          playerTitle,
+          avatarMascot
+        }
+      });
+    }
+
+    return reply({ error: "unknown_action" }, 400);
+
+  } catch (error) {
+    console.error("AUTH ERROR:", error);
 
     return reply({
-      error: "server"
-    }, 503);
+      error: "server_error"
+    }, 500);
   }
 }
