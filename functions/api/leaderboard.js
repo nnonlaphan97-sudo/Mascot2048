@@ -340,7 +340,9 @@ export async function onRequest({ request, env }) {
     }
 
     // ========================================
-    // AUTH - MULTI DEVICE SESSION
+
+    // ========================================
+    // AUTH - SECRET + MULTI DEVICE SESSION
     // ========================================
 
     const hash = await sha256(b.secret);
