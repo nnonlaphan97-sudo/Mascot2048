@@ -8661,12 +8661,7 @@ async function recoverLegacyBackupIfAvailable(options={}){
        const roomCount=Object.values(room.teamMascotScores||{}).reduce(
          (sum,rows)=>sum+Object.values(rows||{}).filter(v=>Number(v)>0).length,0
        );
-       alert(
-         'ยังไม่พบไฟล์สำรองคะแนนจากโปรไฟล์เก่าในเบราว์เซอร์นี้\\n\\n'+
-         `คะแนนในโปรไฟล์ปัจจุบัน: ${soloCount} รายการ\\n`+
-         `คะแนนห้องในเครื่อง: ${roomCount} รายการ\\n\\n`+
-         'หากคะแนนเดิมอยู่ในเบราว์เซอร์หรืออุปกรณ์อื่น ต้องเปิดเว็บไซต์จากอุปกรณ์นั้นเพื่อกู้คะแนน'
-       );
+       // Silent: no legacy backup is normal on a new/current browser.
      }
      legacyRecoveryScanDone=true;
      return {found:false,complete:false,reason:'no_backup'};
@@ -9291,6 +9286,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       const remoteDaily=remote?.jokerMissions?.[roomId];
       for(const [mascotId,record] of Object.entries(daily.completed||{})){
         if(!tbCloudAllowedMascot(roomId,mascotId))continue;
+        if(!tbIsValidJokerCompletion(roomId,mascotId,record))continue;
         if(remoteDaily?.date===today && remoteDaily?.completed?.[mascotId])continue;
         missionCompletions.push({
           roomId,mascotId,
@@ -9842,13 +9838,26 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
       {type:'tileMoves',target:1024,moves:35,title:'สปีดรัน 1024 รอบชิง',detail:'สร้างไทล์ 1024 ภายในไม่เกิน 35 ตาที่เดินสำเร็จ'}
     ]
   ];
+  const TB_JOKER_CAMPAIGN_RESET_AT = Date.parse('2026-12-02T19:12:00+07:00');
+  const TB_JOKER_CAMPAIGN_VERSION = '2026-12-02-reset-day1-v2';
   function tbMissionDayIndex(){
     const campaignStart=Date.parse('2026-12-02T00:00:00+07:00');
     const elapsed=Math.floor((Date.now()-campaignStart)/86400000);
     return Math.max(0,Math.min(8, elapsed));
   }
   function tbCurrentJokerMissions(){return TB_JOKER_WEEK[tbMissionDayIndex()];}
-  function tbEnsureJokerDaily(teamId){tbState.jokerDaily ||= {};let d=tbState.jokerDaily[teamId];const today=tbTodayKey();if(!d||d.date!==today){d={date:today,completed:{}};tbState.jokerDaily[teamId]=d;tbSave();}d.completed ||= {};return d;}
+  function tbEnsureJokerDaily(teamId){
+    tbState.jokerDaily ||= {};
+    let d=tbState.jokerDaily[teamId];
+    const today=tbTodayKey();
+    if(!d || d.date!==today || d.campaignVersion!==TB_JOKER_CAMPAIGN_VERSION){
+      d={date:today,campaignVersion:TB_JOKER_CAMPAIGN_VERSION,completed:{}};
+      tbState.jokerDaily[teamId]=d;
+      tbSave();
+    }
+    d.completed ||= {};
+    return d;
+  }
   function tbIsValidJokerCompletion(teamId,mascotId,record){
     const team=TB_CFG.teams.find(t=>t.id===teamId);
     if(!team||!team.members.includes(mascotId)||!record)return false;
@@ -9857,7 +9866,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const mission=tbCurrentJokerMissions()[slot];
     if(!mission||String(record.name||'')!==mission.title)return false;
     const completedAt=Number(record.completedAt);
-    if(!Number.isFinite(completedAt)||completedAt<=0)return false;
+    if(!Number.isFinite(completedAt)||completedAt<TB_JOKER_CAMPAIGN_RESET_AT)return false;
     const completedDate=new Date(completedAt+7*60*60*1000).toISOString().slice(0,10);
     return completedDate===tbTodayKey();
   }
@@ -9911,7 +9920,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
     const done=members.filter(id=>tbIsValidJokerCompletion(tbTeam.id,id,d.completed[id])).length;
     const unlocked=done===4;
     const dayNames=['พุธ','พฤหัสบดี','ศุกร์','เสาร์','อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี'];
-    $tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/9 · รีเซ็ต 00:00 น.`;
+    $tb('tbDailyReset').textContent=`วันที่ ${tbMissionDayIndex()+1}/9 · เริ่มภารกิจใหม่แล้ว · รีเซ็ต 00:00 น.`;
     $tb('tbDailyMissionList').innerHTML=`<div class="tb-daily-summary"><b>ภารกิจวัน${dayNames[tbMissionDayIndex()]}</b><span>${done}/4 หลานสำเร็จ</span></div>`+
       members.map((id,i)=>{
         const m=missions[i];
