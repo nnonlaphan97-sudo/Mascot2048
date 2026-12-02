@@ -8675,9 +8675,7 @@ async function recoverLegacyBackupIfAvailable(options={}){
 
      if(soloOK && roomOK){
        legacyRecoveryScanDone=true;
-       if(!options.silent && (soloCount||roomCount)){
-         alert(`พบคะแนนในอุปกรณ์นี้และส่งข้อมูลเพื่อซิงก์ออนไลน์แล้ว\nเกมเดี่ยว ${soloCount} รายการ\nคะแนนห้องในเครื่อง ${roomCount} รายการ`);
-       }
+       // Silent success: hide the confirmation popup after successful sync.
        return {found:!!(soloCount||roomCount),complete:true,reason:'active_device_synced',
          snapshot:{soloScores:Array(soloCount),roomMascotScores:Array(roomCount),roomPlayerScores:[]}};
      }
