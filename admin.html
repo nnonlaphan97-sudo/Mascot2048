@@ -1,137 +1,61 @@
 <!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<title>My Little Grandkid 2048 · Admin</title>
+<html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Grandkid 2048 Admin</title>
 <style>
-@font-face{font-family:SWU;src:url("images/polcasan/Srinakharinwirot-Regular.ttf")}
-*{box-sizing:border-box}
-:root{--bg:#f2f6fc;--card:#fff;--ink:#30435c;--muted:#8294aa;--blue:#638fbe;--line:#e8eef6;--green:#32966a}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:SWU,system-ui,sans-serif}
-main{max-width:1050px;margin:auto;padding:22px 15px 50px}
-[hidden]{display:none!important}
-button,input{font:inherit;border:0;border-radius:13px;padding:12px 14px}
-button{background:var(--blue);color:#fff;cursor:pointer}
-button:disabled{opacity:.6}
-input{width:100%;background:#f0f4fa;color:var(--ink);outline:none}
-.login{max-width:390px;margin:12vh auto;background:#fff;border-radius:22px;padding:25px;text-align:center;box-shadow:0 5px 20px #263d5c12}
-.login button{width:100%;margin-top:12px}
-.header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.header h1{font-size:25px;margin:3px 0}
-.header p{margin:0;color:var(--muted);font-size:13px}
-.header small,.eyebrow{color:var(--muted);letter-spacing:.08em;font-size:11px}
-.logout{background:#e8eef6;color:#52657e}
-.refresh-note{font-size:12px;color:var(--muted);text-align:right;margin:-8px 2px 15px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.stat,.panel{background:var(--card);border-radius:18px;padding:17px;box-shadow:0 3px 12px #263d5c0a}
-.stat span{display:block;color:var(--muted);font-size:13px}
-.stat strong{display:block;font-size:30px;color:var(--blue);line-height:1.25;margin:7px 0}
-.stat small{color:var(--muted);font-size:12px}
-.section{margin-top:20px}
-.section h2{font-size:19px;margin:0 0 12px}
-.tabs{display:flex;gap:8px;margin:20px 0 14px}
-.tabs button{background:#e5edf7;color:#52657e;flex:1}
-.tabs button.active{background:var(--blue);color:#fff}
-.panel{margin-bottom:14px}
-.panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
-.panel-head h2,.panel-head h3{margin:0;font-size:18px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.name{font-weight:bold;overflow-wrap:anywhere}
-.meta{font-size:12px;color:var(--muted);line-height:1.7}
-.score{font-weight:bold;color:var(--blue);white-space:nowrap}
-.rank{width:27px;height:27px;display:inline-grid;place-items:center;border-radius:9px;background:#edf3fa;color:#557da8;margin-right:8px}
-.pill{font-size:11px;border-radius:20px;padding:4px 9px;background:#edf3fa;color:#60758e}
-.online{color:var(--green)}
-.offline{color:#9aa8b8}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.search{margin-bottom:10px}
-.error{color:#c34d59;margin-top:10px;white-space:pre-wrap}
-.empty{color:var(--muted);padding:15px 0;text-align:center}
-@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.header h1{font-size:21px}.stat{padding:14px}.stat strong{font-size:26px}}
-</style>
-</head>
-<body><main>
-<section id="loginPage" class="login">
-<div class="eyebrow">MY LITTLE GRANDKID 2048</div>
-<h1>หลังบ้านผู้ดูแล</h1>
-<p class="meta">เข้าสู่ระบบเพื่อดูสถิติและอันดับ</p>
-<form id="loginForm"><input id="password" type="password" placeholder="รหัสผ่านผู้ดูแล" autocomplete="current-password" required><button id="loginButton">เข้าสู่ระบบ</button></form>
-<div id="loginError" class="error"></div>
-</section>
-<section id="dashboard" hidden>
-<header class="header"><div><small>ADMIN DASHBOARD</small><h1>My Little Grandkid 2048</h1><p id="updatedAt">กำลังโหลด...</p></div><button class="logout" id="logoutButton">ออกจากระบบ</button></header>
-<div class="refresh-note">อัปเดตข้อมูลอัตโนมัติทุก 1 ชั่วโมง · กดรีเฟรชเพื่อดูข้อมูลล่าสุด</div>
-<div id="dashboardError" class="error"></div>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#30435c;font-family:system-ui,-apple-system,sans-serif}main{max-width:1120px;margin:auto;padding:22px 15px 60px}[hidden]{display:none!important}button,input{font:inherit;border:0;border-radius:12px;padding:12px 14px}button{background:#7199c3;color:white;cursor:pointer}input{width:100%;background:#edf2f8;color:#30435c}.login{max-width:390px;margin:12vh auto;background:white;border-radius:22px;padding:25px;text-align:center;box-shadow:0 5px 20px #263d5c12}.login button{width:100%;margin-top:12px}.head{display:flex;justify-content:space-between;align-items:center;gap:12px}.head h1{font-size:25px;margin:3px 0}.muted{color:#8394a9;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}.card{background:white;border-radius:18px;padding:16px;box-shadow:0 3px 12px #263d5c09;margin-bottom:14px}.stat span{display:block;color:#8394a9;font-size:13px}.stat strong{display:block;font-size:29px;color:#638fbe;margin:5px 0}.tabs{display:flex;gap:8px;margin:20px 0 14px}.tabs button{flex:1;background:#e4ebf4;color:#52657e}.tabs button.active{background:#7199c3;color:white}.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card h2{font-size:18px;margin:0 0 12px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #edf1f6}.row:last-child{border:0}.rank{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:#edf3fa;margin-right:7px}.score{font-weight:700;color:#638fbe;white-space:nowrap}.sub{font-size:12px;color:#8394a9;margin-top:3px}.bar{height:7px;background:#edf1f6;border-radius:9px;overflow:hidden;margin-top:5px}.bar i{display:block;height:100%;background:#7da3cc}.pill{font-size:11px;background:#edf3fa;border-radius:20px;padding:4px 9px}.ok{color:#299568}.warn{color:#b67a36}.bad{color:#bf5962}.error{color:#bf5962;white-space:pre-wrap;margin:10px 0}.search{margin-bottom:8px}.logout{background:#e6edf5;color:#52657e}.empty{padding:15px;text-align:center;color:#8394a9}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.head h1{font-size:20px}.stat strong{font-size:25px}}
+</style></head><body><main>
+<section id="login" class="login"><div class="muted">MY LITTLE GRANDKID 2048</div><h2>หลังบ้านผู้ดูแล</h2><p class="muted">เข้าสู่ระบบเพื่อดูข้อมูลเกม</p><form id="loginForm"><input id="password" type="password" placeholder="รหัสผ่านผู้ดูแล" required><button id="loginBtn">เข้าสู่ระบบ</button></form><div id="loginError" class="error"></div></section>
+<section id="app" hidden>
+<header class="head"><div><div class="muted">ADMIN DASHBOARD</div><h1>My Little Grandkid 2048</h1><div class="muted" id="updated">กำลังโหลด...</div></div><button class="logout" id="logout">ออกจากระบบ</button></header>
+<div class="muted" style="text-align:right;margin-top:8px">อัปเดตอัตโนมัติทุก 1 ชั่วโมง · ปุ่มรีเฟรชใช้ดูข้อมูลทันที</div><div id="error" class="error"></div>
 <div class="grid">
-<article class="stat"><span>กำลังออนไลน์</span><strong id="online">0</strong><small>ใช้งานใน 6 นาทีล่าสุด</small></article>
-<article class="stat"><span>ผู้เล่นทั้งหมด</span><strong id="players">0</strong><small>โปรไฟล์ที่สร้างแล้ว</small></article>
-<article class="stat"><span>เล่นเดี่ยว</span><strong id="soloPlayers">0</strong><small>ผู้เล่นที่มีประวัติคะแนนเดี่ยว</small></article>
-<article class="stat"><span>เล่นทีม</span><strong id="teamPlayers">0</strong><small>ผู้เล่นที่มีคะแนนในห้องทีม</small></article>
-<article class="stat"><span>จำนวนรอบเล่นเดี่ยว</span><strong id="soloGames">0</strong><small>จากบันทึกกิจกรรม</small></article>
-<article class="stat"><span>จำนวนผู้เล่นทีม</span><strong id="teamGames">0</strong><small>ผู้เล่นที่มีสถิติในทีม</small></article>
-<article class="stat"><span>เข้าชมทั้งหมด</span><strong id="visits">0</strong><small>รวมทุกครั้งที่เข้าชม</small></article>
-<article class="stat"><span>ผู้เข้าชมไม่ซ้ำ</span><strong id="visitors">0</strong><small>ตามเบราว์เซอร์</small></article>
+<div class="card stat"><span>กำลังออนไลน์</span><strong id="online">0</strong><small class="muted">ใช้งานใน 6 นาทีล่าสุด</small></div>
+<div class="card stat"><span>ผู้เล่นทั้งหมด</span><strong id="players">0</strong><small class="muted">โปรไฟล์</small></div>
+<div class="card stat"><span>ผู้เล่นใหม่วันนี้</span><strong id="newToday">0</strong><small class="muted">อิงกิจกรรม first_seen</small></div>
+<div class="card stat"><span>ผู้เข้าชมไม่ซ้ำ</span><strong id="visitors">0</strong><small class="muted">ตาม visitor/browser</small></div>
+<div class="card stat"><span>เล่นเดี่ยว</span><strong id="soloPlayers">0</strong><small class="muted">มีคะแนนเดี่ยว</small></div>
+<div class="card stat"><span>เล่นทีม</span><strong id="teamPlayers">0</strong><small class="muted">มีคะแนนทีม</small></div>
+<div class="card stat"><span>จำนวนเกมที่บันทึก</span><strong id="games">0</strong><small class="muted">จาก player_activity</small></div>
+<div class="card stat"><span>เข้าชมทั้งหมด</span><strong id="visits">0</strong><small class="muted">visit_count</small></div>
 </div>
-<nav class="tabs"><button class="active" data-tab="solo">อันดับเดี่ยว</button><button data-tab="team">อันดับทีม</button><button data-tab="players">ผู้เล่น</button></nav>
-<section id="tabSolo">
-<div class="two">
-<div class="panel"><div class="panel-head"><h2>อันดับผู้เล่นเดี่ยว</h2><span class="pill">คะแนนสูงสุด</span></div><div id="soloRanking"></div></div>
-<div class="panel"><div class="panel-head"><h2>หลานที่มีคนเล่นมาก</h2></div><div id="mascotRanking"></div></div>
-</div>
+<nav class="tabs"><button class="active" data-tab="overview">ภาพรวม</button><button data-tab="solo">เดี่ยว</button><button data-tab="team">ทีม</button><button data-tab="missions">ภารกิจ</button><button data-tab="players">ผู้เล่น</button><button data-tab="alerts">แจ้งเตือน</button></nav>
+<section id="overview">
+<div class="two"><div class="card"><h2>หลานยอดนิยม</h2><div class="muted">นับเกมและผู้เล่นจาก player_activity โดยอิงมาสคอตล่าสุดของ visitor</div><div id="mascotPopularity"></div></div><div class="card"><h2>กิจกรรมล่าสุด</h2><div id="recent"></div></div></div>
 </section>
-<section id="tabTeam" hidden>
-<div class="panel"><div class="panel-head"><h2>อันดับคะแนนรวมแต่ละห้อง</h2><span class="pill">รวมคะแนนสูงสุดรายมาสคอต</span></div><div id="teamRanking"></div></div>
-<div class="panel"><div class="panel-head"><h2>อันดับสมาชิกในทีม</h2><span class="pill">คะแนนสูงสุดรายผู้เล่น</span></div><div id="teamPlayerRanking"></div></div>
-</section>
-<section id="tabPlayers" hidden>
-<div class="panel"><div class="panel-head"><h2>รายชื่อผู้เล่น</h2></div><input id="search" class="search" placeholder="ค้นหาชื่อผู้เล่น..."><div id="playerList"></div></div>
-<div class="panel"><div class="panel-head"><h2>กิจกรรมล่าสุด</h2></div><div id="recent"></div></div>
-</section>
+<section id="solo" hidden><div class="card"><h2>อันดับผู้เล่นเดี่ยว</h2><div class="muted">คะแนนสูงสุดต่อผู้เล่น</div><div id="soloRanking"></div></div></section>
+<section id="team" hidden><div class="card"><h2>อันดับคะแนนรวมแต่ละห้อง</h2><div id="teamRanking"></div></div><div class="card"><h2>MVP / อันดับสมาชิกทีม</h2><div id="teamPlayers"></div></div></section>
+<section id="missions" hidden><div class="card"><h2>ภารกิจลูกคุณหนูวันนี้</h2><div id="missionSummary"></div></div></section>
+<section id="players" hidden><div class="card"><h2>ค้นหาและตรวจสอบผู้เล่น</h2><input id="search" class="search" placeholder="ค้นหาชื่อผู้เล่น..."><div id="playerList"></div></div></section>
+<section id="alerts" hidden><div class="card"><h2>ระบบแจ้งเตือนความผิดปกติ</h2><div class="muted">ตรวจจากความสัมพันธ์ของข้อมูลและความผิดพลาดในการอ่านฐานข้อมูลที่ตรวจพบได้</div><div id="anomalies"></div></div></section>
 </section></main>
 <script>
-const $=id=>document.getElementById(id);
-const fmt=n=>Number(n||0).toLocaleString('th-TH');
+const $=id=>document.getElementById(id),fmt=n=>Number(n||0).toLocaleString('th-TH');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const mascots={polcasan:'โพก้าซัง',nongnooong:'น้องนุ่ง',mrsaturnworld:'มิสเตอร์ แซตเทิร์นเวิลด์',permpoon:'เพิ่มพูน',yuzumumu:'ยูซุมุมุ',jaidee:'ใจดี',tomafox:'โทมะฟ้อกซ์',avocean:'อะโวเชี่ยน',jummo:'จัมโม่',babii:'เบบี๋',lookkhunnoo:'ลูกคุณหนู',samruay:'สำรวย',kingman:'คิงแมน',muvmuv:'เมิฟเมิฟ',lykyou:'ไลค์ยู',paody:'เปาดี้',lunar:'ลูน่า',domaii:'โดเมียร์',neona:'นีออนน่า',smyle:'สไมล์',wesley:'เวสลีย์',metaa:'เมต้า',any:'เอนี่',guinzly:'กวินซ์ลี่',momo:'โมโม่',ceri:'เซรี่',nilknhake:'นิ้ลเน้ค',rexxa:'เร็กซ่า',vimmy:'วิมมี่',jewel:'เจเวล',ponpon:'ป้อนป้อน',flarey:'แฟลรี่',renjin:'เร็นจิน'};
-const rooms={team1:'ห้อง 1',team2:'ห้อง 2',team3:'ห้อง 3',team4:'ห้อง 4',team5:'ห้อง 5',team6:'ห้อง 6',team7:'ห้อง 7',team8:'ห้อง 8'};
-let password='',timer=null,busy=false,version=0,dataCache=null;
-function playerName(p){return ((p.playerTitle||'')+(p.playerName||'')).trim()||'ผู้เล่นไม่ระบุชื่อ'}
-function date(v){return v?new Date(Number(v)).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'}):'ไม่มีข้อมูล'}
-function itemRow(rank,title,sub,score){return `<div class="row"><div><span class="rank">${rank}</span><span class="name">${esc(title)}</span><div class="meta">${esc(sub||'')}</div></div><div class="score">${fmt(score)}</div></div>`}
-function showTab(t){['solo','team','players'].forEach(x=>{$('tab'+x[0].toUpperCase()+x.slice(1)).hidden=x!==t;document.querySelector(`[data-tab="${x}"]`).classList.toggle('active',x===t)})}
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-async function load(){
- if(!password||busy||document.hidden)return;busy=true;const v=version;
- try{
-  const res=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({password})});
-  const d=await res.json();if(v!==version)return;
-  if(res.status===401){logout();$('loginError').textContent='รหัสผ่านไม่ถูกต้อง';return}
-  if(!res.ok||!d.ok)throw Error(d.error||'โหลดข้อมูลไม่สำเร็จ');
-  dataCache=d;$('loginPage').hidden=true;$('dashboard').hidden=false;
-  $('updatedAt').textContent='อัปเดตล่าสุด '+date(d.updatedAt);
-  for(const [id,key] of [['online','online'],['players','players'],['soloPlayers','soloPlayers'],['teamPlayers','teamPlayers'],['soloGames','soloGames'],['teamGames','teamGames'],['visits','visits'],['visitors','visitors']])$(id).textContent=fmt(d.stats[key]);
-  $('soloRanking').innerHTML=(d.soloRanking||[]).map((p,i)=>itemRow(i+1,playerName(p),mascots[p.mascotId]||p.mascotId,p.score)).join('')||'<div class="empty">ยังไม่มีคะแนนเดี่ยว</div>';
-  $('mascotRanking').innerHTML=(d.mascotRanking||[]).map((p,i)=>itemRow(i+1,mascots[p.mascotId]||p.mascotId,`${fmt(p.totalPlayers)} คน · คะแนนสูงสุด ${fmt(p.bestScore)}`,p.totalPlayers)).join('')||'<div class="empty">ยังไม่มีข้อมูล</div>';
-  $('teamRanking').innerHTML=(d.teamRanking||[]).map((p,i)=>itemRow(i+1,rooms[p.room_id]||p.room_id,`${fmt(p.memberCount)} มาสคอตมีคะแนน`,p.totalScore)).join('')||'<div class="empty">ยังไม่มีคะแนนทีม</div>';
-  $('teamPlayerRanking').innerHTML=(d.teamPlayerRanking||[]).map((p,i)=>itemRow(i+1,p.player_name,`${rooms[p.room_id]||p.room_id} · ${mascots[p.mascot_id]||p.mascot_id}`,p.best_score)).join('')||'<div class="empty">ยังไม่มีข้อมูลสมาชิกทีม</div>';
-  window.adminPlayers=d.playerList||[];renderPlayers();
-  $('recent').innerHTML=(d.recent||[]).map(p=>`<div class="row"><div><div class="name">${esc(playerName(p))}</div><div class="meta">${esc(mascots[p.mascot_id]||p.mascot_id||'ผู้เข้าชม')} · เข้าใช้ล่าสุด ${date(p.last_seen)}</div></div><span class="pill">${fmt(p.games_played)} เกม</span></div>`).join('')||'<div class="empty">ยังไม่มีข้อมูลกิจกรรม</div>';
-  $('dashboardError').textContent='';
-  if(!timer)timer=setInterval(load,3600000);
- }catch(e){if(v===version)$('dashboardError').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message}
- finally{busy=false;$('loginButton').disabled=false}
-}
-function renderPlayers(){
- const q=$('search').value.trim().toLowerCase();
- const list=(window.adminPlayers||[]).filter(p=>playerName(p).toLowerCase().includes(q));
- $('playerList').innerHTML=list.map(p=>`<div class="row"><div><div class="name">${esc(playerName(p))}</div><div class="meta">${esc(mascots[p.avatarMascot]||p.avatarMascot||'ยังไม่เลือกหลาน')} · เล่น ${fmt(p.gamesPlayed)} เกม · ล่าสุด ${date(p.lastSeen)}</div></div><div class="score">${fmt(p.bestScore)}</div></div>`).join('')||'<div class="empty">ไม่พบผู้เล่น</div>';
-}
-$('search').addEventListener('input',renderPlayers);
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();if(busy)return;password=$('password').value;$('loginButton').disabled=true;$('loginError').textContent='';version++;load()});
-$('logoutButton').addEventListener('click',logout);
-function logout(){version++;password='';if(timer)clearInterval(timer);timer=null;$('dashboard').hidden=true;$('loginPage').hidden=false;$('password').value='';$('loginError').textContent='';}
+const mascots={lykyou:'ไลค์ยู',paody:'เปาดี้',rexxa:'เร็กซ่า',momo:'โมโม่',avocean:'อะโวเชี่ยน',ponpon:'ป้อนป้อน',any:'เอนี่',smyle:'สไมล์',tomafox:'โทมะฟ้อกซ์',neona:'นีออนน่า',muvmuv:'เมิฟเมิฟ',babii:'เบบี๋',polcasan:'โพก้าซัง',samruay:'สำรวย',renjin:'เร็นจิน',nongnooong:'น้องนุ่ง',kingman:'คิงแมน',lunar:'ลูน่า',flarey:'แฟลรี่',wesley:'เวสลีย์',jummo:'จัมโม่',jewel:'เจเวล',ceri:'เซรี่',metaa:'เมต้า',domaii:'โดเมียร์',guinzly:'กวินซ์ลี่',vimmy:'วิมมี่',mrsaturnworld:'มิสเตอร์แซตเทิร์นเวิลด์',permpoon:'เพิ่มพูน',jaidee:'ใจดี',nilknhake:'นิ้ลเน้ค',yuzumumu:'ยูซุมุมุ',lookkhunnoo:'ลูกคุณหนู'};
+const roomName=id=>'ห้อง '+String(id||'').replace('team','');
+let password='',timer=null,busy=false,version=0,cache=null,players=[];
+function fullName(p){return ((p.playerTitle||'')+(p.playerName||'')).trim()||'ผู้เล่นไม่ระบุชื่อ'}
+function when(v){return v?new Date(Number(v)).toLocaleString('th-TH',{timeZone:'Asia/Bangkok'}):'ไม่มีข้อมูล'}
+function row(i,title,sub,value){return `<div class="row"><div><span class="rank">${i}</span><b>${esc(title)}</b><div class="sub">${esc(sub||'')}</div></div><b class="score">${fmt(value)}</b></div>`}
+function tab(t){['overview','solo','team','missions','players','alerts'].forEach(k=>{$(k).hidden=k!==t;document.querySelector(`[data-tab="${k}"]`).classList.toggle('active',k===t)})}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function renderPlayers(){let q=$('search').value.trim().toLowerCase();let a=players.filter(p=>fullName(p).toLowerCase().includes(q)||String(p.id).toLowerCase().includes(q));$('playerList').innerHTML=a.map(p=>`<div class="row"><div><b>${esc(fullName(p))}</b><div class="sub">ID: ${esc(p.id)} · หลาน: ${esc(mascots[p.avatarMascot]||p.avatarMascot||'-')} · บัญชี: ${p.hasAccount?'ผูกบัญชีแล้ว':'Guest'}<br>เล่น ${fmt(p.gamesPlayed)} เกม · ล่าสุด ${when(p.lastSeen)}</div></div><div class="score">เดี่ยว ${fmt(p.bestScore)}<br>ทีม ${fmt(p.teamBest)}</div></div>`).join('')||'<div class="empty">ไม่พบผู้เล่น</div>'}
+$('search').oninput=renderPlayers;
+async function load(){if(!password||busy||document.hidden)return;busy=true;let v=version;try{let r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({password})});let d=await r.json();if(v!==version)return;if(r.status===401){logout();$('loginError').textContent='รหัสผ่านไม่ถูกต้อง';return}if(!r.ok||!d.ok)throw Error(d.message||d.error||'โหลดข้อมูลไม่สำเร็จ');cache=d;
+for(let k of ['online','players','newToday','visitors','soloPlayers','teamPlayers','games','visits'])$(k).textContent=fmt(d.stats[k]);
+$('updated').textContent='อัปเดตล่าสุด '+when(d.updatedAt);
+$('mascotPopularity').innerHTML=(d.mascotPopularity||[]).map((x,i)=>row(i+1,mascots[x.mascotId]||x.mascotId,`${fmt(x.games)} เกม · ผู้เล่น ${fmt(x.players)} คน`,x.games)).join('')||'<div class="empty">ยังไม่มีข้อมูลการเล่น</div>';
+$('soloRanking').innerHTML=(d.soloRanking||[]).map((x,i)=>row(i+1,fullName(x),mascots[x.mascotId]||x.mascotId,x.score)).join('')||'<div class="empty">ยังไม่มีคะแนนเดี่ยว</div>';
+$('teamRanking').innerHTML=(d.teamRanking||[]).map((x,i)=>row(i+1,x.roomName,`${x.memberCount}/4 หลานมีคะแนน · MVP ${x.mvp?x.mvp.player_name:'-'}`,x.totalScore)).join('');
+$('teamPlayers').innerHTML=(d.teamPlayerRanking||[]).map((x,i)=>row(i+1,x.player_name,`${roomName(x.room_id)} · ${mascots[x.mascot_id]||x.mascot_id}`,x.best_score)).join('')||'<div class="empty">ยังไม่มีสมาชิกทีม</div>';
+$('missionSummary').innerHTML=`<div class="row"><b>วันที่ ${esc(d.missions.dateKey)}</b><b>${fmt(d.missions.completed)} / ${fmt(d.missions.required)} สำเร็จ</b></div>`+Object.values(d.missions.rooms).map(x=>`<div class="row"><div><b>${roomName(x.roomId)}</b><div class="sub">${x.unlocked?'ปลดล็อกครบแล้ว':'ยังทำไม่ครบ'}</div></div><span class="pill">${x.completed}/${x.required}</span></div>`).join('');
+$('recent').innerHTML=(d.recent||[]).slice(0,12).map(x=>`<div class="row"><div><b>${esc(((x.playerTitle||'')+(x.playerName||''))||'ผู้เล่น/ผู้เยี่ยมชม')}</b><div class="sub">${esc(mascots[x.mascot_id]||x.mascot_id||'-')} · ${when(x.last_seen)}</div></div><span class="pill">${fmt(x.games_played)} เกม</span></div>`).join('')||'<div class="empty">ยังไม่มีกิจกรรม</div>';
+players=d.playerList||[];renderPlayers();
+$('anomalies').innerHTML=(d.anomalies||[]).map(x=>`<div class="row"><div><b class="${x.level==='warning'?'warn':'ok'}">${esc(x.title)}</b><div class="sub">${esc(x.detail)}</div></div><span class="pill">${esc(x.level)}</span></div>`).join('')||'<div class="empty ok">ไม่พบความผิดปกติจากการตรวจสอบที่มี</div>';
+if(d.warnings?.length)$('error').textContent='มีบางส่วนของข้อมูลอ่านไม่ได้: '+d.warnings.map(x=>x.section).join(', ');else $('error').textContent='';
+$('login').hidden=true;$('app').hidden=false;if(!timer)timer=setInterval(load,3600000);
+}catch(e){$('error').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message}finally{busy=false;$('loginBtn').disabled=false}}
+$('loginForm').onsubmit=e=>{e.preventDefault();password=$('password').value;$('loginBtn').disabled=true;$('loginError').textContent='';version++;load()};
+$('logout').onclick=logout;function logout(){version++;password='';if(timer)clearInterval(timer);timer=null;$('app').hidden=true;$('login').hidden=false;$('password').value=''}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&password)load()});
 </script></body></html>
