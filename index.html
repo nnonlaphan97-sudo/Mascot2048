@@ -5208,7 +5208,7 @@ let onlineRefreshBusy = false;
 let onlineBusy = false;
 let profileBusy = false;
 function onlineSecret(){ if(!save.onlineSecret){save.onlineSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');persist();} return save.onlineSecret; }
-async function onlinePost(action,extra){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
+async function onlinePost(action,extra){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok||b.ok===false||b.error)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
 async function refreshOnline(force = true){
   if (onlineRefreshBusy) return false;
   onlineRefreshBusy = true;
@@ -5231,7 +5231,7 @@ async function refreshOnline(force = true){
 let syncTimer;
 function queueScoreSync(){if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncAllCloudData(true);},60000);}
 async function syncOnline(){
-  if(onlineBusy||profileBusy||!save.onlineRegistered)return false;
+  if(onlineBusy||profileBusy||!save.onlineRegistered||!save.playerId||!save.onlineSecret)return false;
   onlineBusy=true;
   try{
     const best=new Map();
@@ -5342,13 +5342,9 @@ function getChampion(id = "all") {
 }
 
 function getPersonalBest(id) {
-
-  return getRecords(id).find(
-
-    record => record.playerId === save.playerId
-
-  )?.score || 0;
-
+  if(!save.playerId)return 0;
+  const own=[...onlineRecords,...save.records].filter(r=>r.playerId===save.playerId&&(id==='all'||r.mascotId===id)&&legacyValidSoloScore(r.mascotId,Number(r.score)));
+  return own.reduce((best,r)=>Math.max(best,Number(r.score)),0);
 }
 
 function playerDisplayName(person = save) {
@@ -8576,22 +8572,29 @@ async function resumeLegacyCloudImport(options={}){
 }
 function archiveAccountSave(){const copy={...save};if(copy.accountUsername)delete copy.onlineSecret;localStorage.setItem(SAVE_KEY+'_backup_'+save.playerId,JSON.stringify(copy));}
 function installAccount(b,options={}){
- const sourceSave=options.importLegacy && save && !save.accountUsername ? JSON.parse(JSON.stringify(save)) : null;
- let previous=save.playerId===b.id?save:null;
- if(!previous){try{previous=JSON.parse(localStorage.getItem(SAVE_KEY+'_backup_'+b.id)||'null');}catch(e){}}
  const p=b.player;
- const legacySnapshot=options.importLegacy && sourceSave ? legacyBuildSnapshot(sourceSave,b.id) : null;
+ const accountId=p?.id;
+ if(typeof accountId!=='string'||!accountId||typeof b.secret!=='string'||!b.secret||!b.username)throw Error('invalid_account_response');
+ // Repair only records from the same authenticated username with missing IDs.
+ const sameAccount=save.accountUsername===b.username;
+ const brokenAccount=sameAccount&&save.playerId!==accountId;
+ const repaired=brokenAccount?{...save,records:(save.records||[]).filter(r=>r.playerId==null||r.playerId===accountId).map(r=>({...r,playerId:accountId}))}:null;
+ const sourceSave=options.importLegacy && save && !save.accountUsername ? JSON.parse(JSON.stringify(save)) : null;
+ let previous=save.playerId===accountId?save:repaired;
+ if(!previous){try{previous=JSON.parse(localStorage.getItem(SAVE_KEY+'_backup_'+accountId)||'null');}catch(e){}}
+ const legacySnapshot=options.importLegacy && sourceSave ? legacyBuildSnapshot(sourceSave,accountId) : null;
  if(legacySnapshot){
    try{localStorage.setItem(LEGACY_CLOUD_IMPORT_KEY,JSON.stringify(legacySnapshot));}
    catch(e){console.warn('Could not stage legacy score import',e);}
  }
- const records=legacyMergeRecords(previous?.records,sourceSave,b.id,{
+ const records=legacyMergeRecords(previous?.records,sourceSave,accountId,{
    playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,scores:b.scores||[]
  });
  const progress=legacyMergeProgress(sourceSave||{},previous||{});
- legacyRemapRoomPlayer(sourceSave?.playerId,b.id,p);
+ legacyRemapRoomPlayer(sourceSave?.playerId,accountId,p);
  clearTimeout(syncTimer);syncTimer=null;
- save={playerId:b.id,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:progress.games,collections:progress.collections,records};
+ save={playerId:accountId,playerName:p.playerName,playerTitle:p.playerTitle,avatarMascot:p.avatarMascot,onlineRegistered:true,onlineSecret:b.secret,accountUsername:b.username,games:progress.games,collections:progress.collections,records};
+ onlineRecords=[];onlineReady=false;rankingCache.clear();
  persist();
 }
 function legacyFindBackupCandidates(){
@@ -8823,11 +8826,11 @@ $('accountForm').addEventListener('submit',async e=>{
   const b=await response.json();if(!response.ok||!b.ok)throw Error(b.error||'server');
   let legacyImportResult=null;if(accountAction==='register'){save.accountUsername=b.username;persist();}else{installAccount(b,{importLegacy:accountAction==='login'});if(accountAction==='login')legacyImportResult=await resumeLegacyCloudImport({silent:true});}
   $('accountForm').reset();renderProfile();
-  if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
+  if(legacyImportResult?.found&&!legacyImportResult.complete)alert(accountText('เข้าสู่ระบบสำเร็จ แต่การกู้คะแนนเก่ายังส่งขึ้นออนไลน์ไม่ครบ ระบบเก็บข้อมูลไว้และจะลองใหม่อัตโนมัติ ('+String(legacyImportResult.error||'upload_failed')+')','Signed in, but the old scores could not all be uploaded. They are safely saved and will be retried automatically.'));
   else if(legacyImportResult?.complete)alert(`กู้คะแนนเก่าขึ้นออนไลน์สำเร็จ\nเกมเดี่ยว ${legacyImportResult.snapshot.soloScores.length} รายการ\nคะแนนห้อง ${legacyImportResult.snapshot.roomMascotScores.length} รายการ`);
   if(accountAction==='recover')alert(accountText('เปลี่ยนรหัสผ่านแล้ว','Password changed'));
   closeModal('accountModal');location.reload();
- }catch(err){const messages={wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
+ }catch(err){const messages={invalid_account_response:['ข้อมูลบัญชีจากเซิร์ฟเวอร์ไม่ครบ กรุณาลองเข้าสู่ระบบใหม่','Incomplete account response. Please sign in again.'],too_many_attempts:['ลองหลายครั้งเกินไป กรุณารอสักครู่','Too many attempts. Try again later.'],wrongCredentials:['ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง','Incorrect username or password'],duplicateAccount:['ชื่อผู้ใช้นี้ถูกใช้แล้ว','Username already taken'],alreadyRegistered:['โปรไฟล์นี้มีบัญชีแล้ว กรุณาเข้าสู่ระบบ','This profile already has an account. Please sign in.'],rateLimit:['ลองหลายครั้งเกินไป กรุณารอ 15 นาที','Too many attempts. Wait 15 minutes.'],wrongRecoveryCode:['รหัสกู้คืนไม่ถูกต้อง','Incorrect recovery code'],auth:['กรุณาใช้เครื่องที่ยังเข้าถึงบัญชีนี้ได้','Use a device that still has access to this account.']};const m=messages[err.message]||['ดำเนินการไม่สำเร็จ กรุณาลองใหม่','Unable to complete request. Try again.'];$('accountError').textContent=accountText(...m);}
  finally{accountBusy=false;$('accountSubmit').disabled=false;$('accountCancel').disabled=false;}
 });
 
