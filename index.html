@@ -2200,6 +2200,23 @@ html[data-mode="dark"] #teamPage .tb-mvp,html[data-mode="dark"] #teamPage .tb-ga
 html[data-mode="dark"] #teamPage .tb-title,html[data-mode="dark"] #teamPage .tb-member b{color:#dce8f6}
 @media(max-width:370px){.tb-members{gap:5px}.tb-member b{font-size:10px}.tb-stat strong{font-size:18px}.tb-game-cover{width:108px;height:74px;flex-basis:108px}.tb-charm{width:48px;flex-basis:48px}}
 
+
+/* Offline announcement */
+.offline-announcement{
+  width: min(100% - 24px, 900px);
+  box-sizing: border-box;
+  margin: 10px auto 14px;
+  padding: 12px 15px;
+  border: 1px solid rgba(90,145,115,.35);
+  border-radius: 14px;
+  background: rgba(90,145,115,.10);
+  color: var(--text);
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.offline-announcement strong{display:block;font-size:14px;margin-bottom:2px}
+
 </style>
 <style>
 #finishedReportModal{padding:12px;z-index:110;background:#17283b88}#finishedReportModal .report-sheet{width:min(100%,480px);max-width:480px;max-height:94dvh;padding:12px;border:0;border-radius:18px;background:#f5f7fa;overscroll-behavior:contain}#reportPreview canvas{display:block;width:100%;height:auto;box-shadow:0 3px 14px #20334b20}#reportLoading{text-align:center;padding:25px 8px}#finishedReportModal .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}#finishedReportModal button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 8px;background:#e5edf5;color:#344b69;touch-action:manipulation}#finishedReportModal #shareScoreBtn{grid-column:1/-1;background:var(--theme);color:#17283b}#finishedReportModal button:disabled{opacity:.5}html[data-mode="dark"] #finishedReportModal .report-sheet{background:#303641!important}
@@ -2742,6 +2759,12 @@ html[data-mode="dark"] .tb-joker-play-status{
 </head>
 
 <body>
+
+<div class="offline-announcement" role="status" aria-live="polite">
+  <strong>เกมนี้เปิดให้เล่นแบบออฟไลน์แล้ว</strong>
+  ขอบคุณที่สนใจและร่วมสนุกกับ My Little Grandkid 2048
+  ขณะนี้เกมบันทึกคะแนนไว้ในอุปกรณ์ของคุณเท่านั้น และไม่มีการเชื่อมต่อระบบออนไลน์
+</div>
 
 <div id="app">
 
@@ -4998,6 +5021,27 @@ let game = null;
 
 let busy = false;
 
+// OFFLINE EDITION: disable all metered API traffic; gameplay and saves stay on this device.
+const OFFLINE_MODE = true;
+
+// HARD OFFLINE LOCK: block all application API requests (auth, scores, rooms, activity).
+// This prevents accidental metered Worker/API usage from any code path.
+(function lockApplicationAPIsOffline(){
+  const nativeFetch = window.fetch.bind(window);
+  window.fetch = function(input, init){
+    let requestUrl = "";
+    try {
+      requestUrl = typeof input === "string" ? input : (input && input.url) || "";
+      const parsed = new URL(requestUrl, window.location.href);
+      if (parsed.origin === window.location.origin && (parsed.pathname === "/api" || parsed.pathname.startsWith("/api/"))) {
+        return Promise.reject(new Error("offline_mode_api_blocked"));
+      }
+    } catch (_) {}
+    return nativeFetch(input, init);
+  };
+})();
+
+
 let moveQueue = [];
 
 let gameSession = 0;
@@ -5019,6 +5063,7 @@ let periodPending = false;
 const rankingCache = new Map();
 const RANK_REFRESH_MS = 300000;
 async function getRankingData(period = 'all', force = false) {
+  if (OFFLINE_MODE) return { records: (save.records || []).filter(r => r.playerId === save.playerId), period, periodKey: '' };
   if (force) rankingCache.delete(period);
 
   const old = rankingCache.get(period);
@@ -5046,6 +5091,7 @@ async function getRankingData(period = 'all', force = false) {
 }
 
 async function refreshPeriod() {
+  if (OFFLINE_MODE) { periodStatus = "ready"; periodRecords = []; periodKey = ""; return; }
   if (rankingPeriod === "all" || periodPending) return;
   const selected = rankingPeriod;
   const token = ++periodRequest;
@@ -5208,8 +5254,9 @@ let onlineRefreshBusy = false;
 let onlineBusy = false;
 let profileBusy = false;
 function onlineSecret(){ if(!save.onlineSecret){save.onlineSecret=Array.from(crypto.getRandomValues(new Uint8Array(32)),x=>x.toString(16).padStart(2,'0')).join('');persist();} return save.onlineSecret; }
-async function onlinePost(action,extra){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok||b.ok===false||b.error)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
+async function onlinePost(action,extra){if(OFFLINE_MODE)throw Error('offline_mode');const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/leaderboard',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Cache-Control':'no-cache'},body:JSON.stringify({action,id:save.playerId,secret:onlineSecret(),...extra}),signal:controller.signal});const b=await r.json();if(!r.ok||b.ok===false||b.error)throw Error(b.error||'server');return b;}finally{clearTimeout(timeout);}}
 async function refreshOnline(force = true){
+  if (OFFLINE_MODE) { onlineRecords = []; onlineReady = false; return false; }
   if (onlineRefreshBusy) return false;
   onlineRefreshBusy = true;
   try {
@@ -5231,6 +5278,7 @@ async function refreshOnline(force = true){
 let syncTimer;
 function queueScoreSync(){if(syncTimer)return;syncTimer=setTimeout(()=>{syncTimer=null;void syncAllCloudData(true);},60000);}
 async function syncOnline(){
+  if(OFFLINE_MODE)return false;
   if(onlineBusy||profileBusy||!save.onlineRegistered||!save.playerId||!save.onlineSecret)return false;
   onlineBusy=true;
   try{
@@ -5255,6 +5303,7 @@ async function syncOnline(){
 // One shared refresh path for solo scores, room scores, MVP and daily missions.
 let allCloudSyncBusy=false;
 async function syncAllCloudData(force=true){
+  if(OFFLINE_MODE)return true;
   if(allCloudSyncBusy)return false;
   allCloudSyncBusy=true;
   let ok=true;
@@ -5302,9 +5351,9 @@ function getRecords(id = "all") {
   // Once the server has responded, the online leaderboard is authoritative.
   // Local records are used only as an offline fallback, never to overwrite
   // a newer/reset server result on an already-used browser.
-  const source = onlineReady
-    ? onlineRecords
-    : save.records.filter(r => r.playerId === save.playerId);
+  const source = OFFLINE_MODE
+    ? save.records.filter(r => r.playerId === save.playerId)
+    : (onlineReady ? onlineRecords : save.records.filter(r => r.playerId === save.playerId));
 
   return source
     .filter(record =>
@@ -7283,7 +7332,7 @@ async function celebrateFinishedGame() {
   if(finished.celebrationDone || !base) return;
   finished.celebrationDone=true; saveGame();
   let level=finished.score>base.personal && !finished.personalCelebrated && base.personal>0?1:0;
-  if(base.online && save.onlineRegistered && finished.score>base.personal) {
+  if(!OFFLINE_MODE && base.online && save.onlineRegistered && finished.score>base.personal) {
     try {
       await onlinePost('score',{records:[{mascotId:mascot.id,score:finished.score}]});
       const response=await fetch('/api/leaderboard',{cache:'no-store'});
@@ -7306,6 +7355,7 @@ async function celebrateFinishedGame() {
 
 let reportRankJob = null;
 async function submitFinishedPeriod() {
+  if (OFFLINE_MODE) { if (game) { game.periodUploadConfirmed = false; game.periodSubmitted = false; saveGame(); } return; }
   const finished = game;
   if (
     !finished ||
@@ -8332,6 +8382,7 @@ const activityVisitorId = (() => {
 let activityQueue = Promise.resolve();
 let lastHeartbeat = 0;
 function reportActivity(event, mascotId = currentPage === 'game' ? currentMascot?.id : null) {
+  if (OFFLINE_MODE) return;
   if (event === 'heartbeat' && (document.hidden || Date.now()-lastHeartbeat < 300000)) return;
   if (event === 'heartbeat' || event === 'visit') lastHeartbeat = Date.now();
   const payload = {visitorId:activityVisitorId,event,mascotId:mascotId || null};
@@ -8351,6 +8402,7 @@ let accountBusy=false, accountAction='login';
 const accountText=(th,en)=>currentLanguage==='th'?th:en;
 function renderAccount(){
  const status=$('accountStatus'), buttons=$('accountButtons');
+ if (OFFLINE_MODE) { status.textContent=accountText('โหมดออฟไลน์ · บันทึกข้อมูลในอุปกรณ์นี้','Offline mode · Saved on this device'); buttons.replaceChildren(); const note=document.createElement('small'); note.textContent=accountText('ปิดการเชื่อมต่อออนไลน์เพื่อไม่ให้เกิดค่าใช้จ่าย API เพิ่มเติม','Online API connections are disabled to avoid additional metered usage.'); buttons.append(note); return; }
  status.textContent=save.accountUsername?accountText('บัญชี: ','Account: ')+save.accountUsername:accountText('บัญชีผู้เยี่ยมชม','Guest profile');
  buttons.replaceChildren();
  const add=(th,en,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent=accountText(th,en);b.onclick=fn;buttons.append(b);};
@@ -8814,7 +8866,7 @@ function signOutAccount(){
   }
 }
 $('accountForm').addEventListener('submit',async e=>{
- e.preventDefault();if(accountBusy||profileBusy||onlineBusy)return;
+ e.preventDefault();if(OFFLINE_MODE){$('accountError').textContent=accountText('โหมดออฟไลน์: ไม่สามารถสมัครสมาชิกหรือเข้าสู่ระบบออนไลน์ได้ ข้อมูลจะบันทึกในอุปกรณ์นี้เท่านั้น','Offline mode: online sign-in and registration are disabled. Data is saved on this device only.');return;}if(accountBusy||profileBusy||onlineBusy)return;
  const username=$('accountUser').value.trim().normalize('NFKC').toLowerCase();
  if(!/^[a-z0-9_.]{4,30}$/.test(username)){$('accountError').textContent=accountText('ชื่อผู้ใช้ต้องมี 4–30 ตัว','Username must contain 4–30 valid characters.');return;}
  if(accountAction==='recover'&&$('accountPass').value!==$('accountRecovery').value){$('accountError').textContent=accountText('รหัสผ่านไม่ตรงกัน','Passwords do not match');return;}
@@ -8840,25 +8892,27 @@ renderHome();
 
 // Unified online sync: solo leaderboard + room leaderboard + MVP + daily Joker missions.
 // Delayed one task so the TeamBattle module below is available before first sync.
-setTimeout(()=>void syncAllCloudData(true),0);
+if (!OFFLINE_MODE) setTimeout(()=>void syncAllCloudData(true),0);
 let lastScheduledCloudRefresh = 0;
 function refreshVisibleCloudData(){
   if(document.hidden || Date.now()-lastScheduledCloudRefresh < 300000)return;
   lastScheduledCloudRefresh=Date.now();
   void syncAllCloudData(false);
 }
-setInterval(()=>{
+if (!OFFLINE_MODE) setInterval(()=>{
   if(document.hidden)return;
   lastScheduledCloudRefresh=Date.now();
   void syncAllCloudData(false);
 },300000);
-document.addEventListener('visibilitychange',refreshVisibleCloudData);
-window.addEventListener('focus',refreshVisibleCloudData);
-window.addEventListener('pageshow',refreshVisibleCloudData);
-reportActivity('visit');
-setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},300000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden) reportActivity('heartbeat');});
-window.addEventListener('online',()=>reportActivity('heartbeat'));
+if (!OFFLINE_MODE) {
+  document.addEventListener('visibilitychange',refreshVisibleCloudData);
+  window.addEventListener('focus',refreshVisibleCloudData);
+  window.addEventListener('pageshow',refreshVisibleCloudData);
+  reportActivity('visit');
+  setInterval(()=>{if(!document.hidden) reportActivity('heartbeat');},300000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden) reportActivity('heartbeat');});
+  window.addEventListener('online',()=>reportActivity('heartbeat'));
+}
 
 persist();
 
@@ -9265,6 +9319,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbGetCloudRoomState(){
+    if (OFFLINE_MODE) return {teamMascotScores:tbState.teamMascotScores||{},teamScores:tbState.teamScores||{},mvp:tbState.mvp||{},jokerMissions:tbState.jokerDaily||{}};
     const response=await fetch('/api/leaderboard?scope=rooms&_='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
     if(!response.ok)throw Error('room_leaderboard_unavailable');
     const data=await response.json();
@@ -9454,6 +9509,7 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
   }
 
   async function tbSyncCloudRoomState(force=false){
+    if (OFFLINE_MODE) { tbRefreshCloudRoomViews(); return true; }
     if(tbCloudSyncBusy)return false;
     if(!force && Date.now()-tbCloudLastSync<15000)return true;
     tbCloudSyncBusy=true;
