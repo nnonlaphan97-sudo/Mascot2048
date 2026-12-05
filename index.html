@@ -2761,9 +2761,8 @@ html[data-mode="dark"] .tb-joker-play-status{
 <body>
 
 <div class="offline-announcement" role="status" aria-live="polite">
-  <strong>เกมนี้เปิดให้เล่นแบบออฟไลน์แล้ว</strong>
-  ขอบคุณที่สนใจและร่วมสนุกกับ My Little Grandkid 2048
-  ขณะนี้เกมบันทึกคะแนนไว้ในอุปกรณ์ของคุณเท่านั้น และไม่มีการเชื่อมต่อระบบออนไลน์
+  <strong id="offlineNoticeTitle">เกมนี้เปิดให้เล่นแบบออฟไลน์แล้ว 💙</strong>
+  <span id="offlineNoticeBody">ขอบคุณทุกคนที่ให้ความสนใจและร่วมสนุกกับ My Little Grandkid 2048 ตลอดมา ทุกคนยังสามารถสนุกกับเกมและหลาน ๆ ได้ตามปกติ โดยคะแนนและข้อมูลการเล่นจะถูกบันทึกไว้ในอุปกรณ์ของแต่ละคน ขอให้มีความสุขกับการเล่นเกมนะคะ</span>
 </div>
 
 <div id="app">
@@ -5155,6 +5154,8 @@ const buttonTimers = new WeakMap();
 ======================================== */
 
 function applyStaticLanguage() {
+  document.getElementById('offlineNoticeTitle').textContent = currentLanguage === 'th' ? 'เกมนี้เปิดให้เล่นแบบออฟไลน์แล้ว 💙' : 'The game is now available in offline mode 💙';
+  document.getElementById('offlineNoticeBody').textContent = currentLanguage === 'th' ? 'ขอบคุณทุกคนที่ให้ความสนใจและร่วมสนุกกับ My Little Grandkid 2048 ตลอดมา ทุกคนยังสามารถสนุกกับเกมและหลาน ๆ ได้ตามปกติ โดยคะแนนและข้อมูลการเล่นจะถูกบันทึกไว้ในอุปกรณ์ของแต่ละคน ขอให้มีความสุขกับการเล่นเกมนะคะ' : 'Thank you for playing and supporting My Little Grandkid 2048. You can still enjoy the game with your little grandkids. Scores and gameplay data are saved on your own device. Have fun!';
 
   document.documentElement.lang =
     currentLanguage;
@@ -8402,7 +8403,7 @@ let accountBusy=false, accountAction='login';
 const accountText=(th,en)=>currentLanguage==='th'?th:en;
 function renderAccount(){
  const status=$('accountStatus'), buttons=$('accountButtons');
- if (OFFLINE_MODE) { status.textContent=accountText('โหมดออฟไลน์ · บันทึกข้อมูลในอุปกรณ์นี้','Offline mode · Saved on this device'); buttons.replaceChildren(); const note=document.createElement('small'); note.textContent=accountText('ปิดการเชื่อมต่อออนไลน์เพื่อไม่ให้เกิดค่าใช้จ่าย API เพิ่มเติม','Online API connections are disabled to avoid additional metered usage.'); buttons.append(note); return; }
+ if (OFFLINE_MODE) { status.textContent=accountText('โหมดออฟไลน์ · บันทึกข้อมูลในอุปกรณ์นี้','Offline mode · Saved on this device'); buttons.replaceChildren(); const note=document.createElement('small'); note.textContent=accountText('คะแนนและสถิติการเล่นของคุณจะถูกบันทึกไว้ในอุปกรณ์นี้เท่านั้น','Your scores and gameplay statistics are saved on this device only.'); buttons.append(note); return; }
  status.textContent=save.accountUsername?accountText('บัญชี: ','Account: ')+save.accountUsername:accountText('บัญชีผู้เยี่ยมชม','Guest profile');
  buttons.replaceChildren();
  const add=(th,en,fn)=>{const b=document.createElement('button');b.type='button';b.className='secondary-btn';b.textContent=accountText(th,en);b.onclick=fn;buttons.append(b);};
