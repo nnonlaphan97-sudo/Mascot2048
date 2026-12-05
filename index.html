@@ -3244,45 +3244,6 @@ html[data-mode="dark"] .tb-joker-play-status{
 
   </div>
 
-  <div id="board" class="board">
-
-    <div class="board-inner">
-
-      <div id="boardGrid"
-        class="board-grid">
-      </div>
-
-      <div id="tileLayer"
-        class="tile-layer">
-      </div>
-
-    </div>
-
-    <div id="gameMessage"
-      class="game-message hidden">
-
-      <div class="game-message-box">
-
-        <div id="gameMessageTitle"
-          class="game-message-title">
-        </div>
-
-        <div id="gameMessageText"
-          class="game-message-text">
-        </div>
-
-        <button class="primary-btn"
-          onclick="newGame()"
-          data-i18n="playAgain">
-        </button>
-
-
-      </div>
-
-    </div>
-
-  </div>
-
   <div id="mascotActions"
     class="game-actions">
 
@@ -3319,6 +3280,45 @@ html[data-mode="dark"] .tb-joker-play-status{
       <span data-i18n="ranking"></span>
 
     </button>
+
+  </div>
+
+  <div id="board" class="board">
+
+    <div class="board-inner">
+
+      <div id="boardGrid"
+        class="board-grid">
+      </div>
+
+      <div id="tileLayer"
+        class="tile-layer">
+      </div>
+
+    </div>
+
+    <div id="gameMessage"
+      class="game-message hidden">
+
+      <div class="game-message-box">
+
+        <div id="gameMessageTitle"
+          class="game-message-title">
+        </div>
+
+        <div id="gameMessageText"
+          class="game-message-text">
+        </div>
+
+        <button class="primary-btn"
+          onclick="newGame()"
+          data-i18n="playAgain">
+        </button>
+
+
+      </div>
+
+    </div>
 
   </div>
 
@@ -3764,7 +3764,7 @@ const LANG = {
     grandma: "ผู้เล่น",
 
     score: "คะแนน",
-    personalBest: "สถิติของเรา",
+    personalBest: "คะแนนสูงสุด",
 
     undo: "ย้อนกลับ",
     restart: "เริ่มใหม่",
@@ -3881,7 +3881,7 @@ const LANG = {
     grandma: "Player",
 
     score: "Score",
-    personalBest: "Personal Best",
+    personalBest: "Best Score",
 
     undo: "Undo",
     restart: "Restart",
@@ -5486,6 +5486,7 @@ function clearQueue() {
 }
 
 function showPage(page) {
+  if (["ranking", "team"].includes(page)) page = "home";
   if (page === currentPage) return;
 
   if (currentPage === "game"
@@ -5622,23 +5623,13 @@ function updateHomeGrid(grid, markup) {
   renderedMarkup.set(grid,markup);
 }
 function renderHome() {
-  renderHomeChampions();
-
   stableHTML($("homeAvatar"), photoHTML(save.avatarMascot,"profile"));
 
   const query = $("mascotSearch").value
     .trim()
     .toLowerCase();
 
-  const sorted = [...MASCOTS].sort((a,b) =>
-
-    (getChampion(b.id)?.score || 0)
-
-    -
-
-    (getChampion(a.id)?.score || 0)
-
-  );
+  const sorted = [...MASCOTS];
 
   const filtered = sorted
 
@@ -5678,7 +5669,7 @@ function renderHome() {
 
     .map(({mascot,rank}) => {
 
-      const best = getChampion(mascot.id);
+      const best = getPersonalBest(mascot.id);
 
       return `
 
@@ -5687,12 +5678,7 @@ function renderHome() {
 
           ${photoHTML(mascot.id,"cover")}
 
-          <div class="mascot-position
-            ${rank === 1 && best ? "first" : ""}">
-
-            ${rank}
-
-          </div>
+          
 
           <div class="mascot-name">
 
@@ -5712,21 +5698,15 @@ function renderHome() {
 
             <div class="record-label">
 
-              ${t("mascotChampion")}
+              ${t("personalBest")}
 
             </div>
 
-            <div class="record-name">
-
-              ${best
-                ? escapeHTML(recordName(best))
-                : t("noChampion")}
-
-            </div>
+            
 
             <div class="record-score">
 
-              ${formatScore(best?.score)}
+              ${formatScore(best)}
 
             </div>
 
@@ -6019,7 +5999,7 @@ async function selectMascot(id) {
 
   if (busy) return;
 
-  if (!save.playerName || !save.playerTitle || !save.onlineRegistered) {
+  if (!save.playerName || !save.playerTitle || (!OFFLINE_MODE && !save.onlineRegistered)) {
 
     pendingMascot = id;
 
@@ -7198,6 +7178,7 @@ function canMove() {
 }
 
 function maybePersonalCelebration(){
+ if (OFFLINE_MODE) return false;
   if(!game || currentPage!=="game" || hasOpenModal() || game.personalCelebrated || !(game.celebrationBase?.personal>0) || game.score<=game.celebrationBase.personal) return false;
   game.personalCelebrated=true; saveGame(); clearQueue();
   const th=currentLanguage==='th', old=game.celebrationBase.personal, score=game.score, modal=$("personalModal"), decoration=$("personalContent");
@@ -7232,7 +7213,7 @@ function reportRanks(rows, mascotId, playerId, score){
 }
 async function makeReportCanvas(finished,mascot,th,rows){
  const score=finished.score,name=mascotName(mascot),guardian=playerDisplayName();
- const [schoolRank,mascotRank]=reportRanks(rows,mascot.id,save.playerId,score);
+
     const canvas = document.createElement('canvas'); canvas.width=1080; canvas.height=1490;
     const c=canvas.getContext('2d');
     if (!c) throw Error('canvas');
@@ -7259,9 +7240,8 @@ async function makeReportCanvas(finished,mascot,th,rows){
     try{await load(imagePath(mascot.id,'student'));}catch(e){}
     c.fillStyle=color;c.fillRect(80,370,224,264);if(photo.naturalWidth){const ratio=Math.min(214/photo.naturalWidth,254/photo.naturalHeight);const pw=photo.naturalWidth*ratio,ph=photo.naturalHeight*ratio;c.drawImage(photo,192-pw/2,502-ph/2,pw,ph);}
     line((th?'ชื่อนักเรียน : ':'Student : ')+name,435,37,ink,650,335,'left');line((th?'ผู้ปกครอง : ':'Guardian : ')+guardian,505,37,ink,650,335,'left');line((th?'วันที่ : ':'Date : ')+new Date().toLocaleDateString(th?'th-TH':'en-GB'),575,33,ink,650,335,'left');
-    c.fillStyle=color;c.globalAlpha=.27;c.fillRect(80,680,920,70);c.globalAlpha=1;c.strokeStyle=color;c.lineWidth=2;c.strokeRect(80,680,920,350);for(const y of [750,820,890,960]){c.beginPath();c.moveTo(80,y);c.lineTo(1000,y);c.stroke();}c.beginPath();c.moveTo(570,680);c.lineTo(570,1030);c.stroke();
+    c.fillStyle=color;c.globalAlpha=.27;c.fillRect(80,680,920,70);c.globalAlpha=1;c.strokeStyle=color;c.lineWidth=2;c.strokeRect(80,680,920,210);for(const y of [750,820]){c.beginPath();c.moveTo(80,y);c.lineTo(1000,y);c.stroke();}c.beginPath();c.moveTo(570,680);c.lineTo(570,890);c.stroke();
     line(th?'รายการประเมิน':'Assessment',727,32,ink,440,325);line(th?'ผลการเรียน':'Result',727,32,ink,400,785);line(th?'ระดับที่ไปถึง':'Highest tile',797,32,ink,440,325);line(String(highest),797,34,ink,400,785);line(th?'ผลการประเมิน':'Evaluation',867,32,ink,440,325);line(g[th?2:3],867,32,ink,400,785);
-    line(th?'อันดับผู้เล่นทั้งโรงเรียน':'Overall player rank',937,32,ink,440,325);line(schoolRank,937,34,ink,400,785);line(th?'อันดับผู้เล่น '+name:name+' player rank',1007,32,ink,440,325);line(mascotRank,1007,34,ink,400,785);
     c.globalAlpha=.12;c.fillStyle=color;c.fillRect(80,1060,570,220);c.globalAlpha=1;line(th?'คะแนนที่ทำได้':'TOTAL SCORE',1105,35,ink,510,365);line(formatScore(score),1195,85,ink,510,365);line('TOTAL SCORE',1240,24,ink,510,365);
     c.save();c.translate(825,1160);c.rotate(-.19);c.strokeStyle='#b83c43';c.lineWidth=7;for(const r of [125,112]){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}line('BLUE KINDERGARTEN',-65,17,'#b83c43',190,0);line(g[1],40,90,'#b83c43',190,0);line('GRADE',82,23,'#b83c43',190,0);c.restore();rule(1310);line('MY LITTLE GRANDKID 2048',1370,32);line('mascot2048.pages.dev',1420,27);
  return canvas;
@@ -7277,7 +7257,7 @@ async function showFinishedReport(){
  openModal('finishedReportModal');
  try{
   let rows=null;
-  try{rows=reportRankJob?.game===finished?await reportRankJob.promise:null;if(!rows&&finished.periodSubmitted&&save.onlineRegistered)rows=(await getRankingData('all')).records;}catch(e){}
+
   const canvas=await makeReportCanvas(finished,mascot,th,rows);
   if(reportView!==view||game!==finished)return;
   view.canvas=canvas;canvas.setAttribute('aria-label',th?'ใบรายงานผลการเรียน':'Student report card');$('reportPreview').append(canvas);$('reportLoading').hidden=true;
@@ -7329,6 +7309,7 @@ function celebrationEffect(level, mascot, personal=false) {
   requestAnimationFrame(frame);
 }
 async function celebrateFinishedGame() {
+  if (OFFLINE_MODE) return;
   const finished=game, mascot=currentMascot, session=gameSession, base=finished.celebrationBase;
   if(finished.celebrationDone || !base) return;
   finished.celebrationDone=true; saveGame();
@@ -7416,6 +7397,7 @@ async function submitFinishedPeriod() {
 }
 
 window.addEventListener('online', () => {
+  if (OFFLINE_MODE) return;
   if (
     game?.over &&
     !game.periodUploadConfirmed &&
@@ -7443,7 +7425,7 @@ function checkGameOver() {
     clearQueue();
 
     saveGame();
-    if(reportRankJob?.game!==game)reportRankJob={game,promise:submitFinishedPeriod()};
+    if(!OFFLINE_MODE && reportRankJob?.game!==game)reportRankJob={game,promise:submitFinishedPeriod()};
     celebrateFinishedGame();
 
   }
@@ -8207,7 +8189,7 @@ async function saveProfile() {
   }
 
   profileBusy=true;
-  try{await onlinePost('profile',{name,title,avatar:selectedAvatar});save.onlineRegistered=true;}catch(e){alert(e.message==='duplicate'?(currentLanguage==='th'?'ชื่อนี้มีคนใช้แล้ว กรุณาตั้งชื่อใหม่':'This name is already taken'):(currentLanguage==='th'?'เชื่อมต่อระบบจัดอันดับไม่ได้ กรุณาลองใหม่':'Cannot connect. Please try again.'));return;}finally{profileBusy=false;}
+  try{if(!OFFLINE_MODE){await onlinePost('profile',{name,title,avatar:selectedAvatar});save.onlineRegistered=true;}}catch(e){alert(e.message==='duplicate'?(currentLanguage==='th'?'ชื่อนี้มีคนใช้แล้ว กรุณาตั้งชื่อใหม่':'This name is already taken'):(currentLanguage==='th'?'เชื่อมต่อระบบจัดอันดับไม่ได้ กรุณาลองใหม่':'Cannot connect. Please try again.'));return;}finally{profileBusy=false;}
   save.playerName = name;
   save.playerTitle = title;
 
@@ -8917,7 +8899,7 @@ if (!OFFLINE_MODE) {
 
 persist();
 
-if (!save.playerName || !save.playerTitle || !save.onlineRegistered) {
+if (!save.playerName || !save.playerTitle || (!OFFLINE_MODE && !save.onlineRegistered)) {
 
   openProfileModal();
 
@@ -10669,5 +10651,12 @@ html[data-mode="dark"] #teamPage .tb-game-banner.tb-team-cover-only{border-color
 </style>
 
 
+<style id="simple-offline-ui">
+#homePage .champion-podium,#homePage .tb-home-card,#bottomNav [data-page="ranking"],#gamePage #studentCard,#gamePage .score-grid>.score-card:nth-child(3),#gamePage #rankingBtn,#gamePage .instructions,#gamePage .mascot-decoration,#gamePage #gamePlayer,#gamePage #gameAvatar {display:none!important}
+#bottomNav{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+#gamePage .score-grid,#gamePage .game-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#gamePage .game-actions .cute-btn{height:58px!important;min-height:58px!important;justify-content:center!important;padding:8px!important;gap:4px!important}
+#gamePage .score-grid{margin-bottom:12px!important}
+</style>
 </body>
 </html>
