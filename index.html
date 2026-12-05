@@ -3651,7 +3651,7 @@ html[data-mode="dark"] .tb-joker-play-status{
       </button>
 
       <button class="primary-btn"
-        onclick="saveProfile()"
+        type="button" onclick="saveProfile()"
         data-i18n="save">
       </button>
 
@@ -3804,7 +3804,7 @@ const LANG = {
     askName: "หลานจะเรียกคุณว่าอะไรดี?",
 
     profileHint:
-      "ตั้งชื่อและเลือกภาพหลานที่ชอบ สำหรับแสดงบนตารางอันดับ",
+      "ตั้งชื่อและเลือกภาพหลานที่ชอบสำหรับโปรไฟล์ของคุณ",
 
     yourName: "ชื่อของคุณ",
 
@@ -3841,7 +3841,7 @@ const LANG = {
     birthday: "วันเกิด",
     surname: "นามสกุล",
     playerTitle: "พิมพ์คำเรียกของคุณ",
-    playerTitleLabel: "คำเรียก",
+    playerTitleLabel: "คำเรียก (ไม่บังคับ)",
     playerNameLabel: "ชื่อของคุณ",
 
     designer: "ออกแบบโดย ปังปุง",
@@ -3921,7 +3921,7 @@ const LANG = {
     askName: "What should we call you?",
 
     profileHint:
-      "Enter your name and choose your favorite mascot as your leaderboard avatar.",
+      "Enter your name and choose your favorite mascot for your profile.",
 
     yourName: "Your name",
 
@@ -3956,7 +3956,7 @@ const LANG = {
     birthday: "Birthday",
     surname: "Surname",
     playerTitle: "Enter your title",
-    playerTitleLabel: "Title",
+    playerTitleLabel: "Title (optional)",
     playerNameLabel: "Your name",
 
     designer: "Designed by Pangpung",
@@ -5999,7 +5999,7 @@ async function selectMascot(id) {
 
   if (busy) return;
 
-  if (!save.playerName || !save.playerTitle || (!OFFLINE_MODE && !save.onlineRegistered)) {
+  if (!save.playerName || (!OFFLINE_MODE && (!save.playerTitle || !save.onlineRegistered))) {
 
     pendingMascot = id;
 
@@ -8178,10 +8178,10 @@ async function saveProfile() {
 
   const name = $("playerNameInput").value.trim();
   const title = $("playerTitleInput").value.trim();
-  if (!title) { $("playerTitleInput").focus(); return; }
+  if (!OFFLINE_MODE && !title) { $("playerTitleInput").focus(); return; }
 
   if (!name) {
-
+    alert(currentLanguage === "th" ? "กรุณากรอกชื่อของคุณ" : "Please enter your name");
     $("playerNameInput").focus();
 
     return;
@@ -8210,7 +8210,9 @@ async function saveProfile() {
 
   onlineRecords = onlineRecords.map(record => record.playerId === save.playerId ? {...record, playerName:name, playerTitle:title, avatarMascot:selectedAvatar} : record);
   persist();
-
+  if (OFFLINE_MODE) {
+    try { if (JSON.parse(localStorage.getItem(SAVE_KEY) || "null")?.playerName !== name) throw Error("storage"); } catch (_) { alert(currentLanguage === "th" ? "เบราว์เซอร์ไม่สามารถเก็บโปรไฟล์ถาวรได้ ชื่อนี้จะใช้ได้ในรอบปัจจุบัน" : "Your browser could not store the profile permanently. Your name is available for this session."); }
+  }
   reportActivity("heartbeat");
   closeModal("profileModal");
   void syncAllCloudData(true);
@@ -8899,7 +8901,7 @@ if (!OFFLINE_MODE) {
 
 persist();
 
-if (!save.playerName || !save.playerTitle || (!OFFLINE_MODE && !save.onlineRegistered)) {
+if (!save.playerName || (!OFFLINE_MODE && (!save.playerTitle || !save.onlineRegistered))) {
 
   openProfileModal();
 
