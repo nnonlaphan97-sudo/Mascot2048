@@ -2756,7 +2756,7 @@ html[data-mode="dark"] .tb-joker-play-status{
 }
 </style>
 
-<style>.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.level-grid button,.level-nav button{padding:9px;border-radius:10px;background:#f6e7ce;color:#214c36;border:1px solid #bca56e}.level-grid button:disabled{opacity:.4}.level-nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0}.link-fast-actions{display:flex;flex-wrap:wrap;gap:5px}.link-tile{border-radius:8px}</style></head>
+<style>.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.level-grid button,.level-nav button{padding:9px;border-radius:10px;background:#f6e7ce;color:#214c36;border:1px solid #bca56e}.level-grid button:disabled{opacity:.4}.level-nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0}.link-fast-actions{display:flex;flex-wrap:wrap;gap:5px}.link-tile{border-radius:8px}</style><style>#xmasLinkContent .link-tile{animation:none;transition:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#xmasLinkContent .link-tile.hinted{animation:none}#xmasLinkContent .link-tile:not(:disabled):active{transform:none}#xmasLinkContent .link-tile.fading{animation:linkFade .24s ease both}</style></head>
 
 <body>
 
@@ -5443,7 +5443,7 @@ function clearQueue() {
 
 }
 
-const pppUnlocked = new Set();
+const pppUnlocked = new Set(['christmas']);
 function pppAccess(page, action){
   if(pppUnlocked.has(page)){action();return;}
   const d=document.getElementById('pppLock'), f=document.getElementById('pppLockForm'), input=document.getElementById('pppPin'), err=document.getElementById('pppLockError');
@@ -10857,11 +10857,21 @@ window.ChristmasEvent = (() => {
   if(!state||typeof state!=='object')state={hearts:MAX,nextAt:null,owned:[],qualified:[],claimed:0,connect:null};
   if(!Number.isFinite(state.hearts))state.hearts=MAX;
   state.hearts=Math.max(0,Math.min(MAX,Math.floor(state.hearts)));
-  state.owned=cleanIds(state.owned);state.qualified=cleanIds(state.qualified);
-  state.claimed=Math.max(0,Math.min(state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0),Number(state.claimed)||0));
+  state.owned=cleanIds(state.owned);
+  const previewOwned=state.owned.slice(); // Temporary card review mode
+  state.owned=ids.slice();state.qualified=cleanIds(state.qualified);
+  state.claimed=Math.max(0,Math.min(state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0)+(state.dailyHearts||0),Number(state.claimed)||0));
   let tab='draw', selected=null, drawing=false, toastTimeout;
-  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
-  const pending=()=>Math.max(0,state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0)-state.claimed);
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({...state,owned:previewOwned}))}catch(e){}};
+  const pending=()=>Math.max(0,state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0)+(state.dailyHearts||0)-state.claimed);
+  function daily(){
+    const date=new Date(), key=date.getFullYear()+'-'+(date.getMonth()+1)+'-'+date.getDate();
+    if(state.daily?.key!==key){state.daily={key,points:0,pairs:0,wins:0,done:[]};persist();}
+    return state.daily;
+  }
+  function dailyTasks(){const n=Math.floor(Date.UTC(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())/86400000);return [['points',[1000,1500,2000,2500][n%4],1,tr('สะสมคะแนน 2048','2048 points')],['pairs',[10,15,20,25,30][n%5],1,tr('จับคู่ TANTAN','TANTAN matches')],['wins',[1,2,3][n%3],2,tr('ผ่านด่าน TANTAN (เล่นซ้ำได้)','Clear TANTAN stages (replays count)')]];}
+  function dailyAdd(k,n){const d=daily();d[k]+=n;for(const [id,target,reward] of dailyTasks()){if(d[id]>=target&&!d.done.includes(id)){d.done.push(id);state.dailyHearts=(state.dailyHearts||0)+reward;}}persist();}
+  function dailyView(){const d=daily();return '<div class="xmas-sheet"><h3>'+tr('ภารกิจประจำวัน','Daily missions')+'</h3><p>'+tr('เปลี่ยนทุกวัน 00:00 น. · รับสูงสุด 4 หัวใจ','Resets at midnight · Up to 4 hearts')+'</p>'+dailyTasks().map(([id,target,reward,label])=>'<div class="xmas-mission"><div class="xmas-mission-head"><b>'+label+'</b><span>+'+reward+'</span></div><div class="xmas-bar"><i style="width:'+Math.min(100,d[id]/target*100)+'%"></i></div><p>'+Math.min(d[id],target)+' / '+target+(d.done.includes(id)?' · '+tr('สำเร็จแล้ว','Complete'):'')+'</p></div>').join('')+'</div>';}
   function refill(now=Date.now()){
     let changed=false;
     if(state.hearts>=MAX){if(state.nextAt!==null){state.nextAt=null;changed=true}}
@@ -10933,86 +10943,24 @@ window.ChristmasEvent = (() => {
   const artCache=new Map();
   const randSeed=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   function cardArt(accent='#b5c9a6',back=false){
-    const key='wreath2|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
-    const c=document.createElement('canvas');c.width=480;c.height=640;const x=c.getContext('2d');
-    const r=randSeed([...key].reduce((s,ch)=>s+ch.charCodeAt(0),3232));
-    const rect=(a,b,w,h,rad)=>{x.beginPath();x.roundRect(a,b,w,h,rad);};
-    const ellipse=(xx,yy,rx,ry,a,col,opacity=1)=>{x.globalAlpha=opacity;x.fillStyle=col;x.beginPath();x.ellipse(xx,yy,rx,ry,a,0,Math.PI*2);x.fill();x.globalAlpha=1;};
-    // The outer sleeve is the individual mascot's exact existing theme color.
-    const rainbow=x.createLinearGradient(0,0,480,640);MASCOTS.forEach((m,i)=>rainbow.addColorStop(i/Math.max(1,MASCOTS.length-1),m.color));x.fillStyle=rainbow;x.fillRect(0,0,480,640);
-    const paper=x.createLinearGradient(15,15,466,625);paper.addColorStop(0,'#fffaf0');paper.addColorStop(1,'#f7edda');
-    x.fillStyle=paper;rect(15,15,450,610,17);x.fill();
-    x.strokeStyle='#bc9f70';x.lineWidth=1.6;rect(24,24,432,592,12);x.stroke();
-    x.strokeStyle=accent;x.lineWidth=3.5;rect(31,31,418,578,10);x.stroke();
-    // Fine paper texture.
-    for(let i=0;i<5600;i++){x.fillStyle=r()<.52?'#9c8b6c':'#ffffff';x.globalAlpha=r()*.12;x.fillRect(35+r()*410,35+r()*570,1+r()*1.4,1+r()*1.5)}x.globalAlpha=1;
-    const greens=['#254f37','#366347','#527c4a','#74965b','#8ea665','#b0b785'];
-    // Light irregular stems under clusters of watercolor-style fingerprint leaves.
-    const cx=240,cy=308,rad=150;
-    x.lineCap='round';x.strokeStyle='#648453';x.lineWidth=1.3;x.globalAlpha=.47;x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.stroke();x.globalAlpha=1;
-    function stamp(xx,yy,rr,col,a=0,alpha=.9){
-      ellipse(xx,yy,rr*(.86+r()*.18),rr*(.87+r()*.17),a,col,alpha);
-      // A small translucent patch mimics paint pooling on a cotton stamp.
-      ellipse(xx-rr*.24,yy-rr*.20,rr*.48,rr*.39,a,'#f8f3de',.10+r()*.12);
-      if(r()<.5)ellipse(xx+rr*.28,yy+rr*.25,rr*.38,rr*.47,a,col,.28);
+    const key='wreath3|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
+    const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#b5c9a6';
+    let leaves='',berries='',stars='';
+    const greens=['#234b36','#386344','#527b4d','#71945c','#9ab17a'];
+    for(let i=0;i<36;i++){
+      const angle=i*10; const g=greens[i%greens.length];
+      leaves+=`<g transform="rotate(${angle} 240 308)"><path d="M240 166 Q218 150 218 127 Q242 133 240 166" fill="${g}"/><path d="M240 166 Q262 145 264 126 Q240 130 240 166" fill="${greens[(i+2)%5]}"/><path d="M240 166 Q225 161 214 145 M240 166 Q252 150 260 136" fill="none" stroke="#d4dfb5" stroke-opacity=".4" stroke-width="1.1"/></g>`;
     }
-    // Individual stems run in sweeping directions, rather than a uniform ring of dots.
-    for(let j=0;j<26;j++){
-      const a=j*Math.PI*2/26+(r()-.5)*.09;
-      if(a>1.38&&a<1.76)continue;
-      const rr=rad+(r()-.5)*17,xx=cx+Math.cos(a)*rr,yy=cy+Math.sin(a)*rr;
-      const b=a+Math.PI/2+(r()-.5)*.65;
-      x.lineWidth=1.2;x.strokeStyle=greens[1];x.globalAlpha=.58;x.beginPath();x.moveTo(xx-Math.cos(b)*15,yy-Math.sin(b)*15);x.quadraticCurveTo(xx,yy,xx+Math.cos(b)*24,yy+Math.sin(b)*24);x.stroke();x.globalAlpha=1;
-      const num=5+Math.floor(r()*3);
-      for(let k=0;k<num;k++){
-        const swing=(k%2?1:-1),distance=(k-2.4)*7.0,side=8+r()*8;
-        const px=xx+Math.cos(b)*distance+Math.cos(a)*side*swing;
-        const py=yy+Math.sin(b)*distance+Math.sin(a)*side*swing;
-        stamp(px,py,7.8+r()*4.2,k%3===0?MASCOTS[(j*3+k)%MASCOTS.length].color:greens[Math.floor(r()*greens.length)],a,.76+r()*.19);
-      }
-      if(j%4===0)stamp(xx+Math.cos(a)*27,yy+Math.sin(a)*27,8.5+r()*3.5,greens[3],a,.85);
-    }
-    // Christmas berries, light pink flowers, and hanging ornaments in the mascot color.
-    for(const a of [-2.54,-.99,.23,2.68]){
-      const xx=cx+Math.cos(a)*rad,yy=cy+Math.sin(a)*rad;
-      for(const [dx,dy] of [[-8,4],[7,6],[1,-9]])stamp(xx+dx,yy+dy,9.2,'#b12d3b',r(),.98);
-    }
-    for(const a of [-1.86,-.22,2.19]){
-      const xx=cx+Math.cos(a)*rad,yy=cy+Math.sin(a)*rad;
-      for(let j=0;j<5;j++){let a2=j*Math.PI*2/5;stamp(xx+Math.cos(a2)*8,yy+Math.sin(a2)*8,5.1,'#e9aa9e',a2,.96)}
-      ellipse(xx,yy,3.6,3.6,0,'#e3bb76',1);
-    }
-    for(const a of [-2.97,-1.36,.90]){
-      const xx=cx+Math.cos(a)*(rad-3),yy=cy+Math.sin(a)*(rad-3);
-      x.strokeStyle='#ad9563';x.lineWidth=1.8;x.beginPath();x.moveTo(xx,yy-19);x.lineTo(xx,yy-10);x.stroke();
-      ellipse(xx,yy,12.1,12.1,0,accent,1);x.strokeStyle='#8b704e';x.lineWidth=.7;x.stroke();
-      ellipse(xx-4,yy-5,4,2.2,-.7,'#fffaf0',.65);
-      x.fillStyle='#c2a46c';rect(xx-4,yy-14,8,5,1.5);x.fill();
-    }
-    // Satin red bow with independently painted folds and trailing ends.
-    const bowY=459;x.lineJoin='round';
-    x.fillStyle='#b63542';x.beginPath();x.moveTo(cx,bowY-1);x.bezierCurveTo(cx-53,bowY-45,cx-91,bowY-22,cx-56,bowY+11);x.bezierCurveTo(cx-28,bowY+22,cx-13,bowY+8,cx,bowY-1);x.bezierCurveTo(cx+53,bowY-45,cx+91,bowY-22,cx+56,bowY+11);x.bezierCurveTo(cx+28,bowY+22,cx+13,bowY+8,cx,bowY-1);x.fill();
-    x.fillStyle='#f9eddb';x.beginPath();x.moveTo(cx-10,bowY);x.bezierCurveTo(cx-51,bowY-30,cx-63,bowY-15,cx-48,bowY-3);x.bezierCurveTo(cx-31,bowY+7,cx-18,bowY+4,cx-10,bowY);x.fill();x.beginPath();x.moveTo(cx+10,bowY);x.bezierCurveTo(cx+51,bowY-30,cx+63,bowY-15,cx+48,bowY-3);x.bezierCurveTo(cx+31,bowY+7,cx+18,bowY+4,cx+10,bowY);x.fill();
-    x.fillStyle='#ba4651';x.beginPath();x.moveTo(cx-8,bowY+3);x.bezierCurveTo(cx-18,bowY+26,cx-7,bowY+42,cx-42,bowY+62);x.lineTo(cx-23,bowY+61);x.lineTo(cx-28,bowY+73);x.bezierCurveTo(cx+1,bowY+50,cx+5,bowY+24,cx+8,bowY+5);x.fill();
-    x.beginPath();x.moveTo(cx+2,bowY+4);x.bezierCurveTo(cx+20,bowY+24,cx+16,bowY+43,cx+49,bowY+55);x.lineTo(cx+34,bowY+59);x.lineTo(cx+42,bowY+69);x.bezierCurveTo(cx+11,bowY+57,cx+4,bowY+26,cx-6,bowY+6);x.fill();
-    ellipse(cx,bowY,11,10,0,'#9d2b3a');ellipse(cx-2,bowY-3,6,3,0,'#e98884',.55);
-    // Small corner sprigs and warm-gold flecks balance the stationery composition.
-    for(const [xx,yy,dir] of [[66,76,1],[414,76,-1],[66,569,1],[414,569,-1]]){
-      x.strokeStyle='#6b8b58';x.lineWidth=1.3;x.beginPath();x.moveTo(xx,yy);x.quadraticCurveTo(xx+dir*13,yy-13,xx+dir*20,yy-21);x.stroke();
-      for(let j=0;j<3;j++){ellipse(xx+dir*(j*7+3),yy-j*6-5,4.5,8,-dir*.7,greens[j+1],.9);ellipse(xx+dir*(j*7+8),yy-j*6+1,4,7,dir*.8,greens[j+2],.85)}
-      stamp(xx,yy,4.7,'#b22e40',0,.96);stamp(xx+dir*7,yy+3,4.6,'#b22e40',0,.96);
-    }
-    for(const [xx,yy,sz] of [[87,131,3],[392,137,2.8],[59,369,2.5],[422,396,3],[128,540,2.5],[354,535,3]]){
-      ellipse(xx,yy,sz,sz,0,'#c7a46c',.72);
-    }
-    // Back and front have the same bespoke colored border and hand-stamped wreath.
-    const url=c.toDataURL('image/png');artCache.set(key,url);return url;
+    for(let i=0;i<8;i++) berries+=`<g transform="rotate(${i*45+18} 240 308)" fill="#b62e40" stroke="#852336" stroke-width=".7"><circle cx="233" cy="154" r="6"/><circle cx="245" cy="151" r="6"/><circle cx="240" cy="164" r="6"/><circle cx="231" cy="152" r="1.7" fill="#f7b7ac" stroke="none"/></g>`;
+    for(const [x,y] of [[75,105],[405,105],[65,360],[415,360],[105,540],[375,540]])stars+=`<path d="M${x} ${y-7} Q${x+1} ${y-1} ${x+7} ${y} Q${x+1} ${y+1} ${x} ${y+7} Q${x-1} ${y+1} ${x-7} ${y} Q${x-1} ${y-1} ${x} ${y-7}" fill="#c5a46a"/>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><rect width="480" height="640" rx="20" fill="${color}"/><rect x="15" y="15" width="450" height="610" rx="16" fill="#fffaf0"/><rect x="15" y="15" width="450" height="610" rx="16" fill="${color}" opacity=".19"/><rect x="25" y="25" width="430" height="590" rx="12" fill="none" stroke="#b99b68" stroke-width="1.5"/><rect x="32" y="32" width="416" height="576" rx="9" fill="none" stroke="${color}" stroke-width="3"/><circle cx="240" cy="308" r="143" fill="none" stroke="#416746" stroke-width="12"/>${leaves}${berries}<g stroke="#8e2638" stroke-width="1.5" stroke-linejoin="round"><path d="M232 457 Q215 490 196 510 L219 503 L225 520 Q246 487 245 457 M248 457 Q265 490 284 510 L261 503 L255 520 Q234 487 235 457" fill="#b93446"/><path d="M240 455 C206 419 174 423 184 450 C190 474 220 467 240 455 C274 419 306 423 296 450 C290 474 260 467 240 455" fill="#ce4353"/><path d="M232 454 Q205 438 194 443 M248 454 Q275 438 286 443" fill="none" stroke="#f09a9e"/><rect x="230" y="446" width="20" height="20" rx="7" fill="#a82d40"/></g>${stars}</svg>`;
+    const url='data:image/svg+xml;base64,'+btoa(svg);artCache.set(key,url);return url;
   }
   const photo=(m,cls='')=>'<img class="'+cls+'" src="'+esc(imagePath(m.id,'cover'))+'" alt="'+esc(mascotName(m))+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
   const deck=()=>['#b85d66','#68936d','#d4b26f'].map(c=>'<img alt="" src="'+cardArt(c,true)+'">').join('');
   function progress(){return '<div class="xmas-progress-line"><span>'+tr('การ์ดที่สะสม','Cards collected')+'</span><span>'+state.owned.length+' / '+total+'</span></div><div class="xmas-bar"><i style="width:'+state.owned.length/total*100+'%"></i></div>'}
   function drawView(){return '<div class="xmas-sheet"><div class="xmas-draw-spot"><div id="xmasDeck" class="xmas-deck">'+deck()+'</div><h3>'+tr('การ์ดคำอวยพรคริสต์มาส','Christmas wish cards')+'</h3><p class="xmas-description">'+tr('สุ่ม 1 ครั้ง ใช้หัวใจ 1 ดวง รับการ์ดที่ยังไม่มีแน่นอน','Spend one heart to reveal a card you do not own yet.')+'</p><button class="xmas-primary xmas-wide" id="xmasDrawBtn" onclick="ChristmasEvent.draw()">'+(state.owned.length===total?tr('สะสมครบแล้ว','Collection complete'):tr('สุ่มการ์ด 1 ใบ','Draw one card'))+'</button></div>'+progress()+'</div><div class="xmas-sheet"><h3>'+tr('คำอวยพรจากหลาน ๆ ทุกคน','A wish from all the grandkids')+'</h3><p class="xmas-description">'+tr('สะสมการ์ดครบ '+total+' ใบ เพื่อปลดล็อกการ์ดคำอวยพรรวมใบพิเศษ','Collect all '+total+' cards to unlock the special group wish.')+'</p><button class="xmas-secondary xmas-wide" onclick="ChristmasEvent.setTab(\'cards\')">'+tr('ดูสมุดสะสม','View collection')+'</button></div>'}
-  function missionsView(){return '<div class="xmas-sheet"><h3>'+tr('ภารกิจสะสมหัวใจ','Heart missions')+'</h3><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('หัวใจจากการรอ','Time reward')+'</b><span>+1</span></div><p>'+tr('ฟื้นหัวใจ 1 ดวง ทุก 2 นาที สูงสุด 5 ดวง แม้ปิดหน้าเกม','Regain one heart every 2 minutes, up to 5, even while away.')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('เล่น 2048 กับหลาน','Play 2048 with a grandkid')+'</b><span>+1 / '+tr('ตัว','mascot')+'</span></div><p>'+tr('ทำคะแนนใหม่ในรอบเดียวให้ถึง 1,500 คะแนน รับหัวใจ 1 ดวง ต่อตัว (รับได้ครั้งเดียวต่อตัวในกิจกรรม)','Earn 1,500 new points in one round to receive one heart per mascot, once per mascot during this event.')+'</p><div class="xmas-bar"><i style="width:'+state.qualified.length/total*100+'%"></i></div><p>'+state.qualified.length+' / '+total+' '+tr('ตัวผ่านเกณฑ์','mascots qualified')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('โบนัสเล่นกับหลานครบทุก 5 ตัว','Every 5 qualified mascots')+'</b><span>+1</span></div><p>'+tr('สะสมจำนวนหลานที่ผ่านเกณฑ์ ไม่จำเป็นต้องเล่นเรียงลำดับ','Qualify with any five different mascots, in any order.')+'</p><div class="xmas-bar"><i style="width:'+(state.qualified.length%5)/5*100+'%"></i></div><p>'+state.qualified.length%5+' / 5 '+tr('สู่โบนัสถัดไป','toward the next bonus')+'</p></div><p class="xmas-description" style="margin-top:12px">'+tr('หัวใจจากภารกิจรอรับได้แม้หัวใจเต็ม ใช้หัวใจก่อนแล้วค่อยรับเพิ่ม','Mission hearts wait for you if your hearts are full. Spend some before claiming.')+'</p><button id="xmasClaimBtn" class="xmas-primary xmas-wide" onclick="ChristmasEvent.claim()"></button></div><div class="xmas-sheet"><h3>'+tr('เลือกหลานที่จะเล่นด้วย','Choose a grandkid')+'</h3><div class="xmas-eligible-grid">'+MASCOTS.map(m=>'<button class="xmas-eligible '+(state.qualified.includes(m.id)?'done':'')+'" onclick="selectMascot(\''+m.id+'\')">'+photo(m)+'<b>'+esc(mascotName(m))+'</b><small>'+ (state.qualified.includes(m.id)?tr('ผ่านแล้ว','Completed'):tr('เล่น 2048','Play 2048'))+'</small></button>').join('')+'</div></div>'}
+  function missionsView(){return dailyView()+'<div class="xmas-sheet"><h3>'+tr('ภารกิจสะสมหัวใจ','Heart missions')+'</h3><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('หัวใจจากการรอ','Time reward')+'</b><span>+1</span></div><p>'+tr('ฟื้นหัวใจ 1 ดวง ทุก 2 นาที สูงสุด 5 ดวง แม้ปิดหน้าเกม','Regain one heart every 2 minutes, up to 5, even while away.')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('เล่น 2048 กับหลาน','Play 2048 with a grandkid')+'</b><span>+1 / '+tr('ตัว','mascot')+'</span></div><p>'+tr('ทำคะแนนใหม่ในรอบเดียวให้ถึง 1,500 คะแนน รับหัวใจ 1 ดวง ต่อตัว (รับได้ครั้งเดียวต่อตัวในกิจกรรม)','Earn 1,500 new points in one round to receive one heart per mascot, once per mascot during this event.')+'</p><div class="xmas-bar"><i style="width:'+state.qualified.length/total*100+'%"></i></div><p>'+state.qualified.length+' / '+total+' '+tr('ตัวผ่านเกณฑ์','mascots qualified')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('โบนัสเล่นกับหลานครบทุก 5 ตัว','Every 5 qualified mascots')+'</b><span>+1</span></div><p>'+tr('สะสมจำนวนหลานที่ผ่านเกณฑ์ ไม่จำเป็นต้องเล่นเรียงลำดับ','Qualify with any five different mascots, in any order.')+'</p><div class="xmas-bar"><i style="width:'+(state.qualified.length%5)/5*100+'%"></i></div><p>'+state.qualified.length%5+' / 5 '+tr('สู่โบนัสถัดไป','toward the next bonus')+'</p></div><p class="xmas-description" style="margin-top:12px">'+tr('หัวใจจากภารกิจรอรับได้แม้หัวใจเต็ม ใช้หัวใจก่อนแล้วค่อยรับเพิ่ม','Mission hearts wait for you if your hearts are full. Spend some before claiming.')+'</p><button id="xmasClaimBtn" class="xmas-primary xmas-wide" onclick="ChristmasEvent.claim()"></button></div><div class="xmas-sheet"><h3>'+tr('เลือกหลานที่จะเล่นด้วย','Choose a grandkid')+'</h3><div class="xmas-eligible-grid">'+MASCOTS.map(m=>'<button class="xmas-eligible '+(state.qualified.includes(m.id)?'done':'')+'" onclick="selectMascot(\''+m.id+'\')">'+photo(m)+'<b>'+esc(mascotName(m))+'</b><small>'+ (state.qualified.includes(m.id)?tr('ผ่านแล้ว','Completed'):tr('เล่น 2048','Play 2048'))+'</small></button>').join('')+'</div></div>'}
   function cardsView(){return '<div class="xmas-sheet"><h3>'+tr('สมุดสะสมการ์ด','Card collection')+'</h3>'+progress()+'<div class="xmas-collection">'+MASCOTS.map((m,i)=>{const owned=state.owned.includes(m.id);return '<button class="xmas-mini '+(owned?'':'locked')+'" '+(owned?'onclick="ChristmasEvent.openCard(\''+m.id+'\')"':'disabled')+'><div class="xmas-mini-art" style="background-image:url('+cardArt(m.color,!owned)+')"><span class="xmas-mini-index">'+String(i+1).padStart(2,'0')+'</span>'+(owned?photo(m,'xmas-mini-photo'):'')+'</div><small>'+esc(mascotName(m))+'</small></button>'}).join('')+'</div></div><div class="xmas-sheet"><h3>'+tr('การ์ดใบพิเศษ','Special group card')+'</h3><p class="xmas-description">'+tr('การ์ดคำอวยพรจากหลานทั้ง '+total+' ตัว','A group wish from all '+total+' grandkids.')+'</p><button class="xmas-primary xmas-wide" onclick="ChristmasEvent.openCard(\'group\')" '+(state.owned.length===total?'':'disabled')+'>'+(state.owned.length===total?tr('เปิดการ์ดรวม','Open group card'):tr('ปลดล็อกเมื่อสะสมครบ','Unlock by collecting every card'))+'</button></div>'}
   // Christmas Link — original two-turn connection puzzle.
   // Each mascot occurs twice, so any successful removal preserves a reachable solution.
@@ -11117,11 +11065,11 @@ window.ChristmasEvent = (() => {
     const time=stageLeft(m),canPlay=m.status==='playing',combo=streakNow(m);
     const board=m.tiles.filter(t=>!t.removed||linkFlash?.ids.includes(t.index)).map(t=>{
       const mascot=get(t.id),chosen=t.index===m.selected,hinted=m.hint.includes(t.index),just=t.removed;
-      return '<button class="link-tile'+(chosen?' selected':'')+(hinted?' hinted':'')+(just?' fading':'')+'" style="--gx:'+t.x+';--gy:'+t.y+';--tile-accent:'+esc(mascot.color)+'" aria-label="'+esc(mascotName(mascot))+'" '+(just||linkFlash||!canPlay?'disabled':'')+' onclick="ChristmasEvent.pickLink('+t.index+')"><div class="link-photo">'+photo(mascot)+'</div><span class="link-name">'+esc(mascotName(mascot))+'</span></button>';
+      return '<button data-index="'+t.index+'" class="link-tile'+(chosen?' selected':'')+(hinted?' hinted':'')+(just?' fading':'')+'" style="--gx:'+t.x+';--gy:'+t.y+';--tile-accent:'+esc(mascot.color)+'" aria-label="'+esc(mascotName(mascot))+'" '+(just||linkFlash||!canPlay?'disabled':'')+' onclick="ChristmasEvent.pickLink('+t.index+')"><div class="link-photo">'+photo(mascot)+'</div><span class="link-name">'+esc(mascotName(mascot))+'</span></button>';
     }).join('');
     let overlay='';
     if(linkFlash){
-      const d=linkFlash.path.map(linkPoint).map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
+      const pts=linkFlash.path.map(linkPoint);const a=pts[0],b=pts[1],z=pts[pts.length-1],y=pts[pts.length-2];const trim=(p,q)=>{const dist=Math.abs(q.x-p.x)+Math.abs(q.y-p.y);const step=Math.min(.43,dist*.45);p.x+=Math.sign(q.x-p.x)*step;p.y+=Math.sign(q.y-p.y)*step;};trim(a,b);trim(z,y);const d=pts.map((p,i)=>(i?'L':'M')+p.x+' '+p.y).join(' ');
       overlay='<svg class="link-overlay" viewBox="0 0 '+(LINK_COLS+1)+' '+(LINK_ROWS+1)+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+'" fill="none" stroke="#fff7d0" stroke-width=".13" stroke-linecap="round" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="#efb535" stroke-width=".065" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
     let panel='';
@@ -11129,8 +11077,9 @@ window.ChristmasEvent = (() => {
     else if(m.status==='paused')panel='<div class="link-finish link-ready"><strong>'+tr('หยุดพัก','Paused')+'</strong><span>'+tr('เวลาเหลือ ','Time left ')+timeText(time)+'</span><button class="xmas-primary" onclick="ChristmasEvent.startLink()">'+tr('เล่นต่อ','Resume')+'</button><button class="xmas-secondary" onclick="ChristmasEvent.newLink()">'+tr('เริ่มด่านใหม่','Restart stage')+'</button></div>';
     else if(m.status==='lost')panel='<div class="link-finish"><strong>'+tr('หมดเวลาแล้ว','Time is up')+'</strong><span>'+tr('จับคู่ได้ ','Matched ')+pairsDone+' / '+m.tiles.length/2+'</span><p>'+tr('คะแนน ','Score ')+m.score.toLocaleString('en-US')+'</p><button class="xmas-primary" onclick="ChristmasEvent.newLink()">'+tr('ลองอีกครั้ง','Try again')+'</button></div>';
     else if(m.status==='won'&&!linkFlash)panel='<div class="link-finish"><div class="link-stage-number">STAGE '+String(m.stage).padStart(2,'0')+' COMPLETE</div><strong>'+tr('ผ่านด่านแล้ว!','Stage clear!')+'</strong><span>'+m.score.toLocaleString('en-US')+' '+tr('คะแนน','points')+'</span><p>'+tr('คอมโบสูงสุด ','Best combo ')+m.bestCombo+(m.rewardId?' · '+tr('รับการ์ดใหม่ 1 ใบ','New wish card'):'')+'</p>'+(m.rewardId?'<button class="xmas-secondary" onclick="ChristmasEvent.openCard(\''+m.rewardId+'\')">'+tr('เปิดการ์ดรางวัล','View reward card')+'</button>':'')+(m.stage<100?'<button class="xmas-primary" onclick="ChristmasEvent.newLink(true)">'+tr('ด่านถัดไป','Next stage')+'</button>':'<strong><svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 4-13 9 9zM13 3l-2 4M20 4l-4 5M22 12l-5 1"/></svg> 100 / 100 COMPLETE!</strong>')+'</div>';
-    return '<div class="xmas-sheet link-sheet"><div class="link-header-row"><div class="link-stage-pill">STAGE '+String(m.stage).padStart(2,'0')+'</div><span>'+tr('คู่เหลือ','Pairs left')+' <b>'+left.length/2+'</b></span><span>'+tr('เชื่อมได้','Available')+' <b>'+available.length+'</b></span></div><div class="link-stats link-fast-stats"><div><span>'+tr('เวลาเหลือ','Time left')+'</span><b id="linkTime">'+timeText(time)+'</b></div><div><span>'+tr('คะแนน','Score')+'</span><b>'+m.score.toLocaleString('en-US')+'</b></div><div><span>'+tr('คอมโบ','Combo')+'</span><b id="linkCombo">'+combo+'<small> x</small></b></div></div><div class="xmas-bar link-progress link-countdown"><i id="linkTimeBar" style="width:'+Math.min(100,time/(stageSeconds(m.stage)*1000)*100)+'%"></i></div><div class="link-streak"><div id="linkStreakBar" style="width:'+Math.max(0,Math.min(100,combo?100*(1-(Date.now()-m.lastPairAt)/4000):0))+'%"></div></div><p class="link-status" role="status">'+esc(status)+'</p><div class="link-board" style="--cols:'+(LINK_COLS+1)+';--rows:'+(LINK_ROWS+1)+'" aria-label="'+tr('กระดานเชื่อมไพ่','Connection puzzle board')+'">'+board+overlay+panel+'</div>'+(canPlay?'<div class="link-actions link-fast-actions"><button class="xmas-primary" onclick="ChristmasEvent.hintLink()" '+(m.hintsUsed>=LINK_HINTS||!available.length||linkFlash?'disabled':'')+'>'+tr('ใบ้คู่','Hint')+' ('+(LINK_HINTS-m.hintsUsed)+')</button>'+toolButtons(m)+'<button class="xmas-secondary" onclick="ChristmasEvent.pauseLink()">'+tr('พักเกม','Pause')+'</button></div>':'')+'</div><div class="xmas-sheet link-help"><h3>'+tr('วิธีเล่น','How to play')+'</h3><p class="xmas-description">'+tr('เลือกหลานรูปเดียวกัน 2 ใบ เส้นเชื่อมต้องผ่านช่องว่างหรืออ้อมขอบกระดานโดยหักมุมได้ไม่เกิน 2 ครั้ง','Connect matching grandkids through empty spaces or around the board with at most two right-angle turns.')+'</p><p class="xmas-description">'+tr('จับคู่ต่อเนื่องภายใน 4 วินาทีเพื่อทำคอมโบ ทุก 5 คอมโบได้เวลาเพิ่ม 3 วินาที จับคู่หมดก่อนหมดเวลารับการ์ดใหม่ 1 ใบ','Match within 4 seconds to build combos. Every fifth combo adds 3 seconds. Clear the board before time runs out to earn one new card.')+'</p></div>';
+    return '<div class="xmas-sheet link-sheet"><div class="link-header-row"><div class="link-stage-pill">STAGE '+String(m.stage).padStart(2,'0')+'</div><span>'+tr('คู่เหลือ','Pairs left')+' <b>'+left.length/2+'</b></span><span>'+tr('เชื่อมได้','Available')+' <b>'+available.length+'</b></span></div><div class="link-stats link-fast-stats"><div><span>'+tr('เวลาเหลือ','Time left')+'</span><b id="linkTime">'+timeText(time)+'</b></div><div><span>'+tr('คะแนน','Score')+'</span><b>'+m.score.toLocaleString('en-US')+'</b></div><div><span>'+tr('คอมโบ','Combo')+'</span><b id="linkCombo">'+combo+'<small> x</small></b></div></div><div class="xmas-bar link-progress link-countdown"><i id="linkTimeBar" style="width:'+Math.min(100,time/(stageSeconds(m.stage)*1000)*100)+'%"></i></div><div class="link-streak"><div id="linkStreakBar" style="width:'+Math.max(0,Math.min(100,combo?100*(1-(Date.now()-m.lastPairAt)/4000):0))+'%"></div></div><p class="link-status" role="status">'+esc(status)+'</p><div class="link-board" style="--cols:'+(LINK_COLS+1)+';--rows:'+(LINK_ROWS+1)+'" aria-label="'+tr('กระดานเชื่อมไพ่','Connection puzzle board')+'">'+board+overlay+panel+'</div>'+(canPlay?'<div class="link-actions link-fast-actions">'+helperButton('hint',LINK_HINTS-m.hintsUsed,m.hintsUsed>=LINK_HINTS||!available.length||!!linkFlash)+toolButtons(m)+helperButton('pause',null,false)+'</div>':'')+'</div><div class="xmas-sheet link-help"><h3>'+tr('วิธีเล่น','How to play')+'</h3><p class="xmas-description">'+tr('เลือกหลานรูปเดียวกัน 2 ใบ เส้นเชื่อมต้องผ่านช่องว่างหรืออ้อมขอบกระดานโดยหักมุมได้ไม่เกิน 2 ครั้ง','Connect matching grandkids through empty spaces or around the board with at most two right-angle turns.')+'</p><p class="xmas-description">'+tr('จับคู่ต่อเนื่องภายใน 4 วินาทีเพื่อทำคอมโบ ทุก 5 คอมโบได้เวลาเพิ่ม 3 วินาที ผ่านด่านใหม่รับหัวใจรอรับในภารกิจ','Match within 4 seconds to build combos. Every fifth combo adds 3 seconds. Clear a new stage to earn claimable hearts.')+'</p></div>';
   }
+  function updateLinkSelection(){const m=state.connect;document.querySelectorAll('#xmasLinkContent .link-tile').forEach(b=>{const i=Number(b.getAttribute('data-index'));b.classList.toggle('selected',i===m.selected);b.classList.toggle('hinted',m.hint.includes(i));});const status=document.querySelector('#xmasLinkContent .link-status');const t=m.tiles.find(t=>t.index===m.selected);if(status)status.textContent=linkNotice||(t?tr('หาคู่ของ ','Find the matching tile for ')+mascotName(get(t.id)):tr('เลือกคู่ที่เหมือนกัน','Select matching tiles'));}
   function renderLink(){const el=byId('xmasLinkContent');if(!el)return;byId('xmasLinkTitle').textContent='TANTAN';byId('xmasLinkSubtitle').textContent=tr('Christmas Link · เกมเชื่อมคู่จับเวลา','Christmas Link · Timed matching');el.innerHTML=levelMenu()+connectionView();}
   function openLink(){if(currentPage==='christmasLink')renderLink();else showPage('christmasLink');}
   function clearLinkFlash(){clearTimeout(linkFlashTimer);linkFlash=null;}
@@ -11160,17 +11109,17 @@ window.ChristmasEvent = (() => {
     const tile=m.tiles[index];if(!tile||tile.removed)return;
     const first=m.tiles.find(t=>t.index===m.selected&&!t.removed);
     m.hint=[];linkNotice=null;
-    if(first&&first.index===tile.index){m.selected=null;persist();renderLink();return;}
-    if(!first||first.id!==tile.id){m.selected=tile.index;persist();renderLink();return;}
+    if(first&&first.index===tile.index){m.selected=null;persist();updateLinkSelection();return;}
+    if(!first||first.id!==tile.id){m.selected=tile.index;persist();updateLinkSelection();return;}
     const occupied=new Set(m.tiles.filter(t=>!t.removed).map(pointKey)),path=findLink(first,tile,occupied);
-    if(!path){linkNotice=tr('เส้นยังเชื่อมไม่ได้ ลองคู่อื่นก่อน','The path is blocked. Try another pair first.');persist();renderLink();return;}
+    if(!path){linkNotice=tr('เส้นยังเชื่อมไม่ได้ ลองคู่อื่นก่อน','The path is blocked. Try another pair first.');persist();updateLinkSelection();return;}
     const now=Date.now();m.combo=m.lastPairAt&&now-m.lastPairAt<=4000?m.combo+1:1;m.lastPairAt=now;m.bestCombo=Math.max(m.bestCombo,m.combo);m.score+=100+Math.min(10,m.combo-1)*25;
     if(m.combo%5===0){m.deadline+=3000;linkNotice=tr('คอมโบ '+m.combo+'! เวลา +3 วินาที','Combo '+m.combo+'! +3 seconds');}
     else if(m.combo>1){linkNotice=tr('คอมโบ '+m.combo+'!','Combo '+m.combo+'!');}
-    first.removed=tile.removed=true;m.selected=null;linkFlash={ids:[first.index,tile.index],path};
+    dailyAdd("pairs",1);first.removed=tile.removed=true;m.selected=null;linkFlash={ids:[first.index,tile.index],path};
     let reward=null;
     if(m.tiles.every(t=>t.removed)){
-      m.remainingMs=stageLeft(m);m.score+=Math.ceil(m.remainingMs/1000)*10;m.deadline=null;m.status='won';if(!state.linkCleared.includes(m.stage)){state.linkCleared.push(m.stage);state.linkHearts=(state.linkHearts||0)+1+(m.stage%5===0?2:0)+(m.stage===25?5:0)+(m.stage===50||m.stage===100?10:0);m.rewardId=null;} 
+      dailyAdd('wins',1);m.remainingMs=stageLeft(m);m.score+=Math.ceil(m.remainingMs/1000)*10;m.deadline=null;m.status='won';if(!state.linkCleared.includes(m.stage)){state.linkCleared.push(m.stage);state.linkHearts=(state.linkHearts||0)+1+(m.stage%5===0?2:0)+(m.stage===25?5:0)+(m.stage===50||m.stage===100?10:0);m.rewardId=null;} 
     }
     persist();renderLink();
     linkFlashTimer=setTimeout(()=>{linkFlash=null;if(m.status==='playing'&&!availableLinks(m.tiles.filter(t=>!t.removed)).length)reshuffle(m);if(currentPage==='christmasLink'){renderLink();if(reward)openCard(reward);}},240);
@@ -11191,7 +11140,13 @@ window.ChristmasEvent = (() => {
   function changeChapter(d){chapter=Math.max(0,Math.min(9,chapter+d));renderLink();byId('xmasLinkContent').querySelector('details').open=true;}
   function chooseLevel(n){if(n>Math.min(100,Math.max(state.connect.stage,1,...state.linkCleared.map(v=>v+1))))return;if(state.connect.status==='playing'&&!confirm('เปลี่ยนด่านหรือไม่?'))return;clearLinkFlash();state.connect=makeLink(n);persist();renderLink();}
   function reshuffle(m){const left=m.tiles.filter(t=>!t.removed), pool=shuffle([...new Set(left.map(t=>t.id))]);let remaining=[...left],occupied=new Set(remaining.map(pointKey));for(const id of pool){let pair;for(const a of remaining){const b=remaining.find(b=>b!==a&&findLink(a,b,occupied));if(b){pair=[a,b];break;}}if(!pair)return;for(const t of pair){t.id=id;occupied.delete(pointKey(t));}remaining=remaining.filter(t=>!pair.includes(t));}m.selected=null;m.hint=[];persist();}
-  function toolButtons(m){return [['shuffle','<svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/></svg>'],['time','<svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M4 3 1 6M20 3l3 3"/></svg> +15'],['magic','<svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 20 13-13 3 3L7 23zM5 2v6M2 5h6M19 1v4M17 3h4"/></svg>'],['freeze','<svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>']].map(([k,label])=>'<button class="xmas-secondary" '+(!m.tools[k]?'disabled':'')+' onclick="ChristmasEvent.useTool(\''+k+'\')">'+label+' ('+m.tools[k]+')</button>').join('');}
+  function helperButton(k, count, disabled){
+ const icons={hint:'<circle cx="10" cy="10" r="5" fill="#ffe29a"/><path d="m14 14 5 5M10 2v2M2 10h2M17 5l2-2"/>',shuffle:'<path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/>',time:'<circle cx="11" cy="13" r="8" fill="#fff0d0"/><path d="M11 8v5l3 2M8 2h6M19 2v6M16 5h6"/>',magic:'<path d="m4 20 12-12 3 3L7 23z" fill="#dfc6ff"/><path d="M5 2v6M2 5h6M19 1v4M17 3h4M21 15v4M19 17h4"/>',freeze:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M3 10l4-1-1-4M21 14l-4 1 1 4M3 14l4 1-1 4M21 10l-4-1 1-4"/>',pause:'<rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/>'};
+ const names={hint:tr('ใบ้คู่','Hint'),shuffle:tr('สลับ','Shuffle'),time:tr('+15 วิ','+15 sec'),magic:tr('จับคู่','Magic'),freeze:tr('+10 วิ','+10 sec'),pause:tr('พักเกม','Pause')};
+ const action=k==='hint'?'ChristmasEvent.hintLink()':k==='pause'?'ChristmasEvent.pauseLink()':"ChristmasEvent.useTool('"+k+"')";
+ return '<button class="link-helper helper-'+k+'" aria-label="'+esc(names[k])+'" onclick="'+action+'" '+(disabled?'disabled':'')+'><span class="helper-art"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>'+(count===null?'':'<span class="helper-count">'+count+'</span>')+'</span><span class="helper-name">'+names[k]+'</span></button>';
+ }
+ function toolButtons(m){return ['shuffle','time','magic','freeze'].map(k=>helperButton(k,m.tools[k],!m.tools[k]||!!linkFlash)).join('');}
   function useTool(k){tickLink();const m=state.connect;if(m.status!=='playing'||linkFlash||!m.tools[k])return;m.tools[k]--;if(k==='shuffle')reshuffle(m);if(k==='time'||k==='freeze')m.deadline+=(k==='time'?15000:10000);if(k==='magic'){const pair=availableLinks(m.tiles.filter(t=>!t.removed))[0];if(pair){m.selected=pair.a.index;pickLink(pair.b.index);return;}}persist();renderLink();}
 
   function render(){const el=byId('xmasContent');if(!el)return;
@@ -11217,7 +11172,7 @@ window.ChristmasEvent = (() => {
     el.classList.toggle('qualified',ok);
     el.innerHTML='<div><b>'+tr('ภารกิจคริสต์มาส','Christmas mission')+'</b><small>'+(ok?tr('ผ่านเกณฑ์แล้ว • รับรางวัลในหน้าภารกิจ','Completed • Claim in missions'):tr('คะแนนใหม่ ','New points ')+value.toLocaleString('en-US')+' / '+TARGET.toLocaleString('en-US')+' · '+tr('รับ 1 หัวใจ','Earn 1 heart'))+'</small></div><button onclick="ChristmasEvent.open(\'missions\')">'+tr('ดูภารกิจ','Missions')+'</button>'
   }
-  function onSoloMove(g,m,gained){if(!g||!m||gained<=0||!ids.includes(m.id)||state.qualified.includes(m.id))return;
+  function onSoloMove(g,m,gained){if(g&&m&&gained>0)dailyAdd("points",gained);if(!g||!m||gained<=0||!ids.includes(m.id)||state.qualified.includes(m.id))return;
     if(g.score-(g.xmasBaseScore||0)<TARGET)return;
     state.qualified.push(m.id);persist();renderGameProgress();timer();
     toast(state.qualified.length%5===0?tr('ผ่านภารกิจ! มีหัวใจรอรับเพิ่ม 2 ดวง','Mission complete! 2 hearts ready to claim.'):tr('ผ่านภารกิจ! มีหัวใจรอรับ 1 ดวง','Mission complete! 1 heart ready to claim.'));
@@ -11244,5 +11199,18 @@ window.ChristmasEvent = (() => {
 
 </script>
 <style>.ppp-icon{width:1.15em;height:1.15em;vertical-align:-.2em;display:inline-block;flex-shrink:0}#pppLock{border:1px solid #d9c8a6;border-radius:22px;padding:24px;width:min(340px,90vw);box-sizing:border-box;background:#fffaf1;color:#234c3c;text-align:center;box-shadow:0 15px 60px #0004}#pppLock::backdrop{background:#142a23aa;backdrop-filter:blur(4px)}#pppPin{width:100%;box-sizing:border-box;padding:12px;border:1px solid #c9bda6;border-radius:12px;text-align:center;font-size:22px;letter-spacing:6px;background:white;color:#234c3c}#pppLockError{color:#a32c37;min-height:22px;font-size:13px}#pppLockForm button{margin:4px;padding:10px 20px;border-radius:12px;border:0;background:#235a43;color:white}#pppLockForm button[type=button]{background:#e9e2d5;color:#234c3c}</style><dialog id="pppLock"><div style="font-size:38px"><svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></div><h2 id="pppLockTitle"></h2><p>ใส่รหัสเพื่อเข้าใช้งาน</p><form id="pppLockForm"><input id="pppPin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required autocomplete="off" aria-label="รหัส 6 หลัก"><p id="pppLockError" role="alert"></p><button type="button" onclick="document.getElementById('pppLock').close()">ยกเลิก</button><button type="submit">ปลดล็อก</button></form></dialog>
+<style>#xmasLinkContent .link-fast-actions{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;align-items:stretch}#xmasLinkContent .link-helper{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:7px 1px 6px;border:1px solid #d9e1d7;border-radius:13px;background:#fffdf6;color:#344e42;box-shadow:0 2px 3px #183e2814;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#xmasLinkContent .helper-art{position:relative;width:clamp(25px,7vw,38px);aspect-ratio:1;display:grid;place-items:center;border-radius:12px;background:var(--helper-bg);color:var(--helper-ink)}#xmasLinkContent .helper-art svg{width:70%;height:70%}#xmasLinkContent .helper-count{position:absolute;top:-5px;right:-5px;border:2px solid #fffdf6;border-radius:20px;min-width:16px;height:16px;display:grid;place-items:center;font-size:10px;font-weight:800;background:var(--helper-ink);color:white;box-sizing:content-box}#xmasLinkContent .helper-name{font-size:clamp(9px,2.6vw,12px);font-weight:700;white-space:nowrap}#xmasLinkContent .helper-hint{--helper-bg:#fff0c3;--helper-ink:#936013}#xmasLinkContent .helper-shuffle{--helper-bg:#d9f0df;--helper-ink:#28744d}#xmasLinkContent .helper-time{--helper-bg:#ffe4d1;--helper-ink:#a64d24}#xmasLinkContent .helper-magic{--helper-bg:#eee1ff;--helper-ink:#7946a8}#xmasLinkContent .helper-freeze{--helper-bg:#dcefff;--helper-ink:#286e9e}#xmasLinkContent .helper-pause{--helper-bg:#e8e9ed;--helper-ink:#59616c}#xmasLinkContent .link-helper:disabled{opacity:.42;box-shadow:none}#xmasLinkContent .link-helper:not(:disabled):active{background:#f0f3e9;transform:translateY(1px)}</style><style id="polished-game-navigation">
+html body #bottomNav{box-sizing:border-box;gap:5px;padding:9px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#fffdf7,#f5eee0);border-top:1px solid #dfcda9;border-radius:22px 22px 0 0;box-shadow:0 -5px 24px #244b3520;}
+html body #bottomNav .nav-button{--navink:#386b50;--navtile:#e1efdf;position:relative;display:flex;align-items:center;justify-content:center;gap:4px;padding:5px 2px 6px;min-height:65px;border-radius:15px;background:transparent;color:var(--navink);font-size:11px;font-weight:750;line-height:1.2;box-shadow:none;}
+html body #bottomNav .nav-button[data-page="christmasLink"]{--navink:#94622b;--navtile:#f8e8c7}html body #bottomNav .nav-button[data-page="collection"]{--navink:#68558e;--navtile:#ece3f7}html body #bottomNav .nav-button[data-page="christmas"]{--navink:#a63d50;--navtile:#f9dfe3}
+html body #bottomNav .nav-button svg{box-sizing:content-box;width:23px;height:23px;padding:7px;border-radius:13px;background:var(--navtile);color:var(--navink);stroke-width:1.8;}
+html body #bottomNav .nav-button.active{background:var(--navtile);color:var(--navink);box-shadow:inset 0 0 0 1px var(--navink);}
+html body #bottomNav .nav-button.active svg{background:var(--navink);color:#fff;}
+html body #bottomNav .nav-button.active:after{content:'';position:absolute;bottom:2px;width:13px;height:2px;border-radius:4px;background:var(--navink);}
+html body .xmas-tabs{gap:6px;padding:6px;border:1px solid #dfcda9;border-radius:17px;background:#f5eee0;}
+html body .xmas-tab{min-height:40px;border-radius:12px;color:#49634f;font-weight:750;}
+html body .xmas-tab.active{background:#356a51;color:#fffdf4;box-shadow:0 3px 8px #244b3525;}
+html[data-mode="dark"] body #bottomNav{background:#263a32;border-color:#50685a;}html[data-mode="dark"] body #bottomNav .nav-button:not(.active){color:#e9efe6;}html[data-mode="dark"] body .xmas-tabs{background:#263a32;border-color:#50685a;}html[data-mode="dark"] body .xmas-tab:not(.active){color:#e9efe6;}
+</style>
 </body>
 </html>
