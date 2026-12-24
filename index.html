@@ -2756,7 +2756,7 @@ html[data-mode="dark"] .tb-joker-play-status{
 }
 </style>
 
-<style>.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.level-grid button,.level-nav button{padding:9px;border-radius:10px;background:#f6e7ce;color:#214c36;border:1px solid #bca56e}.level-grid button:disabled{opacity:.4}.level-nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0}.link-fast-actions{display:flex;flex-wrap:wrap;gap:5px}.link-tile{border-radius:8px}</style><style>#xmasLinkContent .link-tile{animation:none;transition:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#xmasLinkContent .link-tile.hinted{animation:none}#xmasLinkContent .link-tile:not(:disabled):active{transform:none}#xmasLinkContent .link-tile.fading{animation:linkFade .24s ease both}</style><style>.xmas-card-back .xmas-card-message{left:14%;right:14%;top:24%;height:57%;justify-content:center}.xmas-card-back .xmas-card-message p{font-size:14px;line-height:1.5}.xmas-card-back .xmas-card-message.long p{font-size:12px;line-height:1.45}.xmas-card-edition{letter-spacing:.6px}</style><style>#christmasLinkPage .link-tile,.link-board .link-tile,.link-board .link-tile *{animation:none!important;transition:none!important;-webkit-tap-highlight-color:transparent!important;filter:none!important;transform:none!important}.link-board .link-tile.fading{opacity:.65!important}.link-board .link-tile:focus{outline:none}.link-board .link-tile:focus-visible{outline:2px solid #fff1b7}</style></head>
+<style>.level-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.level-grid button,.level-nav button{padding:9px;border-radius:10px;background:#f6e7ce;color:#214c36;border:1px solid #bca56e}.level-grid button:disabled{opacity:.4}.level-nav{display:flex;justify-content:space-between;align-items:center;margin:10px 0}.link-fast-actions{display:flex;flex-wrap:wrap;gap:5px}.link-tile{border-radius:8px}</style><style>#xmasLinkContent .link-tile{animation:none;transition:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}#xmasLinkContent .link-tile.hinted{animation:none}#xmasLinkContent .link-tile:not(:disabled):active{transform:none}#xmasLinkContent .link-tile.fading{animation:linkFade .24s ease both}</style><style>.xmas-card-back .xmas-card-message{left:14%;right:14%;top:24%;height:57%;justify-content:center}.xmas-card-back .xmas-card-message p{font-size:14px;line-height:1.5}.xmas-card-back .xmas-card-message.long p{font-size:12px;line-height:1.45}.xmas-card-edition{letter-spacing:.6px}</style><style>#christmasLinkPage .link-tile,.link-board .link-tile,.link-board .link-tile *{animation:none!important;transition:none!important;-webkit-tap-highlight-color:transparent!important;filter:none!important;transform:none!important}.link-board .link-tile.fading{opacity:.65!important}.link-board .link-tile:focus{outline:none}.link-board .link-tile:focus-visible{outline:2px solid #fff1b7}</style><style>.xmas-card-photo,.xmas-mini-photo{left:25%!important;top:29.375%!important;width:50%!important;height:37.5%!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:transparent!important}.xmas-card-photo img{border:0!important;box-shadow:none!important;object-fit:cover!important;display:block}</style><style>#xmasStage :is(.xmas-card-caption,.xmas-card-edition,.xmas-card-name,.xmas-card-date,.xmas-card-message,.xmas-card-message strong,.xmas-card-message small){color:var(--card-ink,#302b29)!important}</style></head>
 
 <body>
 
@@ -6366,40 +6366,40 @@ function setTilePosition(element,row,col) {
 
 }
 
-function tileColor(value) {
-  if(currentMascot?.id === "ceri") return Math.log2(value)%2===0 ? "#F5D65D" : "#E9D5F0";
-  if(currentMascot?.id === "nilknhake") return Math.log2(value)%2===0 ? "#B52C38" : "#DCD7F0";
-  if(currentMascot?.id === "rexxa") return Math.log2(value)%2===0 ? "#70C5D8" : "#BCE7EF";
-  if(currentMascot?.id === "vimmy") return Math.log2(value)%2===0 ? "#F1E59A" : "#EBD8C0";
-  if(currentMascot?.id === "jewel") return Math.log2(value)%2===0 ? "#EAB5A6" : "#F2D9D3";
-  if(currentMascot?.id === "ponpon") return Math.log2(value)%2===0 ? "#C58A50" : "#E2BD98";
-  if(currentMascot?.id === "flarey") return Math.log2(value)%2===0 ? "#CE1735" : "#DAD9DE";
-  if(currentMascot?.id === "renjin") return Math.log2(value)%2===0 ? "#EAB064" : "#A9AEC8";
+function tileColor(value, mascot = currentMascot) {
+  if(mascot?.id === "ceri") return Math.log2(value)%2===0 ? "#F5D65D" : "#E9D5F0";
+  if(mascot?.id === "nilknhake") return Math.log2(value)%2===0 ? "#B52C38" : "#DCD7F0";
+  if(mascot?.id === "rexxa") return Math.log2(value)%2===0 ? "#70C5D8" : "#BCE7EF";
+  if(mascot?.id === "vimmy") return Math.log2(value)%2===0 ? "#F1E59A" : "#EBD8C0";
+  if(mascot?.id === "jewel") return Math.log2(value)%2===0 ? "#EAB5A6" : "#F2D9D3";
+  if(mascot?.id === "ponpon") return Math.log2(value)%2===0 ? "#C58A50" : "#E2BD98";
+  if(mascot?.id === "flarey") return Math.log2(value)%2===0 ? "#CE1735" : "#DAD9DE";
+  if(mascot?.id === "renjin") return Math.log2(value)%2===0 ? "#EAB064" : "#A9AEC8";
 
-  if(currentMascot?.id === "momo") return Math.log2(value)%2===0 ? "#BC1238" : "#F5E581";
-  if(currentMascot?.id === "guinzly") return Math.log2(value)%2===0 ? "#E65B60" : "#F6D65B";
-  if(currentMascot?.id === "jummo") return Math.log2(value)%2===0 ? "#F8D34E" : "#789ED8";
-  if(currentMascot?.id === "any") return Math.log2(value)%2===0 ? "#F5B5CB" : "#A8D8EF";
-  if(currentMascot?.id === "metaa") return Math.log2(value)%2===0 ? "#BCEBDD" : "#777A80";
-  if(currentMascot?.id === "wesley") return Math.log2(value)%2===0 ? "#A9C8E9" : "#F3B6C2";
-  if(currentMascot?.id === "smyle") return Math.log2(value)%2===0 ? "#C5AFE8" : "#F49AA7";
-  if (currentMascot?.id === "neona") return Math.log2(value) % 2 === 0 ? "#F18EB8" : "#C5C7CE";
-  if (currentMascot?.id === "domaii") return Math.log2(value) % 2 === 0 ? "#D93640" : "#F59A50";
-  if (currentMascot?.id === "lunar") return Math.log2(value) % 2 === 0 ? "#A6C9EF" : "#F6D66B";
-  if (currentMascot?.id === "paody") return Math.log2(value) % 2 === 0 ? "#83B76A" : "#FFF5E5";
-  if (currentMascot?.id === "lykyou") return Math.log2(value) % 2 === 0 ? "#F4D775" : "#94CEE8";
-  if (currentMascot?.id === "muvmuv") return Math.log2(value) % 2 === 0 ? "#F3B4CB" : "#FFF9F0";
-  if (currentMascot?.id === "kingman") return Math.log2(value) % 2 === 0 ? "#F3D16C" : "#A3BD77";
-  if (currentMascot?.id === "samruay") return Math.log2(value) % 2 === 0 ? "#E7BD60" : "#D9C5AD";
-  if (currentMascot?.id === "lookkhunnoo") return Math.log2(value) % 2 === 0 ? "#E8A6C5" : "#EBC58C";
-  if (currentMascot?.id === "babii") return Math.log2(value) % 2 === 0 ? "#F8DCE7" : "#D2E8B8";
-  if (currentMascot?.id === "avocean") return Math.log2(value) % 2 === 0 ? "#E3D9F1" : "#DCEBCB";
-  if (currentMascot?.id === "tomafox") return "#FFE1D8";
-  if (currentMascot?.id === "jaidee") return "#FFF3C3";
-  if (currentMascot?.id === "yuzumumu") return "#FFF0DF";
-  if (currentMascot?.id === "permpoon") return "#E0F4F1";
-  if (currentMascot?.id === "mrsaturnworld") return "#DDF0F6";
-  if (currentMascot?.id === "nongnooong") return "#ffdfbd";
+  if(mascot?.id === "momo") return Math.log2(value)%2===0 ? "#BC1238" : "#F5E581";
+  if(mascot?.id === "guinzly") return Math.log2(value)%2===0 ? "#E65B60" : "#F6D65B";
+  if(mascot?.id === "jummo") return Math.log2(value)%2===0 ? "#F8D34E" : "#789ED8";
+  if(mascot?.id === "any") return Math.log2(value)%2===0 ? "#F5B5CB" : "#A8D8EF";
+  if(mascot?.id === "metaa") return Math.log2(value)%2===0 ? "#BCEBDD" : "#777A80";
+  if(mascot?.id === "wesley") return Math.log2(value)%2===0 ? "#A9C8E9" : "#F3B6C2";
+  if(mascot?.id === "smyle") return Math.log2(value)%2===0 ? "#C5AFE8" : "#F49AA7";
+  if (mascot?.id === "neona") return Math.log2(value) % 2 === 0 ? "#F18EB8" : "#C5C7CE";
+  if (mascot?.id === "domaii") return Math.log2(value) % 2 === 0 ? "#D93640" : "#F59A50";
+  if (mascot?.id === "lunar") return Math.log2(value) % 2 === 0 ? "#A6C9EF" : "#F6D66B";
+  if (mascot?.id === "paody") return Math.log2(value) % 2 === 0 ? "#83B76A" : "#FFF5E5";
+  if (mascot?.id === "lykyou") return Math.log2(value) % 2 === 0 ? "#F4D775" : "#94CEE8";
+  if (mascot?.id === "muvmuv") return Math.log2(value) % 2 === 0 ? "#F3B4CB" : "#FFF9F0";
+  if (mascot?.id === "kingman") return Math.log2(value) % 2 === 0 ? "#F3D16C" : "#A3BD77";
+  if (mascot?.id === "samruay") return Math.log2(value) % 2 === 0 ? "#E7BD60" : "#D9C5AD";
+  if (mascot?.id === "lookkhunnoo") return Math.log2(value) % 2 === 0 ? "#E8A6C5" : "#EBC58C";
+  if (mascot?.id === "babii") return Math.log2(value) % 2 === 0 ? "#F8DCE7" : "#D2E8B8";
+  if (mascot?.id === "avocean") return Math.log2(value) % 2 === 0 ? "#E3D9F1" : "#DCEBCB";
+  if (mascot?.id === "tomafox") return "#FFE1D8";
+  if (mascot?.id === "jaidee") return "#FFF3C3";
+  if (mascot?.id === "yuzumumu") return "#FFF0DF";
+  if (mascot?.id === "permpoon") return "#E0F4F1";
+  if (mascot?.id === "mrsaturnworld") return "#DDF0F6";
+  if (mascot?.id === "nongnooong") return "#ffdfbd";
 
   const colors = [
 
@@ -10847,10 +10847,11 @@ html[data-mode=dark] .link-fast-stats>div:first-child span,html[data-mode=dark] 
 /* Christmas 2026 — local progress, separate from the original save. */
 window.ChristmasEvent = (() => {
   const KEY='mascot2048_christmas_2026_v1', MAX=5, REFILL=120000, TARGET=1500;
-  const ids=MASCOTS.map(m=>m.id), total=ids.length;
+  const cardMascots=[...MASCOTS,{id:'tingting',name:'ติ่งติ่ง',en:'TINGTING',color:'#E8C5D5'},{id:'lume',name:'ลูม',en:'LUME',color:'#D1E4F3'}];
+  const ids=cardMascots.map(m=>m.id), total=ids.length;
   const tr=(th,en)=>currentLanguage==='en'?en:th;
   const esc=escapeHTML, byId=id=>document.getElementById(id);
-  const get=id=>MASCOTS.find(m=>m.id===id);
+  const get=id=>cardMascots.find(m=>m.id===id);
   const cleanIds=a=>Array.isArray(a)?[...new Set(a.filter(id=>ids.includes(id)))]:[];
   let state;
   try{state=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
@@ -10937,77 +10938,18 @@ window.ChristmasEvent = (() => {
   const originalWishIds=['polcasan','nongnooong','mrsaturnworld','permpoon','yuzumumu','jaidee','tomafox','avocean','jummo','babii','lookkhunnoo','samruay','kingman','muvmuv','lykyou','paody','lunar','domaii','neona','smyle','wesley','metaa','any','guinzly','momo','ceri','nilknhake','rexxa','vimmy','jewel','ponpon','flarey','renjin'];
   const futureWishes=[['ขอให้คริสต์มาสนี้อบอุ่น และปี 2027 เต็มไปด้วยเรื่องดี ๆ','May Christmas bring warm memories and 2027 bring beautiful new beginnings.'],['ขอให้ทุกสิ่งที่เธอหวังไว้ค่อย ๆ เป็นจริง และได้รับความรักที่อ่อนโยนเสมอ','May your hopes slowly come true and may you always be surrounded by gentle love.']];
   const extraIds=ids.filter(id=>!originalWishIds.includes(id));
-  const wishFor=id=>{const custom=get(id)?.christmasWish;return custom?.th&&custom?.en?[custom.th,custom.en]:wishes[originalWishIds.indexOf(id)]||futureWishes[extraIds.indexOf(id)%futureWishes.length]||futureWishes[0]};
-  const groupWish=['ขอบคุณที่เก็บความทรงจำของพวกเราจนครบทุกใบ ขอให้คริสต์มาสนี้อบอุ่น และปี 2027 เป็นปีที่เธอได้เริ่มต้นสิ่งใหม่อย่างมีความสุข ขอให้ความรักที่มอบให้พวกเรากลับไปหาเธอในทุกวัน จากหลาน ๆ ทุกคน','Thank you for collecting every little memory of us. May your Christmas be warm and 2027 bring joyful new beginnings. May the love you have given us return to you every day. With love, from all the grandkids.'];
+  const childWishes=[["ปีใหม่นี้ขอให้ยิ้มเยอะ ๆ น้า รักนะ จุ๊บ ๆ!", "Happy New Year! Smile lots! Love you, mwah!"], ["ปีใหม่นี้ขอให้กินข้าวอร่อยทุกวันเลย รักนะ จุ๊บ ๆ!", "Happy New Year! Enjoy yummy meals! Love you, mwah!"], ["ปีใหม่นี้ขอให้นอนหลับฝันดีนะ รักนะ จุ๊บ ๆ!", "Happy New Year! Have sweet dreams! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้ของขวัญที่อยากได้ รักนะ จุ๊บ ๆ!", "Happy New Year! Get the present you want! Love you, mwah!"], ["ปีใหม่นี้ขอให้หัวเราะดัง ๆ ทุกวัน รักนะ จุ๊บ ๆ!", "Happy New Year! Laugh lots! Love you, mwah!"], ["ปีใหม่นี้ขอให้ไม่เจ็บไม่ป่วยนะ รักนะ จุ๊บ ๆ!", "Happy New Year! Stay healthy! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีคนกอดเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Get lots of hugs! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้ไปเที่ยวสนุก ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Go on fun trips! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีขนมอร่อย ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have yummy snacks! Love you, mwah!"], ["ปีใหม่นี้ขอให้ตื่นมาแล้วมีความสุข รักนะ จุ๊บ ๆ!", "Happy New Year! Wake up happy! Love you, mwah!"], ["ปีใหม่นี้ขอให้เจอแต่คนใจดี รักนะ จุ๊บ ๆ!", "Happy New Year! Meet kind people! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีเงินซื้อขนมเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have lots of snack money! Love you, mwah!"], ["ปีใหม่นี้ขอให้เก่งขึ้นทุกวันนะ รักนะ จุ๊บ ๆ!", "Happy New Year! Learn new things! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีคนรักเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Get lots of love! Love you, mwah!"], ["ปีใหม่นี้ขอให้ไม่ร้องไห้แล้วนะ รักนะ จุ๊บ ๆ!", "Happy New Year! No more tears! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้เล่นสนุกทุกวัน รักนะ จุ๊บ ๆ!", "Happy New Year! Play lots! Love you, mwah!"], ["ปีใหม่นี้ขอให้เห็นดาวสวย ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! See pretty stars! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้ทำสิ่งที่ชอบ รักนะ จุ๊บ ๆ!", "Happy New Year! Do what you love! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีรอยยิ้มสดใส รักนะ จุ๊บ ๆ!", "Happy New Year! Keep smiling! Love you, mwah!"], ["ปีใหม่นี้ขอให้เหนื่อยน้อยลงนะ รักนะ จุ๊บ ๆ!", "Happy New Year! Rest when tired! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีเพื่อนเล่นเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have lots of friends! Love you, mwah!"], ["ปีใหม่นี้ขอให้ทุกวันเป็นวันดี ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have happy days! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้กอดคนที่รัก รักนะ จุ๊บ ๆ!", "Happy New Year! Hug your loved ones! Love you, mwah!"], ["ปีใหม่นี้ขอให้โชคดีมาก ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have lots of luck! Love you, mwah!"], ["ปีใหม่นี้ขอให้ได้กินของโปรด รักนะ จุ๊บ ๆ!", "Happy New Year! Eat your favorite food! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีแรงไปเที่ยว รักนะ จุ๊บ ๆ!", "Happy New Year! Have energy for trips! Love you, mwah!"], ["ปีใหม่นี้ขอให้ไม่ต้องกลัวอะไรนะ รักนะ จุ๊บ ๆ!", "Happy New Year! Be brave! Love you, mwah!"], ["ปีใหม่นี้ขอให้ฝันเป็นจริงน้า รักนะ จุ๊บ ๆ!", "Happy New Year! May your dreams come true! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีเวลาพักเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Get lots of rest! Love you, mwah!"], ["ปีใหม่นี้ขอให้สวยหล่อทุกวัน รักนะ จุ๊บ ๆ!", "Happy New Year! Feel lovely every day! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีความสุขจนแก้มป่อง รักนะ จุ๊บ ๆ!", "Happy New Year! Be super happy! Love you, mwah!"], ["ปีใหม่นี้ขอให้ใจฟูทุกวัน รักนะ จุ๊บ ๆ!", "Happy New Year! Feel warm inside! Love you, mwah!"], ["ปีใหม่นี้ขอให้ปีใหม่สนุกที่สุด รักนะ จุ๊บ ๆ!", "Happy New Year! Have the most fun! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีเสียงหัวเราะเยอะ ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Giggle lots! Love you, mwah!"], ["ปีใหม่นี้ขอให้มีแสงดาวอยู่ข้าง ๆ รักนะ จุ๊บ ๆ!", "Happy New Year! Have stars beside you! Love you, mwah!"]];
+  const wishFor=id=>childWishes[ids.indexOf(id)]||childWishes[0];
+  const groupWish=["เย้! เก็บพวกหนูครบแล้ว ขอบคุณที่มาเล่นกับพวกหนูนะ ปีใหม่ขอให้ยิ้มเยอะ ๆ ไม่เจ็บไม่ป่วย แล้วมาเล่นด้วยกันอีกนะ พวกหนูรักมาก ๆ เลย กอด ๆ!", "Yay! You found us all! Thanks for playing with us. Happy New Year! Smile lots, stay well and come play again. We love you! Big hugs!"];
   const artCache=new Map();
   const randSeed=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
-function cardTileColor(value,currentMascot) {
-  if(currentMascot?.id === "ceri") return Math.log2(value)%2===0 ? "#F5D65D" : "#E9D5F0";
-  if(currentMascot?.id === "nilknhake") return Math.log2(value)%2===0 ? "#B52C38" : "#DCD7F0";
-  if(currentMascot?.id === "rexxa") return Math.log2(value)%2===0 ? "#70C5D8" : "#BCE7EF";
-  if(currentMascot?.id === "vimmy") return Math.log2(value)%2===0 ? "#F1E59A" : "#EBD8C0";
-  if(currentMascot?.id === "jewel") return Math.log2(value)%2===0 ? "#EAB5A6" : "#F2D9D3";
-  if(currentMascot?.id === "ponpon") return Math.log2(value)%2===0 ? "#C58A50" : "#E2BD98";
-  if(currentMascot?.id === "flarey") return Math.log2(value)%2===0 ? "#CE1735" : "#DAD9DE";
-  if(currentMascot?.id === "renjin") return Math.log2(value)%2===0 ? "#EAB064" : "#A9AEC8";
-
-  if(currentMascot?.id === "momo") return Math.log2(value)%2===0 ? "#BC1238" : "#F5E581";
-  if(currentMascot?.id === "guinzly") return Math.log2(value)%2===0 ? "#E65B60" : "#F6D65B";
-  if(currentMascot?.id === "jummo") return Math.log2(value)%2===0 ? "#F8D34E" : "#789ED8";
-  if(currentMascot?.id === "any") return Math.log2(value)%2===0 ? "#F5B5CB" : "#A8D8EF";
-  if(currentMascot?.id === "metaa") return Math.log2(value)%2===0 ? "#BCEBDD" : "#777A80";
-  if(currentMascot?.id === "wesley") return Math.log2(value)%2===0 ? "#A9C8E9" : "#F3B6C2";
-  if(currentMascot?.id === "smyle") return Math.log2(value)%2===0 ? "#C5AFE8" : "#F49AA7";
-  if (currentMascot?.id === "neona") return Math.log2(value) % 2 === 0 ? "#F18EB8" : "#C5C7CE";
-  if (currentMascot?.id === "domaii") return Math.log2(value) % 2 === 0 ? "#D93640" : "#F59A50";
-  if (currentMascot?.id === "lunar") return Math.log2(value) % 2 === 0 ? "#A6C9EF" : "#F6D66B";
-  if (currentMascot?.id === "paody") return Math.log2(value) % 2 === 0 ? "#83B76A" : "#FFF5E5";
-  if (currentMascot?.id === "lykyou") return Math.log2(value) % 2 === 0 ? "#F4D775" : "#94CEE8";
-  if (currentMascot?.id === "muvmuv") return Math.log2(value) % 2 === 0 ? "#F3B4CB" : "#FFF9F0";
-  if (currentMascot?.id === "kingman") return Math.log2(value) % 2 === 0 ? "#F3D16C" : "#A3BD77";
-  if (currentMascot?.id === "samruay") return Math.log2(value) % 2 === 0 ? "#E7BD60" : "#D9C5AD";
-  if (currentMascot?.id === "lookkhunnoo") return Math.log2(value) % 2 === 0 ? "#E8A6C5" : "#EBC58C";
-  if (currentMascot?.id === "babii") return Math.log2(value) % 2 === 0 ? "#F8DCE7" : "#D2E8B8";
-  if (currentMascot?.id === "avocean") return Math.log2(value) % 2 === 0 ? "#E3D9F1" : "#DCEBCB";
-  if (currentMascot?.id === "tomafox") return "#FFE1D8";
-  if (currentMascot?.id === "jaidee") return "#FFF3C3";
-  if (currentMascot?.id === "yuzumumu") return "#FFF0DF";
-  if (currentMascot?.id === "permpoon") return "#E0F4F1";
-  if (currentMascot?.id === "mrsaturnworld") return "#DDF0F6";
-  if (currentMascot?.id === "nongnooong") return "#ffdfbd";
-
-  const colors = [
-
-    "#e3f1ff",
-    "#d5e8fc",
-    "#c7ddf8",
-    "#b5d1f4",
-    "#e2d7f6",
-    "#f4d3e4",
-    "#f9d9c1",
-    "#f7e5af",
-    "#c9e4cb",
-    "#a8d8db",
-    "#f1d389"
-
-  ];
-
-  const index = Math.min(
-
-    Math.max(0,Math.floor(Math.log2(value)) - 1),
-
-    colors.length - 1
-
-  );
-
-  return colors[index];
-
-}
-  const cardPalette=m=>[...new Set(Array.from({length:11},(_,i)=>cardTileColor(2**(i+1),m)))];
+  const cardBoardColors={"polcasan": "#a9d5f4", "nongnooong": "#efa96d", "permpoon": "#83D5D3", "tomafox": "#E97869", "jaidee": "#EBC654", "yuzumumu": "#F49A43", "avocean": "#A5C68E", "babii": "#91CB65", "lookkhunnoo": "#A5A4AE", "samruay": "#383431", "kingman": "#B58A59", "muvmuv": "#F5A05B", "lykyou": "#A6A9B2", "paody": "#E85B60", "lunar": "#292929", "domaii": "#29282D", "neona": "#29282D", "smyle": "#92C9EF", "wesley": "#648EC1", "metaa": "#98DFCB", "any": "#F6AD72", "jummo": "#294A91", "guinzly": "#A67C58", "momo": "#443C87", "ceri": "#9251A0", "nilknhake": "#24294F", "rexxa": "#69432E", "vimmy": "#896B55", "jewel": "#D71930", "ponpon": "#A65D2C", "flarey": "#24232E", "renjin": "#303D78", "mrsaturnworld": "#B5E0EE"};
+  const cardPalette=m=>{const bg=cardBoardColors[m?.id]||m?.color||"#b5c9a6";return [bg,...(["tingting","lume"].includes(m?.id)?[]:[tileColor(2,m),tileColor(4,m)])].filter((c,i,a)=>i===0||c.toLowerCase()!==a[0].toLowerCase());};
   const cardTheme=m=>cardPalette(m).join(',');
   function cardArt(accent='#b5c9a6',back=false){
-    const key='watercolor7|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
+    const key='watercolor8|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
     const colors=accent.split(',').filter(c=>/^#[0-9a-f]{6}$/i.test(c));if(!colors.length)colors.push('#b5c9a6');
+    const edge=colors.length===1?`#${colors[0].slice(1).match(/../g).map(x=>Math.round(parseInt(x,16)*.65).toString(16).padStart(2,"0")).join("")}`:colors[colors.length-1];
     const stops=colors.map((c,i)=>`<stop offset="${colors.length===1?0:i/(colors.length-1)}" stop-color="${c}"/>`).join('');
     const rnd=randSeed(4721);let foliage='',decor='';const greens=['#8ea98c','#aec39e','#658e77','#c0cca7','#789b80'];
     for(let i=0;i<42;i++){
@@ -11018,7 +10960,7 @@ function cardTileColor(value,currentMascot) {
       if(i%8===0)decor+=`<g transform="rotate(${i*360/42+12} 240 308)" fill="#d4b477"><circle cx="265" cy="143" r="4"/><circle cx="272" cy="151" r="2.5"/></g>`;
     }
     const bow=`<g transform="translate(240 462)" fill="url(#ribbon)"><path d="M-6 0 C-17 23 -43 29 -34 59 L-22 49 L-12 58 C-20 32 7 20 5 0 M5 0 C25 21 14 43 39 56 L37 43 L51 38 C27 38 31 12 7 0"/><path d="M-3 0 C-29 -29 -65 -34 -57 -5 C-52 15 -22 12 -3 0 M3 0 C29 -29 65 -34 57 -5 C52 15 22 12 3 0"/><ellipse rx="11" ry="9" fill="#c46d79"/></g>`;
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><defs><linearGradient id="theme" x1="0%" y1="0%" x2="100%" y2="100%">${stops}</linearGradient><radialGradient id="berry" cx="30%" cy="25%"><stop stop-color="#f0b3a7"/><stop offset="1" stop-color="#b84f5a"/></radialGradient><linearGradient id="ribbon"><stop stop-color="#ad4354"/><stop offset=".4" stop-color="#df8c91"/><stop offset="1" stop-color="#a74b5c"/></linearGradient></defs><rect width="480" height="640" rx="20" fill="${colors[0]}"/><rect x="15" y="15" width="450" height="610" rx="15" fill="none" stroke="url(#theme)" stroke-width="7"/><rect x="24" y="24" width="432" height="592" rx="12" fill="none" stroke="${colors[colors.length-1]}" stroke-width="2"/>${back?'':foliage+decor+bow}<g fill="#d4b477" opacity=".8"><path d="M60 105 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M420 105 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M65 535 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M415 535 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z"/></g></svg>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><defs><linearGradient id="theme" x1="0%" y1="0%" x2="100%" y2="100%">${stops}</linearGradient><radialGradient id="berry" cx="30%" cy="25%"><stop stop-color="#f0b3a7"/><stop offset="1" stop-color="#b84f5a"/></radialGradient><linearGradient id="ribbon"><stop stop-color="#ad4354"/><stop offset=".4" stop-color="#df8c91"/><stop offset="1" stop-color="#a74b5c"/></linearGradient></defs><rect width="480" height="640" rx="20" fill="${colors[0]}"/><rect x="15" y="15" width="450" height="610" rx="15" fill="none" stroke="${edge}" stroke-width="7"/><rect x="24" y="24" width="432" height="592" rx="12" fill="none" stroke="${colors[1]||edge}" stroke-width="2"/>${back?'':foliage+decor+bow}<g fill="#d4b477" opacity=".8"><path d="M60 105 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M420 105 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M65 535 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z M415 535 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3Z"/></g></svg>`;
     const url='data:image/svg+xml;base64,'+btoa(svg);artCache.set(key,url);return url;
   }
   const photo=(m,cls='')=>'<img class="'+cls+'" src="'+esc(imagePath(m.id,'cover'))+'" alt="'+esc(mascotName(m))+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
@@ -11026,7 +10968,7 @@ function cardTileColor(value,currentMascot) {
   function progress(){return '<div class="xmas-progress-line"><span>'+tr('การ์ดที่สะสม','Cards collected')+'</span><span>'+state.owned.length+' / '+total+'</span></div><div class="xmas-bar"><i style="width:'+state.owned.length/total*100+'%"></i></div>'}
   function drawView(){return '<div class="xmas-sheet"><div class="xmas-draw-spot"><div id="xmasDeck" class="xmas-deck">'+deck()+'</div><h3>'+tr('การ์ดคำอวยพรคริสต์มาสและปีใหม่','Christmas & New Year wish cards')+'</h3><p class="xmas-description">'+tr('สุ่ม 1 ครั้ง ใช้หัวใจ 1 ดวง รับการ์ดที่ยังไม่มีแน่นอน','Spend one heart to reveal a card you do not own yet.')+'</p><button class="xmas-primary xmas-wide" id="xmasDrawBtn" onclick="ChristmasEvent.draw()">'+(state.owned.length===total?tr('สะสมครบแล้ว','Collection complete'):tr('สุ่มการ์ด 1 ใบ','Draw one card'))+'</button></div>'+progress()+'</div><div class="xmas-sheet"><h3>'+tr('คำอวยพรจากหลาน ๆ ทุกคน','A wish from all the grandkids')+'</h3><p class="xmas-description">'+tr('สะสมการ์ดครบ '+total+' ใบ เพื่อปลดล็อกการ์ดคำอวยพรรวมใบพิเศษ','Collect all '+total+' cards to unlock the special group wish.')+'</p><button class="xmas-secondary xmas-wide" onclick="ChristmasEvent.setTab(\'cards\')">'+tr('ดูสมุดสะสม','View collection')+'</button></div>'}
   function missionsView(){return dailyView()+'<div class="xmas-sheet"><h3>'+tr('ภารกิจสะสมหัวใจ','Heart missions')+'</h3><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('หัวใจจากการรอ','Time reward')+'</b><span>+1</span></div><p>'+tr('ฟื้นหัวใจ 1 ดวง ทุก 2 นาที สูงสุด 5 ดวง แม้ปิดหน้าเกม','Regain one heart every 2 minutes, up to 5, even while away.')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('เล่น 2048 กับหลาน','Play 2048 with a grandkid')+'</b><span>+1 / '+tr('ตัว','mascot')+'</span></div><p>'+tr('ทำคะแนนใหม่ในรอบเดียวให้ถึง 1,500 คะแนน รับหัวใจ 1 ดวง ต่อตัว (รับได้ครั้งเดียวต่อตัวในกิจกรรม)','Earn 1,500 new points in one round to receive one heart per mascot, once per mascot during this event.')+'</p><div class="xmas-bar"><i style="width:'+state.qualified.length/total*100+'%"></i></div><p>'+state.qualified.length+' / '+total+' '+tr('ตัวผ่านเกณฑ์','mascots qualified')+'</p></div><div class="xmas-mission"><div class="xmas-mission-head"><b>'+tr('โบนัสเล่นกับหลานครบทุก 5 ตัว','Every 5 qualified mascots')+'</b><span>+1</span></div><p>'+tr('สะสมจำนวนหลานที่ผ่านเกณฑ์ ไม่จำเป็นต้องเล่นเรียงลำดับ','Qualify with any five different mascots, in any order.')+'</p><div class="xmas-bar"><i style="width:'+(state.qualified.length%5)/5*100+'%"></i></div><p>'+state.qualified.length%5+' / 5 '+tr('สู่โบนัสถัดไป','toward the next bonus')+'</p></div><p class="xmas-description" style="margin-top:12px">'+tr('หัวใจจากภารกิจรอรับได้แม้หัวใจเต็ม ใช้หัวใจก่อนแล้วค่อยรับเพิ่ม','Mission hearts wait for you if your hearts are full. Spend some before claiming.')+'</p><button id="xmasClaimBtn" class="xmas-primary xmas-wide" onclick="ChristmasEvent.claim()"></button></div><div class="xmas-sheet"><h3>'+tr('เลือกหลานที่จะเล่นด้วย','Choose a grandkid')+'</h3><div class="xmas-eligible-grid">'+MASCOTS.map(m=>'<button class="xmas-eligible '+(state.qualified.includes(m.id)?'done':'')+'" onclick="selectMascot(\''+m.id+'\')">'+photo(m)+'<b>'+esc(mascotName(m))+'</b><small>'+ (state.qualified.includes(m.id)?tr('ผ่านแล้ว','Completed'):tr('เล่น 2048','Play 2048'))+'</small></button>').join('')+'</div></div>'}
-  function cardsView(){return '<div class="xmas-sheet"><h3>'+tr('สมุดสะสมการ์ด','Card collection')+'</h3>'+'<p class="xmas-description">'+tr('โหมดตรวจสอบ: เปิดดูทุกใบได้โดยไม่เสียหัวใจ','Preview mode: all cards available without spending hearts')+'</p>'+progress()+'<div class="xmas-collection">'+MASCOTS.map((m,i)=>{const owned=true;return '<button class="xmas-mini '+(owned?'':'locked')+'" '+(owned?'onclick="ChristmasEvent.openCard(\''+m.id+'\')"':'disabled')+'><div class="xmas-mini-art" style="background-image:url('+cardArt(cardTheme(m),!owned)+')"><span class="xmas-mini-index">'+String(i+1).padStart(2,'0')+'</span>'+(owned?photo(m,'xmas-mini-photo'):'')+'</div><small>'+esc(mascotName(m))+'</small></button>'}).join('')+'</div></div><div class="xmas-sheet"><h3>'+tr('การ์ดใบพิเศษ','Special group card')+'</h3><p class="xmas-description">'+tr('การ์ดคำอวยพรจากหลานทั้ง '+total+' ตัว','A group wish from all '+total+' grandkids.')+'</p><button class="xmas-primary xmas-wide" onclick="ChristmasEvent.openCard(\'group\')" '+(true?'':'disabled')+'>'+(true?tr('เปิดการ์ดรวม','Open group card'):tr('ปลดล็อกเมื่อสะสมครบ','Unlock by collecting every card'))+'</button></div>'}
+  function cardsView(){return '<div class="xmas-sheet"><h3>'+tr('สมุดสะสมการ์ด','Card collection')+'</h3>'+'<p class="xmas-description">'+tr('โหมดตรวจสอบ: เปิดดูทุกใบได้โดยไม่เสียหัวใจ','Preview mode: all cards available without spending hearts')+'</p>'+progress()+'<div class="xmas-collection">'+cardMascots.map((m,i)=>{const owned=true;return '<button class="xmas-mini '+(owned?'':'locked')+'" '+(owned?'onclick="ChristmasEvent.openCard(\''+m.id+'\')"':'disabled')+'><div class="xmas-mini-art" style="background-image:url('+cardArt(cardTheme(m),!owned)+')"><span class="xmas-mini-index">'+String(i+1).padStart(2,'0')+'</span>'+(owned?photo(m,'xmas-mini-photo'):'')+'</div><small>'+esc(mascotName(m))+'</small></button>'}).join('')+'</div></div><div class="xmas-sheet"><h3>'+tr('การ์ดใบพิเศษ','Special group card')+'</h3><p class="xmas-description">'+tr('การ์ดคำอวยพรจากหลานทั้ง '+total+' ตัว','A group wish from all '+total+' grandkids.')+'</p><button class="xmas-primary xmas-wide" onclick="ChristmasEvent.openCard(\'group\')" '+(true?'':'disabled')+'>'+(true?tr('เปิดการ์ดรวม','Open group card'):tr('ปลดล็อกเมื่อสะสมครบ','Unlock by collecting every card'))+'</button></div>'}
   // Christmas Link — original two-turn connection puzzle.
   // Each mascot occurs twice, so any successful removal preserves a reachable solution.
   let LINK_COLS=4,LINK_ROWS=4; const LINK_HINTS=3;
@@ -11243,12 +11185,13 @@ function cardTileColor(value,currentMascot) {
     toast(state.qualified.length%5===0?tr('ผ่านภารกิจ! มีหัวใจรอรับเพิ่ม 2 ดวง','Mission complete! 2 hearts ready to claim.'):tr('ผ่านภารกิจ! มีหัวใจรอรับ 1 ดวง','Mission complete! 1 heart ready to claim.'));
   }
   function openCard(id){if(!pppUnlocked.has('christmas')){pppAccess('christmas',()=>openCard(id));return;}if(id!=='group'&&!ids.includes(id))return;
-    selected=id;const group=id==='group',m=group?null:get(id),color=group?[...new Set(MASCOTS.flatMap(cardPalette))].join(','):cardTheme(m);
+    selected=id;const group=id==='group',m=group?null:get(id),color=group?[...new Set(cardMascots.flatMap(cardPalette))].join(','):cardTheme(m);
     const name=group?tr('หลาน ๆ ทุกคน','All the grandkids'):mascotName(m),wish=group?groupWish:wishFor(id);
     const face=byId('xmasStage');face.classList.remove('flipped');
     byId('xmasCardTitle').textContent=group?tr('การ์ดใบพิเศษ','Special card'):tr('การ์ดที่ ','Card ')+String(ids.indexOf(id)+1).padStart(2,'0')+' / '+total;
     byId('xmasFront').style.backgroundImage='url('+cardArt(color)+')';byId('xmasBack').style.backgroundImage='url('+cardArt(color,true)+')';
-    const portraits=group?'<div class="xmas-card-mosaic">'+MASCOTS.map(m=>photo(m)).join('')+'</div>':'<div class="xmas-card-photo">'+photo(m)+'</div>';
+    const bg=color.split(',')[0];const rgb=bg.slice(1).match(/../g).map(x=>parseInt(x,16));const ink=(rgb[0]*.299+rgb[1]*.587+rgb[2]*.114)<135?'#fffaf0':'#302b29';face.style.setProperty('--card-ink',ink);
+    const portraits=group?'<div class="xmas-card-mosaic">'+cardMascots.map(m=>photo(m)).join('')+'</div>':'<div class="xmas-card-photo">'+photo(m)+'</div>';
     byId('xmasFront').innerHTML='<div class="xmas-card-caption">MERRY CHRISTMAS</div><div class="xmas-card-edition">&amp; HAPPY NEW YEAR 2027</div>'+portraits+'<div class="xmas-card-name">'+esc(name)+'</div><div class="xmas-card-date">2026 — 2027</div>';
     byId('xmasBack').innerHTML='<div class="xmas-card-caption">WITH LOVE</div><div class="xmas-card-edition">2026 — 2027</div><div class="xmas-card-message '+(group?'long':'')+'"><strong>Happy New Year 2027</strong><p>'+esc(tr(wish[0],wish[1]))+'</p><small>'+esc(name)+'</small></div>';
     byId('xmasFlipBtn').textContent=tr('พลิกอ่านคำอวยพร','Flip to read wish');byId('xmasCardLabel').textContent=tr('แตะการ์ดเพื่อพลิกด้านหลัง','Tap the card to turn it over');
