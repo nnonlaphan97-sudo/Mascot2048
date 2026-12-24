@@ -10943,17 +10943,18 @@ window.ChristmasEvent = (() => {
   const artCache=new Map();
   const randSeed=seed=>()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   function cardArt(accent='#b5c9a6',back=false){
-    const key='wreath3|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
+    const key='wreath4|'+accent+'|'+back;if(artCache.has(key))return artCache.get(key);
     const color=/^#[0-9a-f]{3,8}$/i.test(accent)?accent:'#b5c9a6';
-    let leaves='',berries='',stars='';
-    const greens=['#234b36','#386344','#527b4d','#71945c','#9ab17a'];
-    for(let i=0;i<36;i++){
-      const angle=i*10; const g=greens[i%greens.length];
-      leaves+=`<g transform="rotate(${angle} 240 308)"><path d="M240 166 Q218 150 218 127 Q242 133 240 166" fill="${g}"/><path d="M240 166 Q262 145 264 126 Q240 130 240 166" fill="${greens[(i+2)%5]}"/><path d="M240 166 Q225 161 214 145 M240 166 Q252 150 260 136" fill="none" stroke="#d4dfb5" stroke-opacity=".4" stroke-width="1.1"/></g>`;
+    const rnd=randSeed(4721);let foliage='',decor='';
+    const greens=['#244b39','#37634b','#527d56','#78966a','#a1b28a'];
+    for(let i=0;i<58;i++){
+      const angle=i*360/58+(rnd()-.5)*5;
+      let needles='';for(let j=0;j<7;j++){const y=165-j*5;const w=12+j*2;needles+=`<path d="M240 ${y} Q${240-w} ${y-8} ${240-w-5} ${y-19} M240 ${y} Q${240+w} ${y-8} ${240+w+5} ${y-19}" stroke="${greens[(i+j)%5]}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`;}
+      foliage+=`<g transform="rotate(${angle} 240 308)"><g transform="rotate(${i%2?27:-27} 240 165)"><path d="M240 169 Q244 146 240 120" stroke="#385e43" stroke-width="3" fill="none"/>${needles}</g></g>`;
     }
-    for(let i=0;i<8;i++) berries+=`<g transform="rotate(${i*45+18} 240 308)" fill="#b62e40" stroke="#852336" stroke-width=".7"><circle cx="233" cy="154" r="6"/><circle cx="245" cy="151" r="6"/><circle cx="240" cy="164" r="6"/><circle cx="231" cy="152" r="1.7" fill="#f7b7ac" stroke="none"/></g>`;
-    for(const [x,y] of [[75,105],[405,105],[65,360],[415,360],[105,540],[375,540]])stars+=`<path d="M${x} ${y-7} Q${x+1} ${y-1} ${x+7} ${y} Q${x+1} ${y+1} ${x} ${y+7} Q${x-1} ${y+1} ${x-7} ${y} Q${x-1} ${y-1} ${x} ${y-7}" fill="#c5a46a"/>`;
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><rect width="480" height="640" rx="20" fill="${color}"/><rect x="15" y="15" width="450" height="610" rx="16" fill="#fffaf0"/><rect x="15" y="15" width="450" height="610" rx="16" fill="${color}" opacity=".19"/><rect x="25" y="25" width="430" height="590" rx="12" fill="none" stroke="#b99b68" stroke-width="1.5"/><rect x="32" y="32" width="416" height="576" rx="9" fill="none" stroke="${color}" stroke-width="3"/><circle cx="240" cy="308" r="143" fill="none" stroke="#416746" stroke-width="12"/>${leaves}${berries}<g stroke="#8e2638" stroke-width="1.5" stroke-linejoin="round"><path d="M232 457 Q215 490 196 510 L219 503 L225 520 Q246 487 245 457 M248 457 Q265 490 284 510 L261 503 L255 520 Q234 487 235 457" fill="#b93446"/><path d="M240 455 C206 419 174 423 184 450 C190 474 220 467 240 455 C274 419 306 423 296 450 C290 474 260 467 240 455" fill="#ce4353"/><path d="M232 454 Q205 438 194 443 M248 454 Q275 438 286 443" fill="none" stroke="#f09a9e"/><rect x="230" y="446" width="20" height="20" rx="7" fill="#a82d40"/></g>${stars}</svg>`;
+    for(let i=0;i<12;i++){const angle=i*30+8;decor+=`<g transform="rotate(${angle} 240 308)"><path d="M240 165 Q219 158 213 139 Q234 135 240 165 Q249 138 268 142 Q265 162 240 165" fill="#416e50"/><path d="M240 165 L218 143 M240 165 L263 146" stroke="#a0b48a" fill="none"/><g fill="url(#berry)"><circle cx="233" cy="151" r="6"/><circle cx="245" cy="148" r="7"/><circle cx="241" cy="160" r="6"/></g></g>`;}
+    for(let i=0;i<9;i++)decor+=`<g transform="rotate(${i*40+24} 240 308)"><circle cx="240" cy="171" r="5" fill="url(#gold)"/><circle cx="239" cy="169" r="1.5" fill="#fff3cc"/></g>`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640"><defs><radialGradient id="berry" cx="30%" cy="25%"><stop stop-color="#f6a3a0"/><stop offset=".4" stop-color="#c34c50"/><stop offset="1" stop-color="#842d3d"/></radialGradient><linearGradient id="gold"><stop stop-color="#a98043"/><stop offset=".5" stop-color="#f4dfa1"/><stop offset="1" stop-color="#b68b49"/></linearGradient><linearGradient id="ribbon" x2=".8" y2="1"><stop stop-color="#e57d80"/><stop offset=".45" stop-color="#b33e50"/><stop offset="1" stop-color="#792b40"/></linearGradient></defs><rect width="480" height="640" rx="20" fill="${color}"/><rect x="13" y="13" width="454" height="614" rx="17" fill="#fffaf2"/><rect x="13" y="13" width="454" height="614" rx="17" fill="${color}" opacity=".22"/><rect x="24" y="24" width="432" height="592" rx="12" fill="none" stroke="url(#gold)" stroke-width="2"/><circle cx="240" cy="308" r="146" fill="none" stroke="#45694d" stroke-width="18"/>${foliage}${decor}<g transform="translate(240 453)" stroke="#913b48" stroke-width="1"><path d="M-7 2 Q-13 30 -39 56 L-16 49 L-9 65 Q8 31 7 3 M7 2 Q13 30 39 56 L16 49 L9 65 Q-8 31 -7 3" fill="url(#ribbon)"/><path d="M0 0 C-24 -34 -60 -38 -55 -8 C-52 15 -24 15 0 0 C24 -34 60 -38 55 -8 C52 15 24 15 0 0" fill="url(#ribbon)"/><path d="M-9 -2 Q-29 -19 -44 -13 M9 -2 Q29 -19 44 -13" fill="none" stroke="#f4a2a2" stroke-width="2"/><rect x="-10" y="-10" width="20" height="20" rx="6" fill="url(#ribbon)"/></g></svg>`;
     const url='data:image/svg+xml;base64,'+btoa(svg);artCache.set(key,url);return url;
   }
   const photo=(m,cls='')=>'<img class="'+cls+'" src="'+esc(imagePath(m.id,'cover'))+'" alt="'+esc(mascotName(m))+'" loading="lazy" onerror="this.style.visibility=\'hidden\'">';
@@ -11211,6 +11212,22 @@ html body .xmas-tabs{gap:6px;padding:6px;border:1px solid #dfcda9;border-radius:
 html body .xmas-tab{min-height:40px;border-radius:12px;color:#49634f;font-weight:750;}
 html body .xmas-tab.active{background:#356a51;color:#fffdf4;box-shadow:0 3px 8px #244b3525;}
 html[data-mode="dark"] body #bottomNav{background:#263a32;border-color:#50685a;}html[data-mode="dark"] body #bottomNav .nav-button:not(.active){color:#e9efe6;}html[data-mode="dark"] body .xmas-tabs{background:#263a32;border-color:#50685a;}html[data-mode="dark"] body .xmas-tab:not(.active){color:#e9efe6;}
+</style>
+
+<style id="unified-christmas-navigation">
+html body #bottomNav{background:linear-gradient(160deg,#204d39,#123728);border-top:2px solid #d9b66e;box-shadow:0 -5px 22px #153b3530;gap:5px;}
+html body #bottomNav .nav-button[data-page]{--navink:#f9edce;--navtile:#315b46;color:#f9edce;background:transparent;box-shadow:none;}
+html body #bottomNav .nav-button[data-page] svg{background:#315b46;color:#f9edce;border:1px solid #d9b66e66;}
+html body #bottomNav .nav-button[data-page].active{background:#a82d3d;color:#fff8e8;box-shadow:inset 0 0 0 1px #e3c17b;}
+html body #bottomNav .nav-button[data-page].active svg{background:#862233;color:#fff8e8;border-color:#e3c17b;}
+html body #bottomNav .nav-button.active:after{background:#e3c17b;}
+html body .language-switch{background:#204d39!important;border:1px solid #d9b66e!important;border-radius:12px;box-shadow:0 2px 6px #153b3520;padding:3px;gap:3px;}
+html body .language-switch .language-button[data-language]{background:transparent!important;color:#fff3d8!important;border:1px solid transparent;border-radius:8px;font-weight:750;}
+html body .language-switch .language-button[data-language].active{background:#a82d3d!important;color:#fff8e8!important;border-color:#e3c17b!important;}
+html body .xmas-tabs{background:#204d39!important;border-color:#d9b66e!important;}
+html body .xmas-tabs .xmas-tab{color:#fff3d8!important;background:transparent;}
+html body .xmas-tabs .xmas-tab.active{background:#a82d3d!important;color:#fff8e8!important;box-shadow:inset 0 0 0 1px #e3c17b;}
+html body #bottomNav button:focus-visible,html body .language-button:focus-visible,html body .xmas-tab:focus-visible{outline:2px solid #f1d18a;outline-offset:2px;}
 </style>
 </body>
 </html>
