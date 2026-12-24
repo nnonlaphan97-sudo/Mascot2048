@@ -3548,7 +3548,7 @@ html[data-mode="dark"] .tb-joker-play-status{
   </button>
   <button class="nav-button" data-page="christmas" onclick="ChristmasEvent.open('draw')">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 8H16M8 11H16M8 14H13"/></svg>
-    <span id="xmasNavLabel">Card</span>
+    <span id="xmasNavLabel">Card</span><span class="card-lock-mark" aria-label="PIN required"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg></span>
   </button>
 </nav>
 
@@ -5443,13 +5443,13 @@ function clearQueue() {
 
 }
 
-const pppUnlocked = new Set(['christmas']);
+const pppUnlocked = new Set();
 function pppAccess(page, action){
   if(pppUnlocked.has(page)){action();return;}
   const d=document.getElementById('pppLock'), f=document.getElementById('pppLockForm'), input=document.getElementById('pppPin'), err=document.getElementById('pppLockError');
   document.getElementById('pppLockTitle').textContent=page==='christmasLink'?'TANTAN':'Card';
   input.value='';err.textContent='';
-  f.onsubmit=e=>{e.preventDefault();if(input.value!=='894567'){err.textContent='รหัสไม่ถูกต้อง / Incorrect code';input.select();return;}pppUnlocked.add(page);d.close();action();};
+  f.onsubmit=e=>{e.preventDefault();if(input.value!=='894567'){err.textContent='รหัสไม่ถูกต้อง / Incorrect code';input.select();return;}pppUnlocked.add(page);if(page==='christmas')document.querySelector('.card-lock-mark')?.setAttribute('hidden','');d.close();action();};
   if(!d.open)d.showModal();input.focus();
 }
 function showPage(page) {
@@ -10858,11 +10858,10 @@ window.ChristmasEvent = (() => {
   if(!Number.isFinite(state.hearts))state.hearts=MAX;
   state.hearts=Math.max(0,Math.min(MAX,Math.floor(state.hearts)));
   state.owned=cleanIds(state.owned);
-  const previewOwned=state.owned.slice(); // Temporary card review mode
-  state.owned=ids.slice();state.qualified=cleanIds(state.qualified);
+  state.qualified=cleanIds(state.qualified);
   state.claimed=Math.max(0,Math.min(state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0)+(state.dailyHearts||0),Number(state.claimed)||0));
   let tab='draw', selected=null, drawing=false, toastTimeout;
-  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({...state,owned:previewOwned}))}catch(e){}};
+  const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
   const pending=()=>Math.max(0,state.qualified.length+Math.floor(state.qualified.length/5)+(state.linkHearts||0)+(state.dailyHearts||0)-state.claimed);
   function daily(){
     const date=new Date(), key=date.getFullYear()+'-'+(date.getMonth()+1)+'-'+date.getDate();
@@ -11160,7 +11159,7 @@ window.ChristmasEvent = (() => {
   }
   function refreshLanguage(){byId('xmasNavLabel').textContent='Card';byId('xmasOpenLabel').textContent=tr('เปิดการ์ด','Open cards');byId('xmasLinkNavLabel').textContent='TANTAN';byId('albumRecordsBtn').textContent=tr('สถิติ','Records');byId('recordsBackBtn').textContent=tr('กลับ Album','Back to Album');byId('xmasRecordsTitle').textContent=tr('สถิติการเล่น','Your records');if(currentPage==='christmas')render();if(currentPage==='christmasLink')renderLink();renderGameProgress();if(selected&&byId('xmasCardDialog').open)openCard(selected);}
   function setTab(t){if(t==='link'){openLink();return}tab=t;render()}
-  function open(t='draw'){if(t==='link'){openLink();return}tab=t;if(currentPage!=='christmas')showPage('christmas');else render();}
+  function open(t='draw'){if(t==='link'){openLink();return}if(!pppUnlocked.has('christmas')){pppAccess('christmas',()=>open(t));return;}tab=t;if(currentPage!=='christmas')showPage('christmas');else render();}
   function onPage(page){if(page!=='christmasLink'&&state.connect.status==='playing')pauseLink();if(page==='christmas')render();if(page==='christmasLink'){tickLink();renderLink()}if(page==='game')renderGameProgress();}
   function award(){const available=ids.filter(id=>!state.owned.includes(id));if(!available.length)return null;const id=available[Math.floor(Math.random()*available.length)];state.owned.push(id);persist();return id}
   function draw(){refill();if(drawing||state.hearts===0||state.owned.length===total)return;
@@ -11229,5 +11228,6 @@ html body .xmas-tabs .xmas-tab{color:#fff3d8!important;background:transparent;}
 html body .xmas-tabs .xmas-tab.active{background:#a82d3d!important;color:#fff8e8!important;box-shadow:inset 0 0 0 1px #e3c17b;}
 html body #bottomNav button:focus-visible,html body .language-button:focus-visible,html body .xmas-tab:focus-visible{outline:2px solid #f1d18a;outline-offset:2px;}
 </style>
+<style>html body #bottomNav .nav-button[data-page="christmas"]{position:relative}html body #bottomNav .card-lock-mark{position:absolute;right:5px;top:4px;color:#e3c17b;line-height:1}html body #bottomNav .card-lock-mark[hidden]{display:none}html body #bottomNav .card-lock-mark svg{width:13px;height:13px;padding:0;background:none;border:0;box-shadow:none;color:inherit}</style>
 </body>
 </html>
