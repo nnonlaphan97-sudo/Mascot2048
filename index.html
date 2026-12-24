@@ -10993,11 +10993,12 @@ window.ChristmasEvent = (() => {
   // Each mascot occurs twice, so any successful removal preserves a reachable solution.
   let LINK_COLS=4,LINK_ROWS=4; const LINK_HINTS=3;
   const ordered=[...cardMascots];
-  const levelCount=stage=>{const n=Math.min(total,6+Math.floor((stage-1)*Math.max(0,total-6)/99));const c=stage<=10?3:stage<=40?4:5;return Math.min(Math.floor(total*2/c)*c/2,Math.max(c,Math.floor(n/c)*c));};
-  function dimensions(stage){LINK_COLS=stage<=10?3:stage<=40?4:5;LINK_ROWS=levelCount(stage)*2/LINK_COLS;}
+  const boardSize=stage=>stage<=5?[4,6]:stage<=10?[4,8]:stage<=15?[6,8]:stage<=20?[6,10]:stage<=40?[6,11]:[7,10];
+  const levelCount=stage=>boardSize(stage).reduce((a,b)=>a*b)/2;
+  function dimensions(stage){[LINK_COLS,LINK_ROWS]=boardSize(stage);}
   state.linkCleared=Array.isArray(state.linkCleared)?state.linkCleared.filter(n=>Number.isInteger(n)&&n>=1&&n<=100):[];
   let chapter=0;
-  const stageSeconds=stage=>Math.max(25,Math.round(levelCount(stage)*(5.8-stage*.025)+15));
+  const stageSeconds=stage=>Math.max(35,Math.round(levelCount(stage)*(5.5-stage*.032)+8));
   let linkFlash=null,linkFlashTimer=null,linkNotice=null;
   const pointKey=p=>p.x+','+p.y;
   function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;}
@@ -11048,7 +11049,7 @@ window.ChristmasEvent = (() => {
       // process. Playing the pairs in this order is always a legal solution.
       for(const a of shuffle(remaining)){
         const possible=remaining.filter(b=>b!==a&&findLink(a,b,occupied));
-        if(possible.length){choices=[a,possible[Math.floor(Math.random()*possible.length)]];break;}
+        if(possible.length){if(stage>=11)possible.sort((u,v)=>(Math.abs(v.x-a.x)+Math.abs(v.y-a.y))-(Math.abs(u.x-a.x)+Math.abs(u.y-a.y)));choices=[a,possible[Math.floor(Math.random()*Math.max(1,Math.ceil(possible.length*(stage>=16?.35:1))))]];break;}
       }
       if(!choices)throw Error('Unable to generate a solvable connection board');
       const [a,b]=choices;a.id=b.id=id;
@@ -11103,7 +11104,7 @@ window.ChristmasEvent = (() => {
     if(m.status==='ready')panel='<div class="link-finish link-ready"><div class="link-stage-number">STAGE '+String(m.stage).padStart(2,'0')+'</div><strong>'+tr('พร้อมเชื่อมคู่แล้วหรือยัง?','Ready to connect?')+'</strong><span>'+tr(m.tiles.length/2+' คู่ · '+stageSeconds(m.stage)+' วินาที',m.tiles.length/2+' pairs · '+stageSeconds(m.stage)+' seconds')+'</span><p>'+tr('ต่อคอมโบให้เร็วเพื่อรับโบนัสคะแนนและเวลา','Keep a quick streak for score and time bonuses.')+'</p><button class="xmas-primary" onclick="ChristmasEvent.startLink()">'+tr('เริ่มด่าน','Start stage')+'</button></div>';
     else if(m.status==='paused')panel='<div class="link-finish link-ready"><strong>'+tr('หยุดพัก','Paused')+'</strong><span>'+tr('เวลาเหลือ ','Time left ')+timeText(time)+'</span><button class="xmas-primary" onclick="ChristmasEvent.startLink()">'+tr('เล่นต่อ','Resume')+'</button><button class="xmas-secondary" onclick="ChristmasEvent.newLink()">'+tr('เริ่มด่านใหม่','Restart stage')+'</button></div>';
     else if(m.status==='lost')panel='<div class="link-finish"><strong>'+tr('หมดเวลาแล้ว','Time is up')+'</strong><span>'+tr('จับคู่ได้ ','Matched ')+pairsDone+' / '+m.tiles.length/2+'</span><p>'+tr('คะแนน ','Score ')+m.score.toLocaleString('en-US')+'</p><button class="xmas-primary" onclick="ChristmasEvent.newLink()">'+tr('ลองอีกครั้ง','Try again')+'</button></div>';
-    else if(m.status==='won'&&!linkFlash)panel='<div class="link-finish"><div class="link-stage-number">STAGE '+String(m.stage).padStart(2,'0')+' COMPLETE</div><strong>'+tr('ผ่านด่านแล้ว!','Stage clear!')+'</strong><span>'+m.score.toLocaleString('en-US')+' '+tr('คะแนน','points')+'</span><p>'+tr('คอมโบสูงสุด ','Best combo ')+m.bestCombo+(m.rewardId?' · '+tr('รับการ์ดใหม่ 1 ใบ','New wish card'):'')+'</p>'+(m.rewardId?'<button class="xmas-secondary" onclick="ChristmasEvent.openCard(\''+m.rewardId+'\')">'+tr('เปิดการ์ดรางวัล','View reward card')+'</button>':'')+(m.stage<100?'<button class="xmas-primary" onclick="ChristmasEvent.newLink(true)">'+tr('ด่านถัดไป','Next stage')+'</button>':'<strong><svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 4-13 9 9zM13 3l-2 4M20 4l-4 5M22 12l-5 1"/></svg> 100 / 100 COMPLETE!</strong>')+'</div>';
+    else if(m.status==='won'&&!linkFlash)panel='<div class="link-finish"><div class="link-stage-number">STAGE '+String(m.stage).padStart(2,'0')+' COMPLETE</div><strong>'+tr('ผ่านด่านแล้ว!','Stage clear!')+'</strong><span>'+m.score.toLocaleString('en-US')+' '+tr('คะแนน','points')+'</span><p>'+tr('คอมโบสูงสุด ','Best combo ')+m.bestCombo+(m.rewardId?' · '+tr('รับการ์ดใหม่ 1 ใบ','New wish card'):'')+'</p>'+(m.rewardId?'<button class="xmas-secondary" onclick="ChristmasEvent.openCard(\''+m.rewardId+'\')">'+tr('เปิดการ์ดรางวัล','View reward card')+'</button>':'')+(m.stage<100?'<p>'+tr('กำลังเริ่มด่านถัดไปอัตโนมัติ…','Next stage starts automatically…')+'</p>':'<strong><svg class="ppp-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 21 4-13 9 9zM13 3l-2 4M20 4l-4 5M22 12l-5 1"/></svg> 100 / 100 COMPLETE!</strong>')+'</div>';
     return '<div class="xmas-sheet link-sheet"><div class="link-header-row"><div class="link-stage-pill">STAGE '+String(m.stage).padStart(2,'0')+'</div><span>'+tr('คู่เหลือ','Pairs left')+' <b>'+left.length/2+'</b></span><span>'+tr('เชื่อมได้','Available')+' <b>'+available.length+'</b></span></div><div class="link-stats link-fast-stats"><div><span>'+tr('เวลาเหลือ','Time left')+'</span><b id="linkTime">'+timeText(time)+'</b></div><div><span>'+tr('คะแนน','Score')+'</span><b>'+m.score.toLocaleString('en-US')+'</b></div><div><span>'+tr('คอมโบ','Combo')+'</span><b id="linkCombo">'+combo+'<small> x</small></b></div></div><div class="xmas-bar link-progress link-countdown"><i id="linkTimeBar" style="width:'+Math.min(100,time/(stageSeconds(m.stage)*1000)*100)+'%"></i></div><div class="link-streak"><div id="linkStreakBar" style="width:'+Math.max(0,Math.min(100,combo?100*(1-(Date.now()-m.lastPairAt)/4000):0))+'%"></div></div><p class="link-status" role="status">'+esc(status)+'</p><div class="link-board" style="--cols:'+(LINK_COLS+1)+';--rows:'+(LINK_ROWS+1)+'" aria-label="'+tr('กระดานเชื่อมไพ่','Connection puzzle board')+'">'+board+overlay+panel+'</div>'+(canPlay?'<div class="link-actions link-fast-actions">'+helperButton('hint',LINK_HINTS-m.hintsUsed,m.hintsUsed>=LINK_HINTS||!available.length||!!linkFlash)+toolButtons(m)+helperButton('pause',null,false)+'</div>':'')+'</div><div class="xmas-sheet link-help"><h3>'+tr('วิธีเล่น','How to play')+'</h3><p class="xmas-description">'+tr('เลือกหลานรูปเดียวกัน 2 ใบ เส้นเชื่อมต้องผ่านช่องว่างหรืออ้อมขอบกระดานโดยหักมุมได้ไม่เกิน 2 ครั้ง','Connect matching grandkids through empty spaces or around the board with at most two right-angle turns.')+'</p><p class="xmas-description">'+tr('จับคู่ต่อเนื่องภายใน 4 วินาทีเพื่อทำคอมโบ ทุก 5 คอมโบได้เวลาเพิ่ม 3 วินาที ผ่านด่านใหม่รับหัวใจรอรับในภารกิจ','Match within 4 seconds to build combos. Every fifth combo adds 3 seconds. Clear a new stage to earn claimable hearts.')+'</p></div>';
   }
   function updateLinkSelection(){const m=state.connect;document.querySelectorAll('#xmasLinkContent .link-tile').forEach(b=>{const i=Number(b.getAttribute('data-index'));b.classList.toggle('selected',i===m.selected);b.classList.toggle('hinted',m.hint.includes(i));});const status=document.querySelector('#xmasLinkContent .link-status');const t=m.tiles.find(t=>t.index===m.selected);if(status)status.textContent=linkNotice||(t?tr('หาคู่ของ ','Find the matching tile for ')+mascotName(get(t.id)):tr('เลือกคู่ที่เหมือนกัน','Select matching tiles'));}
@@ -11120,8 +11121,15 @@ window.ChristmasEvent = (() => {
     m.remainingMs=stageLeft(m);m.status=m.remainingMs>0?'paused':'lost';m.deadline=null;m.combo=0;m.lastPairAt=0;
     persist();if(currentPage==='christmasLink')renderLink();
   }
+  let nextStageAt=0,nextStageModel=null;
   function tickLink(){
-    const m=state.connect;if(m.status!=='playing')return;
+    const m=state.connect;
+    if(m.status==='won'&&m.stage<100&&!linkFlash&&currentPage==='christmasLink'&&!document.hidden){
+      if(nextStageModel!==m){nextStageModel=m;nextStageAt=Date.now()+2500;}
+      if(Date.now()>=nextStageAt){nextStageModel=null;clearLinkFlash();linkNotice=null;state.connect=makeLink(m.stage+1);chapter=Math.floor(m.stage/10);startLink();}return;
+    }
+    nextStageModel=null;
+    if(m.status!=='playing')return;
     const time=stageLeft(m),combo=streakNow(m);
     if(time<=0){m.remainingMs=0;m.status='lost';m.selected=null;m.hint=[];m.deadline=null;m.combo=0;clearLinkFlash();persist();if(currentPage==='christmasLink')renderLink();return;}
     if(currentPage!=='christmasLink')return;
@@ -11220,7 +11228,7 @@ window.ChristmasEvent = (() => {
     const message=group?tr(groupWish[0],groupWish[1]):tr(approvedWishes[id]||wish[0],wish[1]);
     back.innerHTML=`<div class="letter-title">Christmas<br>Wishes</div><div class="letter-paper"><b>${tr('สุขสันต์วันคริสต์มาสนะค้าบ','Merry Christmas!')}</b><p>${esc(message)}</p><small>${esc(tr('ด้วยรักจาก','With love, ')+name)}</small></div><div class="letter-symbol">${signatureArt(group?'group':id)}</div><div class="letter-footer">Special Delivery</div><div class="letter-postmark">WITH LOVE · CHRISTMAS 2027</div><div class="letter-index">${group?'SPECIAL':String(ids.indexOf(id)+1).padStart(2,'0')+' / '+total}</div>`;
     byId('xmasBack').style.backgroundImage='none';byId('xmasBack').replaceChildren(back);
-    const fitLetter=()=>{const paper=back.querySelector('.letter-paper'),p=paper.querySelector('p');if(!paper.clientWidth)return;let size=back.clientWidth*(id==='nongnooong'?.031:.0365);p.style.fontSize=size+'px';for(let i=0;i<50&&(paper.scrollHeight>paper.clientHeight||p.scrollHeight>p.clientHeight);i++){size*=.96;p.style.fontSize=size+'px';}};back._fitLetter=fitLetter;
+    const fitLetter=()=>{const paper=back.querySelector('.letter-paper'),p=paper.querySelector('p');if(!paper.clientWidth)return;let size=back.clientWidth*.042;p.style.fontSize=size+'px';for(let i=0;i<50&&(paper.scrollHeight>paper.clientHeight||p.scrollHeight>p.clientHeight);i++){size*=.96;p.style.fontSize=size+'px';}};back._fitLetter=fitLetter;
     requestAnimationFrame(fitLetter);
     if(typeof ResizeObserver!=='undefined'){if(backFitObserver)backFitObserver.disconnect();backFitObserver=new ResizeObserver(fitLetter);backFitObserver.observe(back);}
 
@@ -11295,9 +11303,9 @@ html body #xmasCardDialog #xmasStage #xmasBack .xmas-card-message p{font-size:cl
 #xmasBack .letter-paper p{flex:0 1 auto;min-height:0;overflow:hidden!important;overflow-wrap:anywhere;line-height:1.32!important}
 #xmasBack .letter-paper b,#xmasBack .letter-paper small{flex-shrink:0}
 </style><style id="final-fit-portrait-board">
-#xmasCardDialog .retro-face[data-mascot="mrsaturnworld"] .retro-name,.retro-face[data-mascot="mrsaturnworld"] .retro-name{font-size:3.65cqw!important;overflow-wrap:anywhere!important;line-height:1.08!important}
+#xmasCardDialog .retro-face[data-mascot="mrsaturnworld"] .retro-name,.retro-face[data-mascot="mrsaturnworld"] .retro-name{font-size:5.3cqw!important;overflow-wrap:normal!important;line-height:1.08!important;right:29%!important}
 #xmasBack .letter-paper{justify-content:flex-start!important;padding:3.3cqw 3.5cqw!important;gap:.6cqw!important}
 #xmasBack .letter-paper p{flex:0 0 auto!important;overflow:visible!important;line-height:1.28!important}
 #xmasLinkContent .link-board{--cellw:calc(100% / var(--cols));--cellh:calc(100% / var(--rows))}
-#xmasLinkContent .link-tile{left:calc((var(--gx) - .5)*var(--cellw))!important;top:calc((var(--gy) - .5)*var(--cellh))!important;width:var(--cellw)!important;height:var(--cellh)!important;border-radius:3px!important;margin:0!important;box-shadow:none!important}
-</style></html>
+#xmasLinkContent .link-tile{left:calc((var(--gx) - .5)*var(--cellw))!important;top:calc((var(--gy) - .5)*var(--cellh))!important;width:var(--cellw)!important;height:var(--cellh)!important;border-radius:8px!important;margin:0!important;box-shadow:none!important}
+</style><style id="difficulty-polish">#xmasLinkContent .link-board{border-radius:20px!important}#xmasBack .letter-paper{top:23%!important;bottom:26%!important;padding:2.5cqw 2.8cqw!important;gap:.5cqw!important}#xmasBack .letter-paper p{line-height:1.25!important}</style></html>
