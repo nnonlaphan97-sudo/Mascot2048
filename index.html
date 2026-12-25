@@ -7210,9 +7210,14 @@ async function makeReportCanvas(finished,mascot,th,rows){
  line('MY LITTLE GRANDKID 2048',125,32,'#a42e35');
  line(th?'ใบรายงานผลการเลี้ยงหลาน':'GRANDKID REPORT CARD',200,54);
  line('CHRISTMAS EDITION · 2026',250,27,'#866c43');
- const photo=new Image();try{await new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;photo.src=imagePath(mascot.id,'student');});}catch(e){}
- panel(110,300,330,330,30,color);
- if(photo.naturalWidth){const ratio=Math.min(310/photo.naturalWidth,310/photo.naturalHeight),w=photo.naturalWidth*ratio,h=photo.naturalHeight*ratio;c.drawImage(photo,275-w/2,465-h/2,w,h);}
+ const photo=new Image();
+ const loadPhoto=src=>new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;photo.src=src;});
+ try{await loadPhoto(window.hnyAlbumPhotos?.[mascot.id]||imagePath(mascot.id,'student'));}catch(e){try{await loadPhoto(imagePath(mascot.id,'student'));}catch(e){}}
+ if(photo.naturalWidth&&photo.naturalHeight){
+   const ratio=Math.min(314/photo.naturalWidth,314/photo.naturalHeight),w=photo.naturalWidth*ratio,h=photo.naturalHeight*ratio,x=275-w/2,y=465-h/2;
+   panel(x-7,y-7,w+14,h+14,18,color);
+   c.save();c.beginPath();c.roundRect(x,y,w,h,12);c.clip();c.drawImage(photo,x,y,w,h);c.restore();
+ }
  line(name,365,48,ink,480,725);line(g[1],520,130,'#a42e35',450,725);line(g[th?2:3],590,37,ink,450,725);
  const metrics=[[th?'คะแนนรอบนี้':'Score',formatScore(score)],[th?'สถิติสูงสุด':'Best score',formatScore(Math.max(score,getPersonalBest(mascot.id)))],[th?'เลขสูงสุดที่ทำได้':'Highest tile',highest],[th?'หัวใจที่ได้รับ':'Hearts earned','+'+(finished.reportHearts||0)]];
  metrics.forEach(([label,value],i)=>{const x=100+(i%2)*450,y=670+Math.floor(i/2)*175;panel(x,y,430,155,22,'#f2e8d4');line(label,y+52,32,'#866c43',400,x+215);line(value,y+120,57,ink,400,x+215);});
