@@ -7184,15 +7184,16 @@ function reportRanks(rows, mascotId, playerId, score){
   const higher=r=>Number(r.score)>score;
   return [String(1+rivals.filter(higher).length),String(1+rivals.filter(r=>r.mascotId===mascotId && higher(r)).length)];
 }
+const soloReportStyles={"polcasan": ["เก่งมากเลยค้าบ ซังให้คะแนนความน่ารักเต็มร้อยเลย!", "ซังรอเล่นด้วยอีกนะค้าบ", "#75BCE7"], "nongnooong": ["เล่นกับนุ่งเก่งขนาดนี้ ต้องให้รางวัลเป็นของอร่อยแล้วค้าบ", "พักกินของอร่อยแล้วมาเล่นกับนุ่งใหม่นะค้าบ", "#F58B42"], "mrsaturnworld": ["เก่งที่สุดในจักรวาลเลยค้าบ โอ้นภูมิใจมาก ๆ", "โอ้นส่งกำลังใจจากจักรวาลให้เสมอ", "#EDC5F0"], "permpoon": ["เพิ่มขอให้คะแนนและความสุขเพิ่มพูนขึ้นทุกวันนะครับ", "ค่อย ๆ เพิ่มคะแนนไปด้วยกันนะครับ", "#8BDDD6"], "yuzumumu": ["เก่งมากเลยค้าบ มาพักนอนเล่นกับมุมุก่อนนะ", "พักนอนเล่นกับมุมุก่อนได้นะค้าบ", "#242424"], "jaidee": ["ขอบคุณที่เป็นแสงแดดให้ใจดีนะ วันนี้เก่งมากเลย", "ค่อย ๆ เบ่งบานในแบบของตัวเองนะ", "#F6D35C"], "tomafox": ["อุนย่า อุนยาย เจ่เจ้ เก่งที่สุดเลย ฟ้อกขอปรบมือให้!", "ฟ้อกจะรออุนย่า อุนยาย เจ่เจ้มาเล่นอีกนะ", "#E84B43"], "avocean": ["อุนย่า อุนยาย เจ่เจ้ เก่งจนเชี่ยนอยากตีลังกาให้ดูเลยค้าบ", "เชี่ยนส่งกอดให้อุนย่า อุนยาย เจ่เจ้ค้าบ", "#B9A1DE"], "jummo": ["แกรนนี่ของโม่เก่งที่สุดเลยคับ โม่ภูมิใจมาก ๆ", "แกรนนี่ลองใหม่ได้เสมอนะคับ โม่รออยู่", "#344C91"], "babii": ["เก่งหลาย ๆ เด้อครับ บี๋ให้คะแนนความติดแกลมเต็มร้อย!", "บ่เป็นหยังเด้อ บี๋เป็นกำลังใจให้", "#A8D5A2"], "lookkhunnoo": ["จี๊ด ๆ เก่งขนาดนี้ สมกับเป็นคนของลูกคุณหนู!", "จี๊ด ๆ ลองใหม่ได้เสมอ!", "#F4CF65"], "samruay": ["ค่อย ๆ เล่น ค่อย ๆ เก่งไปด้วยกันนะค้าบ รวยภูมิใจในตัวทุกคน", "เดินช้า ๆ ไปกับรวยก็ได้นะค้าบ", "#F5E2C8"], "kingman": ["เจ้ยาย อุนย่า อุนยาย เจ่เจ้ เก่งมากเยยค้าบ คิงแมนให้ฟามรักเต็มกระดอง!", "เจ้ยาย อุนย่า อุนยาย เจ่เจ้ คิงแมนส่งฟามรักให้น้า", "#A6CC45"], "muvmuv": ["อุนปู่ย่าตายายขาาา เก่งที่สุดเลย เมิฟให้รางวัลเป็นนมชมพูค่า", "อุนปู่ย่าตายาย พักดื่มนมชมพูกับเมิฟก่อนนะค้า", "#F4A6C4"], "lykyou": ["เก่งมาก! มาเต้นฉลองความสำเร็จด้วยกันนะ", "พักแล้วมาเต้นกับไลค์ยูอีกนะ", "#A5A6AC"], "paody": ["เก่งมากเยยคั่บ เปาดี้เอาบรอกโคลีมาลูบหัวให้", "เปาดี้ลูบหัวให้ ไม่ต้องรีบนะคั่บ", "#E94B50"], "lunar": ["กรู๊ววว น้องยายจ๋าห์ เก่งขนาดนี้ต้องเต้นฉลองกับเป้ดด้าแล้วจ๊ะห์!", "น้องยายจ๋าห์ มาเต้นกับเป้ดด้าก่อนนะ", "#F6CE49"], "domaii": ["อากงอาม่าเก่งมากคับ เมี่ยงขอส่งพลังร็อกให้เต็มหัวใจ!", "อากงอาม่า เมี่ยงแบ่งไฟให้ลองใหม่คับ", "#D52E38"], "neona": ["เก่งมากเลยคับ นีน่ามีดอกไม้มาให้เป็นรางวัลนะ", "นีน่าส่งดอกไม้ให้กำลังใจนะคับ", "#F28DB5"], "smyle": ["อุนย่าอุนยายเก่งมากคับ เหนื่อยแล้วมานอนพักกับสมหมายนะ", "อุนย่าอุนยาย พักกับสมหมายก่อนนะคับ", "#8DD3F4"], "wesley": ["อุนย่าอุนยายเก่งที่สุดเยย น้อนส่งกอดกลม ๆ ให้น้างับ", "อุนย่าอุนยาย น้อนส่งกอดให้น้างับ", "#629BD3"], "metaa": ["เก่งมากคับ เมต้าขอให้รวย ๆ เฮง ๆ เป็นรางวัลนะ", "เมต้าส่งความโชคดีให้รอบหน้านะคับ", "#A2DFD0"], "any": ["ตาจ๋า ยายจ๋า เก่งที่สุดเบย เอนี่ร้องเพลงให้ฟังเป็นรางวัลนะงับ", "ตาจ๋า ยายจ๋า มาฟังเพลงกับเอนี่ก่อนน้า", "#F6A04D"], "guinzly": ["ชู้ตคะแนนลงห่วงได้สวยมากคับ ไข่พะโล้ขอปรบมือให้!", "พลาดลูกนี้ ชู้ตลูกใหม่ได้เสมอคับ", "#9678B6"], "momo": ["อุนย่าอุนยายเก่งมากเยยคับ มาให้โม่กอดแน่น ๆ หน่อยน้า", "อุนย่าอุนยาย โม่กอดให้กำลังใจนะคับ", "#5755A5"], "ceri": ["อุนย่าอุนยายเก่งที่สุดเลยค้าบ มาเติมแป๋วกับรี่อีกนะ", "อุนย่าอุนยาย มาเติมแป๋วแล้วลองใหม่น้า", "#F8D64E"], "nilknhake": ["คุณย่าคุณยายเก่งมากค้าบ นิ้ลเน้กมาเติมพลังให้แล้ว", "คุณย่าคุณยาย นิ้ลเน้กส่งพลังให้ค้าบ", "#D9434D"], "rexxa": ["โฮกกก! เก่งมากคับ พร้อมออกผจญภัยกับเร็กซ่าต่อหรือยัง", "คลื่นลูกใหม่รอเร็กซ่ากับทุกคนอยู่นะ", "#70BFBA"], "vimmy": ["เก่งมากเลยค่า วิมมี่ขอมอบความหวานเป็นรางวัลนะคะ", "พักเติมความหวานกับวิมมี่ก่อนนะคะ", "#F8E47A"], "jewel": ["เจ้าคุณปู่เจ้าคุณย่าขา เก่งมาก เริ่ดมาก ออร่าจับสุด ๆ เลยขะ!", "เจ้าคุณปู่เจ้าคุณย่า อย่าให้ใครมาดับออร่านะขะ", "#F2AEC4"], "ponpon": ["เจี๊ยกกก เก่งมากคับ ป้อนขอแบ่งขนมให้เป็นรางวัลนะ", "เจี๊ยกกก พักกินขนมกับป้อนก่อนคับ", "#95502F"], "flarey": ["เก่งมากคับ เปล่งประกายยิ่งกว่าอัญมณีของแฟลรี่อีก!", "แฟลรี่ส่งพลังมังกรให้ลองใหม่นะคับ", "#C8C9CE"], "renjin": ["เหล่าศิษย์น้องทำได้ยอดเยี่ยมมากขอรับ กระผมภูมิใจยิ่งนัก", "เหล่าศิษย์น้อง จงพักแล้วฝึกใหม่ขอรับ", "#242424"], "tingting": ["เก่งมากเลย วันนี้ติงติงขอมอบความรักให้เต็มหัวใจนะ", "ติงติงส่งความรักให้ลองใหม่เสมอนะ", "#F2B4CB"], "lume": ["เก่งมากเลย ลูเม่ขอส่งแสงสว่างและกำลังใจให้นะ", "ลูเม่ขอให้ทุกก้าวมีแสงสว่างนะ", "#801E32"]};
 async function makeReportCanvas(finished,mascot,th,rows){
- const score=finished.score,name=mascotName(mascot),guardian=playerDisplayName();
-
-    const canvas = document.createElement('canvas'); canvas.width=1080; canvas.height=1490;
-    const c=canvas.getContext('2d');
-    if (!c) throw Error('canvas');
-    const color=mascot.color || '#91bce5', ink='#263b51';
-    await document.fonts?.ready;
-    c.fillStyle='#fff';c.fillRect(0,0,1080,1490);c.fillStyle=color;c.fillRect(0,0,1080,24);c.strokeStyle=color;c.lineWidth=3;c.strokeRect(32,40,1016,1418);c.globalAlpha=.12;c.fillRect(65,65,950,135);c.globalAlpha=1;
+ const score=finished.score,name=mascotName(mascot),highest=Math.max(2,...finished.tiles.map(t=>t.value)),g=reportGrade(highest);
+ const style=soloReportStyles[mascot.id]||['เก่งมากเลย','ลองใหม่ได้นะ',mascot.color||'#91bce5'];
+ const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1490;
+ const c=canvas.getContext('2d');if(!c)throw Error('canvas');
+ const color=style[2],ink='#24533c';await document.fonts?.ready;
+ function panel(x,y,w,h,r,fill){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();}
+ c.fillStyle=color;c.fillRect(0,0,1080,1490);panel(35,35,1010,1420,38,'#fff8e9');
+ c.strokeStyle='#b6975a';c.lineWidth=3;c.strokeRect(60,60,960,1370);
     const font='Srinakharinwirot, sans-serif';
     function line(text,y,size,fill=ink,max=900,x=540,align='center'){
       text=String(text); c.save(); c.direction='ltr'; c.textAlign='left'; c.textBaseline='alphabetic';
@@ -7205,19 +7206,22 @@ async function makeReportCanvas(finished,mascot,th,rows){
       const start=align==='center'?x-(left+right)/2:align==='right'?x-right:x-left;
       c.fillStyle=fill;c.fillText(text,start,y);c.restore();
     }
-    function rule(y){c.strokeStyle=color;c.lineWidth=4;c.beginPath();c.moveTo(75,y);c.lineTo(1005,y);c.stroke();}
-    line(th?'โรงเรียนอนุบาลสีฟ้า':'BLUE KINDERGARTEN',125,58);line(th?'BLUE KINDERGARTEN':'MY LITTLE GRANDKID 2048',175,28);rule(205);
-    line(th?'ใบรายงานผลการเรียน':'STUDENT REPORT CARD',285,48);line('STUDENT REPORT CARD',325,25);
-    const highest=Math.max(2,...finished.tiles.map(t=>t.value)), g=reportGrade(highest);
-    const photo=new Image();const load=src=>new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;photo.src=src;});
-    try{await load(imagePath(mascot.id,'student'));}catch(e){}
-    c.fillStyle=color;c.fillRect(80,370,224,264);if(photo.naturalWidth){const ratio=Math.min(214/photo.naturalWidth,254/photo.naturalHeight);const pw=photo.naturalWidth*ratio,ph=photo.naturalHeight*ratio;c.drawImage(photo,192-pw/2,502-ph/2,pw,ph);}
-    line((th?'ชื่อนักเรียน : ':'Student : ')+name,435,37,ink,650,335,'left');line((th?'ผู้ปกครอง : ':'Guardian : ')+guardian,505,37,ink,650,335,'left');line((th?'วันที่ : ':'Date : ')+new Date().toLocaleDateString(th?'th-TH':'en-GB'),575,33,ink,650,335,'left');
-    c.fillStyle=color;c.globalAlpha=.27;c.fillRect(80,680,920,70);c.globalAlpha=1;c.strokeStyle=color;c.lineWidth=2;c.strokeRect(80,680,920,210);for(const y of [750,820]){c.beginPath();c.moveTo(80,y);c.lineTo(1000,y);c.stroke();}c.beginPath();c.moveTo(570,680);c.lineTo(570,890);c.stroke();
-    line(th?'รายการประเมิน':'Assessment',727,32,ink,440,325);line(th?'ผลการเรียน':'Result',727,32,ink,400,785);line(th?'ระดับที่ไปถึง':'Highest tile',797,32,ink,440,325);line(String(highest),797,34,ink,400,785);line(th?'ผลการประเมิน':'Evaluation',867,32,ink,440,325);line(g[th?2:3],867,32,ink,400,785);
-    c.globalAlpha=.12;c.fillStyle=color;c.fillRect(80,1060,570,220);c.globalAlpha=1;line(th?'คะแนนที่ทำได้':'TOTAL SCORE',1105,35,ink,510,365);line(formatScore(score),1195,85,ink,510,365);line('TOTAL SCORE',1240,24,ink,510,365);
-    c.save();c.translate(825,1160);c.rotate(-.19);c.strokeStyle='#b83c43';c.lineWidth=7;for(const r of [125,112]){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke();}line('BLUE KINDERGARTEN',-65,17,'#b83c43',190,0);line(g[1],40,90,'#b83c43',190,0);line('GRADE',82,23,'#b83c43',190,0);c.restore();rule(1310);line('MY LITTLE GRANDKID 2048',1370,32);line('mascot2048.pages.dev',1420,27);
- return canvas;
+
+ line('MY LITTLE GRANDKID 2048',125,32,'#a42e35');
+ line(th?'ใบรายงานผลการเลี้ยงหลาน':'GRANDKID REPORT CARD',200,54);
+ line('CHRISTMAS EDITION · 2026',250,27,'#866c43');
+ const photo=new Image();try{await new Promise((resolve,reject)=>{photo.onload=resolve;photo.onerror=reject;photo.src=imagePath(mascot.id,'student');});}catch(e){}
+ panel(110,300,330,330,30,color);
+ if(photo.naturalWidth){const ratio=Math.min(310/photo.naturalWidth,310/photo.naturalHeight),w=photo.naturalWidth*ratio,h=photo.naturalHeight*ratio;c.drawImage(photo,275-w/2,465-h/2,w,h);}
+ line(name,365,48,ink,480,725);line(g[1],520,130,'#a42e35',450,725);line(g[th?2:3],590,37,ink,450,725);
+ const metrics=[[th?'คะแนนรอบนี้':'Score',formatScore(score)],[th?'สถิติสูงสุด':'Best score',formatScore(Math.max(score,getPersonalBest(mascot.id)))],[th?'เลขสูงสุดที่ทำได้':'Highest tile',highest],[th?'หัวใจที่ได้รับ':'Hearts earned','+'+(finished.reportHearts||0)]];
+ metrics.forEach(([label,value],i)=>{const x=100+(i%2)*450,y=670+Math.floor(i/2)*175;panel(x,y,430,155,22,'#f2e8d4');line(label,y+52,32,'#866c43',400,x+215);line(value,y+120,57,ink,400,x+215);});
+ panel(100,1040,880,245,24,'#f2e8d4');
+ const msg=th?(highest>=1024?style[0]:style[1]):(highest>=1024?'Amazing job! Thank you for playing with me.':'Keep going! Let’s play again.');
+ const segments=typeof Intl.Segmenter==='function'?Array.from(new Intl.Segmenter(th?'th':'en',{granularity:'word'}).segment(msg),x=>x.segment):Array.from(msg);
+ c.font='38px '+font;let lines=[],part='';for(const word of segments){if(part&&c.measureText(part+word).width>800){lines.push(part.trim());part=word;}else part+=word;}if(part.trim())lines.push(part.trim());
+ lines.forEach((v,i)=>line(v,1165+(i-(lines.length-1)/2)*49,38,ink,800));
+ line(new Date().toLocaleDateString(th?'th-TH':'en-GB'),1350,29,'#866c43');line('mascot2048.pages.dev',1400,25,'#866c43');return canvas;
 }
 async function showFinishedReport(){
  if(!game?.over||currentPage!=='game'||hasOpenModal())return;
@@ -7226,7 +7230,7 @@ async function showFinishedReport(){
  const view=reportView={game:finished,canvas:null,blob:null};
  $('reportPreview').replaceChildren();$('reportLoading').textContent=th?'กำลังจัดทำใบเกรด…':'Preparing report card…';
  $('reportLoading').hidden=false;$('shareScoreBtn').disabled=true;$('shareScoreStatus').textContent='';
- $('shareScoreBtn').textContent=th?'แชร์ใบเกรด':'Share report card';$('reportAgain').textContent=th?'เล่นอีกครั้ง':'Play again';$('reportHome').textContent=th?'กลับหน้าหลัก':'Home';
+ $('shareScoreBtn').textContent=th?'บันทึก / แชร์ใบเกรด':'Save / share report card';$('reportAgain').textContent=th?'เล่นอีกครั้ง':'Play again';$('reportHome').textContent=th?'กลับไปเลือกหลาน':'Choose grandkid';
  openModal('finishedReportModal');
  try{
   let rows=null;
@@ -11216,7 +11220,7 @@ window.ChristmasEvent = (() => {
   function claim(){refill();const n=pending();if(n<=0)return;state.hearts+=n;state.claimed+=n;if(state.hearts>=MAX)state.nextAt=null;persist();timer();toast(tr('ได้รับหัวใจ '+n+' ดวง','Received '+n+' heart(s)'))}
   function renderGameProgress(){const el=byId('xmasGameTask');if(!el||!game||!currentMascot)return;const paid=(daily().solo||{})[currentMascot.id]||0;el.classList.toggle('qualified',paid>=3);el.innerHTML='<div><b>'+tr('ภารกิจคริสต์มาส','Christmas mission')+'</b><small>'+game.score+' · 512 / 1024 / 2048 · '+tr('รับเมื่อจบเกม','Reward at game over')+' · '+paid+'/3 ♥</small></div>';}
   function onSoloMove(){renderGameProgress();}
-  function onSoloFinish(g,m){if(!g||!m||!g.over||g.xmasRewarded)return;g.xmasRewarded=true;const d=daily();d.solo ||= {};const tier=g.score>=2048?3:g.score>=1024?2:g.score>=512?1:0;d.soloTiers ||= {};const claimed=d.soloTiers[m.id] ||= Array.from({length:d.solo[m.id]||0},(_,i)=>i+1);const n=tier&&!claimed.includes(tier)?tier:0;if(n){claimed.push(tier);d.solo[m.id]=Math.max(tier,d.solo[m.id]||0);state.hearts+=n;if(state.hearts>=MAX)state.nextAt=null;persist();timer();toast(tr('ได้รับหัวใจ '+n+' ดวง','Received '+n+' hearts'));}renderGameProgress();}
+  function onSoloFinish(g,m){if(!g||!m||!g.over||g.xmasRewarded)return;g.xmasRewarded=true;const d=daily();d.solo ||= {};const tier=g.score>=2048?3:g.score>=1024?2:g.score>=512?1:0;d.soloTiers ||= {};const claimed=d.soloTiers[m.id] ||= Array.from({length:d.solo[m.id]||0},(_,i)=>i+1);const n=tier&&!claimed.includes(tier)?tier:0;g.reportHearts=n;if(n){claimed.push(tier);d.solo[m.id]=Math.max(tier,d.solo[m.id]||0);state.hearts+=n;if(state.hearts>=MAX)state.nextAt=null;persist();timer();toast(tr('ได้รับหัวใจ '+n+' ดวง','Received '+n+' hearts'));}renderGameProgress();}
   let backFitObserver;
   function openCard(id){if(!pppUnlocked.has('christmas')){pppAccess('christmas',()=>openCard(id));return;}if(id==='group'?state.owned.length<total:!ids.includes(id)||!state.owned.includes(id))return;
     selected=id;const group=id==='group',m=group?null:get(id),color=group?[...new Set(cardMascots.flatMap(cardPalette))].join(','):cardTheme(m);
